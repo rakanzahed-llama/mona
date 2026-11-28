@@ -1,18 +1,353 @@
+import { useRef, useState, type ChangeEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Card, Head } from '~/components/ui'
+import { AddSpendingButton, useSheets } from '~/components/Sheets'
+import { useToast } from '~/components/Toast'
+import { PageLoading, useMoney } from '~/components/useMoney'
+import { Amt, Card, Grid, Head, Pill, Row, Sheet, Stack, btn, linkBtn } from '~/components/ui'
+import { csvProvider, ruleFor } from '~/lib/bank'
+import { acceptAllOps, addRuleOps, alwaysSkipOps, importOps, includeOps, includeThisOneOps, reopenOps, setCategoryOps, skipOps, toRules } from '~/lib/bank-actions'
+import { monthStart } from '~/lib/finance'
+import { formatMoney as fmt } from '~/lib/format'
+import { monthName, shortDate } from '~/lib/dates'
+import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/bank')({
   head: () => ({ meta: [{ title: 'Bank & imports · Mona' }] }),
-  component: BankPage,
+  component: Bank,
 })
 
-function BankPage() {
+type Item = DbRow<'bank_items'>
+type Tab = 'review' | 'included' | 'skipped'
+const TABS: [Tab, string][] = [
+  ['review', 'To review'],
+  ['included', 'Included'],
+  ['skipped', 'Skipped'],
+]
+const MAX_FILE_BYTES = 2_000_000
+
+/** A small statement dated this month, so she can try the inbox without a real file. */
+function sampleCsv(today: string): string {
+  const first = monthStart(today)
+  const day = (ago: number) => {
+    const d = new Date(`${today}T00:00:00`)
+    d.setDate(d.getDate() - ago)
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    return iso < first ? first : iso
+  }
+  return [
+    'Date,Description,Amount',
+    `${day(0)},Fresh Market #214,-41.20`,
+    `${day(1)},Bus fare,-2.75`,
+    `${day(1)},Netflix,-15.49`,
+    `${day(2)},"Kids Swim School",-85.00`,
+    `${day(2)},Transfer to savings,-100.00`,
+    `${day(3)},Refund Amazon,12.99`,
+    `${day(4)},Cafe Nero,-6.40`,
+    `${day(4)},Venmo payment to M. Reyes,-40.00`,
+  ].join('\n')
+}
+
+function Bank() {
+  const { view, error } = useMoney()
+  const { change } = useChange()
+  const toast = useToast()
+  const { openForm } = useSheets()
+  const [tab, setTab] = useState<Tab>('review')
+  const [unreadable, setUnreadable] = useState<string[] | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  if (!view) return <PageLoading error={error} />
+  const { data, today } = view
+  const month = monthName(today)
+  const spendCats = data.categories.filter((c) => c.bucket !== 'fixed')
+  const catName = (id: string | null) => data.categories.find((c) => c.id === id)?.name
+  const rules = toRules(data.bankRules)
+
+  async function importText(text: string, fileName: string, d: HouseholdData) {
+    const r = await csvProvider.load({ text, fileName }, today)
+    if (!r.ok) {
+      setUnreadable(r.found)
+      return
+    }
+    const plan = importOps(d, r.rows)
+    setTab('review')
+    const parts = [`${plan.added} transaction${plan.added === 1 ? '' : 's'} added`]
+    if (plan.autoIncluded) parts.push(`${plan.autoIncluded} included automatically`)
+    if (plan.skippedByRule) parts.push(`${plan.skippedByRule} skipped by your rules`)
+    if (plan.alreadyImported) parts.push(`${plan.alreadyImported} already here`)
+    if (r.outsideMonth) parts.push(`${r.outsideMonth} outside ${month} left out`)
+    if (!plan.ops.length) return toast.show(`${parts.join(', ')}.`)
+    change(plan.ops, { message: `${parts.join(', ')}.` })
+  }
+
+  async function onFile(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.currentTarget.files?.[0]
+    e.currentTarget.value = ''
+    if (!f) return
+    if (f.size > MAX_FILE_BYTES) return toast.show('That file is too large. Try exporting just this month.')
+    try {
+      await importText(await f.text(), f.name, data)
+    } catch {
+      toast.show('Couldn’t read that file.')
+    }
+  }
+
+  function include(item: Item) {
+    const ops = includeOps(data, item, item.suggested_category_id)
+    if (!ops) return toast.show('Choose a category first.')
+    change(ops, { message: `Included in ${catName(item.suggested_category_id)}` })
+  }
+
+  function addRule() {
+    openForm({
+      title: 'Add a rule',
+      sub: 'Applies to bank and statement transactions whose description contains your words.',
+      fields: [
+        { key: 'match', label: 'If the description contains', placeholder: 'e.g. Netflix' },
+        { key: 'action', label: 'Then', type: 'select', value: 'skip', options: [['skip', 'Always skip it'], ...spendCats.map((c): [string, string] => [c.id, `Put it in ${c.name}`])] },
+      ],
+      onSave: (v) => {
+        const skip = v.action === 'skip'
+        const ops = addRuleOps(data, String(v.match), skip ? 'skip' : 'categorize', skip ? null : String(v.action))
+        if (typeof ops === 'string') return ops
+        change(ops, { message: 'Rule added' })
+      },
+    })
+  }
+
+  const items = data.bankItems.filter((i) => i.status === tab)
+  const count = (t: Tab) => data.bankItems.filter((i) => i.status === t).length
+  const review = data.bankItems.filter((i) => i.status === 'review')
+  const sugIn = review.filter((i) => !i.suggest_skip && i.amount > 0 && i.suggested_category_id && spendCats.some((c) => c.id === i.suggested_category_id)).length
+  const sugSkip = review.filter((i) => i.suggest_skip || i.amount < 0).length
+  const ruleSkipped = data.bankItems.filter((i) => i.status === 'skipped' && i.skipped_by_rule).length
+
+  function actions(it: Item) {
+    if (it.status === 'review') {
+      if (it.amount < 0)
+        return (
+          <button type="button" className={btn('plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Dismissed. It won’t count.' })}>
+            Dismiss
+          </button>
+        )
+      const hasSkipRule = !!ruleFor(rules, it.description, 'skip')
+      return (
+        <>
+          <select
+            aria-label={`Category for ${it.description}`}
+            className="min-h-[38px] max-w-full rounded-[10px] border border-line bg-bg px-2.5 py-1.5 text-[15px]"
+            value={it.suggested_category_id ?? ''}
+            onChange={(e) => change(setCategoryOps(it, e.target.value))}
+          >
+            {!spendCats.some((c) => c.id === it.suggested_category_id) && <option value="">Choose a category</option>}
+            {spendCats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className={btn(it.suggest_skip ? 'ghost' : 'solid', 'sm')} onClick={() => include(it)} aria-label={`Include ${it.description}`}>
+            Include
+          </button>
+          <button type="button" className={btn(it.suggest_skip ? 'solid' : 'plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Skipped. It won’t count.' })} aria-label={`Skip ${it.description}`}>
+            Skip
+          </button>
+          {!hasSkipRule && (
+            <button
+              type="button"
+              className={linkBtn}
+              onClick={() => {
+                const r = alwaysSkipOps(data, it)
+                if (r) change(r.ops, { message: `Future transactions from ${r.name} will be skipped` })
+              }}
+            >
+              Always skip this vendor
+            </button>
+          )}
+        </>
+      )
+    }
+    if (it.status === 'skipped' && it.skipped_by_rule) {
+      const rule = ruleFor(rules, it.description, 'skip')
+      return (
+        <>
+          <span className="text-sm text-soft">Transactions from this vendor are skipped.</span>
+          <button type="button" className={btn('ghost', 'sm')} onClick={() => (change(includeThisOneOps(data, it), { message: 'Moved to review. Check the category and tap Include.' }), setTab('review'))}>
+            Include this one
+          </button>
+          {rule && (
+            <button type="button" className={linkBtn} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [rule.id] }], { message: 'Rule removed' })}>
+              Stop skipping this vendor
+            </button>
+          )}
+        </>
+      )
+    }
+    return (
+      <>
+        <Pill tone={it.status === 'included' ? 'ok' : 'warn'}>{it.status === 'included' ? `Counted in ${catName(it.suggested_category_id) ?? 'spending'}` : 'Not counted'}</Pill>
+        <button type="button" className={linkBtn} onClick={() => change(reopenOps(it), { message: 'Moved back to review' })}>
+          Move back to review
+        </button>
+      </>
+    )
+  }
+
   return (
     <>
-      <Head title="Bank &amp; imports" />
-      <Card>
-        <p className="text-soft">Upload a bank statement and choose what counts. This arrives in the next part of the build.</p>
-      </Card>
+      <Head title="Bank & imports" sub="Transactions land here first. Nothing counts in your budget until you include it." action={<AddSpendingButton />} />
+      <Stack>
+        <Grid>
+          <Card>
+            <h2>Connected banks</h2>
+            <p className="mt-1.5 text-sm text-soft">No bank connected yet. Live bank connections are coming. For now, upload a statement from your bank’s website.</p>
+          </Card>
+          <Card>
+            <h2>Upload a statement</h2>
+            <p className="mt-1.5 mb-3.5 text-sm text-soft">Export a CSV file from your bank’s website. Only {month} transactions are read, and each one waits here for you.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btn('ghost', 'sm')} onClick={() => fileRef.current?.click()}>
+                Choose CSV file
+              </button>
+              <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose CSV file" onChange={(e) => void onFile(e)} />
+              <button type="button" className={btn('plain', 'sm')} onClick={() => void importText(sampleCsv(today), 'sample-statement.csv', data)}>
+                Try a sample file
+              </button>
+            </div>
+          </Card>
+        </Grid>
+
+        <Card>
+          <label className="flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={data.profile.auto_include_known_vendors}
+              onChange={(e) =>
+                change([{ kind: 'profile', patch: { auto_include_known_vendors: e.target.checked } }], {
+                  message: e.target.checked ? 'Vendors you’ve included before will be added automatically' : 'Everything will wait for review',
+                  undoable: false,
+                })
+              }
+              className="relative h-7 w-[46px] flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors checked:bg-sage after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:transition-[left] checked:after:left-[21px] motion-reduce:after:transition-none"
+            />
+            <span>
+              <b>Add automatically from vendors I’ve included before</b>
+              <br />
+              <span className="text-sm text-soft">Everything else still waits for you here. You can undo any of them.</span>
+            </span>
+          </label>
+        </Card>
+
+        <Card>
+          <div role="tablist" aria-label="Bank transactions" className="flex gap-1.5 overflow-x-auto border-b border-line">
+            {TABS.map(([t, label]) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={`min-h-11 border-b-[2.5px] px-3 py-2.5 font-semibold whitespace-nowrap ${tab === t ? 'border-sage text-ink' : 'border-transparent text-soft'}`}
+              >
+                {label} ({count(t)})
+              </button>
+            ))}
+          </div>
+          {tab === 'review' && (sugIn > 0 || sugSkip > 0) && (
+            <Row className="pt-3 pb-1">
+              <span className="text-sm text-soft">
+                {sugIn} to include, {sugSkip} suggested to skip
+              </span>
+              <button
+                type="button"
+                className={btn('solid', 'sm')}
+                onClick={() => {
+                  const r = acceptAllOps(data)
+                  change(r.ops, { message: `Suggestions applied: ${r.included} included, ${r.skipped} skipped` })
+                }}
+              >
+                Accept all suggestions
+              </button>
+            </Row>
+          )}
+          <div role="tabpanel">
+            {items.map((it) => (
+              <div key={it.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-line py-3.5 first:border-t-0" data-testid="bank-item">
+                <div>
+                  <div>{it.description}</div>
+                  <div className="text-sm text-soft">
+                    {shortDate(it.posted_on)}
+                    {it.account_name ? ` · ${it.account_name}` : ''}
+                    {it.auto_included ? ' · added automatically' : ''}
+                  </div>
+                  {it.reason && it.status === 'review' && <div className="text-[13px] text-amber">{it.reason}</div>}
+                </div>
+                <Amt className={it.amount < 0 ? 'text-sage' : ''}>
+                  {it.amount < 0 ? '+' : ''}
+                  {fmt(Math.abs(it.amount))}
+                </Amt>
+                <div className="col-span-full flex flex-wrap items-center gap-2">{actions(it)}</div>
+              </div>
+            ))}
+            {items.length === 0 && (
+              <p className="py-4 text-sm text-soft">{tab === 'review' ? (data.bankItems.length ? 'All caught up.' : 'Upload a statement to start.') : 'Nothing here yet.'}</p>
+            )}
+          </div>
+          {tab === 'review' && ruleSkipped > 0 && (
+            <p className="border-t border-line pt-3 text-sm text-soft">
+              {ruleSkipped} from vendors you always skip went straight to Skipped.{' '}
+              <button type="button" className={linkBtn} onClick={() => setTab('skipped')}>
+                See them
+              </button>
+            </p>
+          )}
+        </Card>
+
+        <Card>
+          <Row>
+            <h2>Your Rules</h2>
+            <button type="button" className={btn('ghost', 'sm')} onClick={addRule}>
+              Add a rule
+            </button>
+          </Row>
+          {data.bankRules.length ? (
+            <ul className="m-0 mt-1.5 list-none p-0">
+              {data.bankRules.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0">
+                  <span>
+                    {r.action === 'skip' ? (
+                      <>
+                        Always skip <b>{r.display_name}</b>
+                      </>
+                    ) : (
+                      <>
+                        <b>{r.display_name}</b> goes to {catName(r.category_id) ?? 'a removed category'}
+                      </>
+                    )}
+                    {r.learned && <span className="block text-xs text-soft">Learned from what you did</span>}
+                  </span>
+                  <button type="button" className={linkBtn} aria-label={`Remove rule for ${r.display_name}`} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [r.id] }], { message: 'Rule removed' })}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-sm text-soft">No rules yet. Mona adds one when you skip or include a vendor, or you can add your own.</p>
+          )}
+        </Card>
+      </Stack>
+
+      <Sheet open={unreadable !== null} onClose={() => setUnreadable(null)} label="Couldn’t read that file">
+        <h2>Couldn’t read that file</h2>
+        <p className="mt-2 mb-4 text-soft">
+          Mona needs columns for date, description and amount (or debit and credit).
+          {unreadable?.length ? ` Found: ${unreadable.join(', ')}.` : ' The file looks empty.'}
+        </p>
+        <button type="button" className={btn()} onClick={() => setUnreadable(null)}>
+          OK
+        </button>
+      </Sheet>
     </>
   )
 }

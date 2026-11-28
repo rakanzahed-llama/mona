@@ -73,7 +73,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     setBusy(false)
     if (err) {
       // Keep the message general so it doesn't reveal whether an account exists.
-      setError(mode === 'login' ? 'That email and password don’t match. Please try again.' : err.message)
+      if (err.status === 429) setError('Too many tries in a short time. Please wait a few minutes and try again.')
+      else setError(mode === 'login' ? 'That email and password don’t match. Please try again.' : err.message)
       return
     }
     if (!data.session) {

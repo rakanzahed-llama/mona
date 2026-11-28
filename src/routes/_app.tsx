@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useQueryClient } from '@tanstack/react-query'
 import { Icon, type IconName } from '~/components/Icon'
 import { SheetsProvider } from '~/components/Sheets'
 import { Sheet, btn } from '~/components/ui'
@@ -47,6 +47,13 @@ function AppLayout() {
   const household = useHousehold()
   const { change, pending } = useChange()
   const review = household.data?.reviewCount ?? 0
+
+  // Marks the page while changes are saving (end-to-end tests wait for it to clear).
+  const saving = useIsMutating() > 0
+  useEffect(() => {
+    if (saving) document.documentElement.dataset.saving = 'true'
+    else delete document.documentElement.dataset.saving
+  }, [saving])
 
   // Keep "Minimum debt payments" in step with her debts, even if an earlier save was cut short.
   useEffect(() => {

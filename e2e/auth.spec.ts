@@ -78,12 +78,12 @@ test.describe('sign in and sign out', () => {
     await expect(page).toHaveURL(/\/login$/)
 
     const left = await page.evaluate(() => ({
-      local: localStorage.length,
+      local: Object.keys(localStorage),
       // The router rewrites its own scroll positions on the new page; that's not her data.
       session: Object.keys(sessionStorage).filter((k) => !k.startsWith('tsr-scroll-restoration')).length,
       authCookies: document.cookie.split(';').filter((c) => c.trim().startsWith('sb-')).length,
     }))
-    expect(left).toEqual({ local: 0, session: 0, authCookies: 0 })
+    expect(left).toEqual({ local: [], session: 0, authCookies: 0 })
 
     await go(page, '/home')
     await expect(page).toHaveURL(/\/login$/)

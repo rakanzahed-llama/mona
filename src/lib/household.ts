@@ -28,6 +28,9 @@ export interface HouseholdData {
   goals: Row<'savings_goals'>[]
   childCosts: Row<'shared_child_costs'>[]
   receipts: Row<'support_receipts'>[]
+  /** This month's bank items, plus anything older still waiting for review. */
+  bankItems: Row<'bank_items'>[]
+  bankRules: Row<'bank_rules'>[]
   reviewCount: number
 }
 
@@ -41,6 +44,8 @@ const TABLE = {
   goals: 'savings_goals',
   childCosts: 'shared_child_costs',
   receipts: 'support_receipts',
+  bankItems: 'bank_items',
+  bankRules: 'bank_rules',
 } as const
 export type ListKey = keyof typeof TABLE
 type ListRow<K extends ListKey> = HouseholdData[K][number]
@@ -60,7 +65,7 @@ function check(res: { error: { message: string; code?: string } | null }): void 
 async function fetchHousehold(db: Supabase, userId: string): Promise<HouseholdData> {
   const today = todayIso()
   const month = monthStart(today)
-  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, review] = await Promise.all([
+  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules] = await Promise.all([
     db.from('profiles').select('*').eq('user_id', userId).single(),
     db.from('income_sources').select('*').order('created_at'),
     db.from('budget_categories').select('*').eq('archived', false).order('sort_order').order('created_at'),
@@ -70,9 +75,10 @@ async function fetchHousehold(db: Supabase, userId: string): Promise<HouseholdDa
     db.from('savings_goals').select('*').order('created_at'),
     db.from('shared_child_costs').select('*').order('incurred_on', { ascending: false }),
     db.from('support_receipts').select('*').eq('month', month),
-    db.from('bank_items').select('id', { count: 'exact', head: true }).eq('status', 'review'),
+    db.from('bank_items').select('*').or(`posted_on.gte.${month},status.eq.review`).order('posted_on', { ascending: false }).order('created_at'),
+    db.from('bank_rules').select('*').order('created_at'),
   ])
-  if (review.error) throw new Error(review.error.message)
+  const items = must(bankItems)
   return {
     month,
     profile: must(profile),
@@ -84,7 +90,9 @@ async function fetchHousehold(db: Supabase, userId: string): Promise<HouseholdDa
     goals: must(goals),
     childCosts: must(childCosts),
     receipts: must(receipts),
-    reviewCount: review.count ?? 0,
+    bankItems: items,
+    bankRules: must(bankRules),
+    reviewCount: items.filter((i) => i.status === 'review').length,
   }
 }
 
@@ -115,6 +123,10 @@ export type Op =
   | { [K in ListKey]: { kind: 'insert'; list: K; row: Partial<ListRow<K>> & { id: string } } }[ListKey]
   | { [K in ListKey]: { kind: 'update'; list: K; id: string; patch: Partial<ListRow<K>> } }[ListKey]
   | { kind: 'delete'; list: ListKey; id: string }
+  /** Insert-or-replace whole rows, in one request. */
+  | { [K in ListKey]: { kind: 'put'; list: K; rows: (Partial<ListRow<K>> & { id: string })[] } }[ListKey]
+  /** Delete several rows in one request. */
+  | { kind: 'remove'; list: ListKey; ids: string[] }
   | { kind: 'profile'; patch: Partial<Row<'profiles'>> }
 
 const nowIso = () => new Date().toISOString()
@@ -130,6 +142,20 @@ function withDefaults(list: ListKey, userId: string, row: Record<string, unknown
     goals: { is_emergency_fund: false, target_amount: null, current_amount: 0, monthly_contribution: 0, created_at: nowIso() },
     childCosts: { her_share_pct: 50, settled: false },
     receipts: { received_on: null, amount: null },
+    bankItems: {
+      connection_id: null,
+      external_id: null,
+      account_name: null,
+      status: 'review',
+      suggested_category_id: null,
+      suggest_skip: false,
+      reason: null,
+      skipped_by_rule: false,
+      auto_included: false,
+      transaction_id: null,
+      created_at: nowIso(),
+    },
+    bankRules: { category_id: null, learned: false, created_at: nowIso() },
   }
   return { ...base[list], ...row, user_id: userId }
 }
@@ -149,12 +175,26 @@ export function applyOps(d: HouseholdData, ops: readonly Op[], userId: string): 
     let out: Record<string, unknown>[]
     if (op.kind === 'insert') out = [...rows, withDefaults(op.list, userId, op.row)]
     else if (op.kind === 'update') out = rows.map((r) => (r.id === op.id ? { ...r, ...op.patch } : r))
-    else out = rows.filter((r) => r.id !== op.id)
+    else if (op.kind === 'put') {
+      const byId = new Map(op.rows.map((r) => [r.id, r as Record<string, unknown>]))
+      out = rows.map((r) => (byId.has(r.id as string) ? { ...r, ...byId.get(r.id as string) } : r))
+      const known = new Set(rows.map((r) => r.id))
+      for (const r of op.rows) if (!known.has(r.id)) out.push(withDefaults(op.list, userId, r as Record<string, unknown>))
+    } else if (op.kind === 'remove') {
+      const ids = new Set(op.ids)
+      out = rows.filter((r) => !ids.has(r.id as string))
+    } else out = rows.filter((r) => r.id !== op.id)
     if (op.list === 'categories') out = out.filter((r) => !r.archived)
     if (op.list === 'transactions') out = sortTransactions(out as unknown as Row<'transactions'>[]) as unknown as Record<string, unknown>[]
     next = { ...next, [op.list]: out }
   }
-  return next
+  return { ...next, reviewCount: next.bankItems.filter((i) => i.status === 'review').length }
+}
+
+const strip = (row: Record<string, unknown>) => {
+  const r = { ...row }
+  delete r.user_id
+  return r
 }
 
 /** The ops that put things back the way they were before `ops`. */
@@ -166,7 +206,20 @@ export function invertOps(before: HouseholdData, ops: readonly Op[]): Op[] {
       undo.unshift({ kind: 'profile', patch: prev })
       continue
     }
-    const old = (before[op.list] as unknown as Record<string, unknown>[]).find((r) => r.id === (op.kind === 'insert' ? op.row.id : op.id))
+    const list = before[op.list] as unknown as Record<string, unknown>[]
+    if (op.kind === 'put') {
+      const olds = op.rows.map((r) => list.find((x) => x.id === r.id)).filter((x): x is Record<string, unknown> => !!x)
+      const fresh = op.rows.filter((r) => !list.some((x) => x.id === r.id)).map((r) => r.id)
+      if (fresh.length) undo.unshift({ kind: 'remove', list: op.list, ids: fresh })
+      if (olds.length) undo.unshift({ kind: 'put', list: op.list, rows: olds.map(strip) as never })
+      continue
+    }
+    if (op.kind === 'remove') {
+      const olds = list.filter((x) => op.ids.includes(x.id as string))
+      if (olds.length) undo.unshift({ kind: 'put', list: op.list, rows: olds.map(strip) as never })
+      continue
+    }
+    const old = list.find((r) => r.id === (op.kind === 'insert' ? op.row.id : op.id))
     if (op.kind === 'insert') undo.unshift({ kind: 'delete', list: op.list, id: op.row.id })
     else if (op.kind === 'delete' && old) {
       const row = { ...old }
@@ -190,6 +243,10 @@ async function runOp(db: Supabase, op: Op, userId: string): Promise<void> {
     check(await db.from(table).insert(op.row as never))
   } else if (op.kind === 'update') {
     check(await db.from(table).update(op.patch as never).eq('id', op.id))
+  } else if (op.kind === 'put') {
+    if (op.rows.length) check(await db.from(table).upsert(op.rows as never))
+  } else if (op.kind === 'remove') {
+    if (op.ids.length) check(await db.from(table).delete().in('id', op.ids))
   } else {
     const res = await db.from(table).delete().eq('id', op.id)
     // A category with spending from earlier months can't be deleted; hide it instead.
@@ -234,6 +291,8 @@ export function useChange() {
   const key = householdKey(userId)
 
   const m = useMutation({
+    // Changes save one at a time, in order, so a quick Undo can't overtake the change it undoes.
+    scope: { id: `household-${userId}` },
     mutationFn: async ({ ops }: { ops: Op[]; options?: ChangeOptions }) => {
       const db = getBrowserSupabase()
       for (const op of ops) await runOp(db, op, userId)
