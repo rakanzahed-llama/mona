@@ -11,9 +11,20 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AppAffordRouteImport } from './routes/_app/afford'
+import { Route as AppBankRouteImport } from './routes/_app/bank'
+import { Route as AppBudgetRouteImport } from './routes/_app/budget'
+import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
+import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppLearnRouteImport } from './routes/_app/learn'
+import { Route as AppMonaRouteImport } from './routes/_app/mona'
+import { Route as AppMoneyRouteImport } from './routes/_app/money'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,9 +36,19 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -35,9 +56,54 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAffordRoute = AppAffordRouteImport.update({
+  id: '/afford',
+  path: '/afford',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBankRoute = AppBankRouteImport.update({
+  id: '/bank',
+  path: '/bank',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBudgetRoute = AppBudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChecklistRoute = AppChecklistRouteImport.update({
+  id: '/checklist',
+  path: '/checklist',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGoalsRoute = AppGoalsRouteImport.update({
+  id: '/goals',
+  path: '/goals',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLearnRoute = AppLearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMonaRoute = AppMonaRouteImport.update({
+  id: '/mona',
+  path: '/mona',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoneyRoute = AppMoneyRouteImport.update({
+  id: '/money',
+  path: '/money',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -48,46 +114,124 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/demo': typeof DemoRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
+  '/afford': typeof AppAffordRoute
+  '/bank': typeof AppBankRoute
+  '/budget': typeof AppBudgetRoute
+  '/checklist': typeof AppChecklistRoute
+  '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
+  '/learn': typeof AppLearnRoute
+  '/mona': typeof AppMonaRoute
+  '/money': typeof AppMoneyRoute
+  '/profile': typeof AppProfileRoute
   '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/demo': typeof DemoRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
+  '/afford': typeof AppAffordRoute
+  '/bank': typeof AppBankRoute
+  '/budget': typeof AppBudgetRoute
+  '/checklist': typeof AppChecklistRoute
+  '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
+  '/learn': typeof AppLearnRoute
+  '/mona': typeof AppMonaRoute
+  '/money': typeof AppMoneyRoute
+  '/profile': typeof AppProfileRoute
   '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/demo': typeof DemoRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
+  '/_app/afford': typeof AppAffordRoute
+  '/_app/bank': typeof AppBankRoute
+  '/_app/budget': typeof AppBudgetRoute
+  '/_app/checklist': typeof AppChecklistRoute
+  '/_app/goals': typeof AppGoalsRoute
   '/_app/home': typeof AppHomeRoute
+  '/_app/learn': typeof AppLearnRoute
+  '/_app/mona': typeof AppMonaRoute
+  '/_app/money': typeof AppMoneyRoute
+  '/_app/profile': typeof AppProfileRoute
   '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/signup' | '/home' | '/auth/callback'
+  fullPaths:
+    | '/'
+    | '/demo'
+    | '/login'
+    | '/onboarding'
+    | '/signup'
+    | '/afford'
+    | '/bank'
+    | '/budget'
+    | '/checklist'
+    | '/goals'
+    | '/home'
+    | '/learn'
+    | '/mona'
+    | '/money'
+    | '/profile'
+    | '/auth/callback'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/signup' | '/home' | '/auth/callback'
+  to:
+    | '/'
+    | '/demo'
+    | '/login'
+    | '/onboarding'
+    | '/signup'
+    | '/afford'
+    | '/bank'
+    | '/budget'
+    | '/checklist'
+    | '/goals'
+    | '/home'
+    | '/learn'
+    | '/mona'
+    | '/money'
+    | '/profile'
+    | '/auth/callback'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/demo'
     | '/login'
+    | '/onboarding'
     | '/signup'
+    | '/_app/afford'
+    | '/_app/bank'
+    | '/_app/budget'
+    | '/_app/checklist'
+    | '/_app/goals'
     | '/_app/home'
+    | '/_app/learn'
+    | '/_app/mona'
+    | '/_app/money'
+    | '/_app/profile'
     | '/auth/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  DemoRoute: typeof DemoRoute
   LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
   SignupRoute: typeof SignupRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
 }
@@ -108,11 +252,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -122,11 +280,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/afford': {
+      id: '/_app/afford'
+      path: '/afford'
+      fullPath: '/afford'
+      preLoaderRoute: typeof AppAffordRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bank': {
+      id: '/_app/bank'
+      path: '/bank'
+      fullPath: '/bank'
+      preLoaderRoute: typeof AppBankRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/budget': {
+      id: '/_app/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof AppBudgetRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/checklist': {
+      id: '/_app/checklist'
+      path: '/checklist'
+      fullPath: '/checklist'
+      preLoaderRoute: typeof AppChecklistRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/goals': {
+      id: '/_app/goals'
+      path: '/goals'
+      fullPath: '/goals'
+      preLoaderRoute: typeof AppGoalsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/home': {
       id: '/_app/home'
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/learn': {
+      id: '/_app/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof AppLearnRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mona': {
+      id: '/_app/mona'
+      path: '/mona'
+      fullPath: '/mona'
+      preLoaderRoute: typeof AppMonaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/money': {
+      id: '/_app/money'
+      path: '/money'
+      fullPath: '/money'
+      preLoaderRoute: typeof AppMoneyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/auth/callback': {
@@ -140,11 +361,29 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAffordRoute: typeof AppAffordRoute
+  AppBankRoute: typeof AppBankRoute
+  AppBudgetRoute: typeof AppBudgetRoute
+  AppChecklistRoute: typeof AppChecklistRoute
+  AppGoalsRoute: typeof AppGoalsRoute
   AppHomeRoute: typeof AppHomeRoute
+  AppLearnRoute: typeof AppLearnRoute
+  AppMonaRoute: typeof AppMonaRoute
+  AppMoneyRoute: typeof AppMoneyRoute
+  AppProfileRoute: typeof AppProfileRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAffordRoute: AppAffordRoute,
+  AppBankRoute: AppBankRoute,
+  AppBudgetRoute: AppBudgetRoute,
+  AppChecklistRoute: AppChecklistRoute,
+  AppGoalsRoute: AppGoalsRoute,
   AppHomeRoute: AppHomeRoute,
+  AppLearnRoute: AppLearnRoute,
+  AppMonaRoute: AppMonaRoute,
+  AppMoneyRoute: AppMoneyRoute,
+  AppProfileRoute: AppProfileRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -152,7 +391,9 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  DemoRoute: DemoRoute,
   LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
   SignupRoute: SignupRoute,
   AuthCallbackRoute: AuthCallbackRoute,
 }

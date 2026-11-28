@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"budget_categories": {
                   Row: {
-                    "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"user_id": string
+                    "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"system_key": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"user_id"?: string
+                    "archived"?: boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "archived"?: boolean,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"user_id"?: string
+                    "archived"?: boolean,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "auto_include_known_vendors": boolean,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"involvement": string | null,"shares_child_costs": boolean,"situation": string | null,"user_id": string
+                    "auto_include_known_vendors": boolean,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"involvement": string | null,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -243,7 +243,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "complete_onboarding":
+{ Args: { "p_accounts": Json,"p_categories": Json,"p_debts": Json,"p_goals": Json,"p_income": Json,"p_profile": Json }; Returns: undefined
+                           }
           }
           Enums: {
             "bucket": "fixed"|"variable"|"flexible","owner_tag": "mine"|"joint"|"former_partner"

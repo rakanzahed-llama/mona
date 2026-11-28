@@ -582,3 +582,77 @@ export function defaultFlexibleCategories(flexibleAllowance: number, hasChildren
   out.push({ name: 'Gifts & other', monthlyLimit: total - used })
   return out
 }
+
+// ---------------------------------------------------------------- calendar: bills and support
+
+/** The next date on or after `today` that falls on `day` of a month (days are 1-28, so every month has one). */
+export function nextOnDay(day: number, today: IsoDate): IsoDate {
+  const t = parseIso(today)
+  if (day >= t.d) return toIso({ y: t.y, m: t.m, d: day })
+  return t.m === 12 ? toIso({ y: t.y + 1, m: 1, d: day }) : toIso({ y: t.y, m: t.m + 1, d: day })
+}
+
+/** Whole days from `from` to `to`. */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  return Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000)
+}
+
+export interface UpcomingItem {
+  kind: 'bill' | 'incoming'
+  id: string
+  name: string
+  amount: number
+  date: IsoDate
+  daysAway: number
+  owner: Owner
+}
+
+/** Fixed bills and incoming support payments due within `withinDays` of today, soonest first. */
+export function upcoming(h: Pick<Household, 'categories' | 'income'>, today: IsoDate, withinDays = 30): UpcomingItem[] {
+  const items: UpcomingItem[] = []
+  for (const c of h.categories) {
+    if (c.bucket !== 'fixed' || !c.dueDay || c.monthlyLimit <= 0) continue
+    const date = nextOnDay(c.dueDay, today)
+    items.push({ kind: 'bill', id: c.id, name: c.name, amount: c.monthlyLimit, date, daysAway: daysBetween(today, date), owner: c.owner })
+  }
+  for (const i of h.income) {
+    if (!i.isSupport || i.amount <= 0) continue
+    const date = nextOnDay(i.payDay ?? 1, today)
+    items.push({ kind: 'incoming', id: i.id, name: i.name, amount: i.amount, date, daysAway: daysBetween(today, date), owner: i.owner })
+  }
+  return items.filter((x) => x.daysAway <= withinDays).sort((a, b) => a.daysAway - b.daysAway || a.name.localeCompare(b.name))
+}
+
+export type SupportState = 'received' | 'expected' | 'late'
+
+/** Whether this month's support payment has arrived, is still to come, or is past its usual day. */
+export function supportState(payDay: number, today: IsoDate, receivedThisMonth: boolean): SupportState {
+  if (receivedThisMonth) return 'received'
+  return parseIso(today).d >= payDay ? 'late' : 'expected'
+}
+
+// ---------------------------------------------------------------- shared child costs
+
+export interface ChildCost {
+  amount: number
+  /** Her share, 0-100. */
+  herSharePct: number
+  paidBy: 'me' | 'former_partner'
+  settled: boolean
+}
+
+/**
+ * Who owes whom for one shared child cost.
+ * Positive: her former partner owes her. Negative: she owes her former partner. 0 once settled.
+ */
+export function childCostBalance(c: ChildCost): number {
+  if (c.settled) return 0
+  const pct = Math.min(100, Math.max(0, c.herSharePct))
+  const cents = toCents(c.amount)
+  return c.paidBy === 'me' ? fromCents(Math.round((cents * (100 - pct)) / 100)) : -fromCents(Math.round((cents * pct) / 100))
+}
+
+/** Net of all unsettled shared child costs, in the same sign as `childCostBalance`. */
+export function childCostsNet(costs: readonly ChildCost[]): number {
+  return sumBy(costs, childCostBalance)
+}

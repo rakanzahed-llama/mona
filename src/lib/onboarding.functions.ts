@@ -1,0 +1,23 @@
+import { createServerFn } from '@tanstack/react-start'
+import { Answers, onboardingRows } from '~/lib/onboarding'
+import { getServerSupabase } from '~/lib/supabase/supabase.server'
+
+export type FinishResult = { ok: true } | { ok: false; reason: 'signed_out' | 'already_done' | 'failed' }
+
+/**
+ * Saves her onboarding answers as her starting plan, in one transaction.
+ * Input is validated with Zod; the plan is rebuilt here from the answers with
+ * finance.ts, so nothing the browser computed is trusted.
+ */
+export const finishOnboarding = createServerFn({ method: 'POST' })
+  .validator(Answers)
+  .handler(async ({ data }): Promise<FinishResult> => {
+    const db = getServerSupabase()
+    const claims = await db.auth.getClaims()
+    if (claims.error || !claims.data) return { ok: false, reason: 'signed_out' }
+    const { error } = await db.rpc('complete_onboarding', onboardingRows(data))
+    if (!error) return { ok: true }
+    if (error.code === 'P0001') return { ok: false, reason: 'already_done' }
+    console.error('complete_onboarding failed', error.code)
+    return { ok: false, reason: 'failed' }
+  })

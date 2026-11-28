@@ -1,0 +1,183 @@
+/**
+ * Onboarding answers -> her starting plan. Pure: used for the live preview in the
+ * browser and again on the server when she finishes, so both always agree.
+ * Every amount is worked out by finance.ts.
+ */
+import { z } from 'zod'
+import {
+  defaultFlexibleCategories,
+  emergencyFund,
+  minimumDebtPayments,
+  plan,
+  roundMoney,
+  weeklyBudget,
+  type Bucket,
+  type Category,
+  type Household,
+  type IncomeSource,
+  type Owner,
+  type SavingsGoal,
+} from './finance'
+
+const Money = z.number().finite().min(0).max(10_000_000).transform(roundMoney)
+const Day = z.number().int().min(1).max(28)
+const Name = z.string().trim().max(60)
+
+export const SITUATIONS = ['separated', 'divorced', 'widowed', 'starting_fresh', 'prefer_not_to_say'] as const
+export const INVOLVEMENTS = ['me', 'shared', 'partner', 'new'] as const
+export const ONBOARDING_ACCOUNT_TYPES = ['checking', 'savings', 'retirement', 'other'] as const
+
+export const Answers = z.object({
+  firstName: z.string().trim().max(80),
+  situation: z.enum(SITUATIONS),
+  involvement: z.enum(INVOLVEMENTS),
+  sharesChildCosts: z.boolean(),
+  childSharePct: z.number().int().min(0).max(100),
+  pay: Money,
+  support: z.object({ amount: Money, day: Day }).nullable(),
+  rent: Money,
+  utilities: Money,
+  insurance: Money,
+  phone: Money,
+  groceries: Money,
+  transport: Money,
+  accounts: z
+    .array(z.object({ name: Name, type: z.enum(ONBOARDING_ACCOUNT_TYPES), balance: z.number().finite().min(-10_000_000).max(100_000_000).transform(roundMoney), owner: z.enum(['mine', 'joint']) }))
+    .max(30),
+  debts: z
+    .array(
+      z.object({
+        name: Name,
+        balance: Money,
+        rate: z.number().finite().min(0).max(100).nullable(),
+        minimum: Money,
+        owner: z.enum(['mine', 'joint', 'former_partner']),
+      }),
+    )
+    .max(30),
+  emergencyMonthly: Money,
+  goal: z.object({ title: Name.min(1), target: Money, monthly: Money }).nullable(),
+})
+export type Answers = z.infer<typeof Answers>
+export type AnswersInput = z.input<typeof Answers>
+
+/** Fixed bills from step 5, with the due days the prototype uses. */
+const FIXED_BILLS = [
+  ['rent', 'Rent or mortgage', 1],
+  ['utilities', 'Utilities', 12],
+  ['insurance', 'Insurance', 15],
+  ['phone', 'Phone & subscriptions', 20],
+] as const
+const DEBT_MINIMUMS_DAY = 22
+export const DEBT_MINIMUMS_NAME = 'Minimum debt payments'
+
+export interface PlannedCategory extends Category {
+  systemKey: 'debt_minimums' | null
+}
+
+export interface StartingPlan {
+  household: Household
+  categories: PlannedCategory[]
+}
+
+/** Builds the household from her answers. Flexible categories are split from what's left. */
+export function buildStartingPlan(a: Answers): StartingPlan {
+  const accounts = a.accounts
+    .filter((x) => x.name !== '')
+    .map((x, i) => ({ id: `a${i}`, name: x.name, type: x.type, balance: x.balance, owner: x.owner as Owner }))
+  const debts = a.debts
+    .filter((x) => x.name !== '')
+    .map((x, i) => ({ id: `d${i}`, name: x.name, balance: x.balance, minimumPayment: x.minimum, interestRate: x.rate, owner: x.owner }))
+
+  const cat = (id: string, name: string, bucket: Bucket, monthlyLimit: number, dueDay: number | null = null, systemKey: PlannedCategory['systemKey'] = null): PlannedCategory => ({
+    id,
+    name,
+    bucket,
+    monthlyLimit,
+    dueDay,
+    owner: 'mine',
+    systemKey,
+  })
+
+  const categories: PlannedCategory[] = []
+  for (const [key, name, day] of FIXED_BILLS) if (a[key] > 0) categories.push(cat(key, name, 'fixed', a[key], day))
+  const minimums = minimumDebtPayments(debts)
+  if (minimums > 0) categories.push(cat('debtmin', DEBT_MINIMUMS_NAME, 'fixed', minimums, DEBT_MINIMUMS_DAY, 'debt_minimums'))
+  categories.push(cat('groc', 'Groceries', 'variable', a.groceries), cat('trans', 'Transport', 'variable', a.transport))
+
+  const income: IncomeSource[] = [{ id: 'pay', name: 'Take-home pay', amount: a.pay, owner: 'mine', payDay: 1 }]
+  if (a.support && a.support.amount > 0)
+    income.push({ id: 'sup', name: 'Support payment', amount: a.support.amount, owner: 'former_partner', payDay: a.support.day, isSupport: true })
+
+  const goals: SavingsGoal[] = [{ id: 'ef', title: 'Emergency fund', isEmergencyFund: true, targetAmount: null, currentAmount: 0, monthlyContribution: a.emergencyMonthly }]
+  if (a.goal && a.goal.target > 0)
+    goals.push({ id: 'goal', title: a.goal.title, isEmergencyFund: false, targetAmount: a.goal.target, currentAmount: 0, monthlyContribution: a.goal.monthly })
+
+  const before: Household = { income, categories, accounts, debts, goals, transactions: [] }
+  const { flexibleAllowance } = plan(before)
+  defaultFlexibleCategories(flexibleAllowance, a.sharesChildCosts).forEach((f, i) => categories.push(cat(`flex${i}`, f.name, 'flexible', f.monthlyLimit)))
+
+  return { household: { ...before, categories }, categories }
+}
+
+export interface OnboardingPreview {
+  income: number
+  essentials: number
+  savings: number
+  flexibleAllowance: number
+  weekly: number
+  shortfall: number
+  emergencyTarget: number
+  emergencyMonths: number | null
+  emergencyReached: boolean
+}
+
+export function previewPlan(a: Answers): OnboardingPreview {
+  const { household } = buildStartingPlan(a)
+  const p = plan(household)
+  const ef = emergencyFund(household)
+  return {
+    income: p.income,
+    essentials: p.essentials,
+    savings: p.savings,
+    flexibleAllowance: p.flexibleAllowance,
+    weekly: weeklyBudget(p.flexibleAllowance),
+    shortfall: p.shortfall,
+    emergencyTarget: ef.target,
+    emergencyMonths: ef.monthsToTarget,
+    emergencyReached: ef.reached,
+  }
+}
+
+/** Row payloads for complete_onboarding(). */
+export function onboardingRows(a: Answers) {
+  const { household, categories } = buildStartingPlan(a)
+  return {
+    p_profile: {
+      first_name: a.firstName,
+      situation: a.situation,
+      involvement: a.involvement,
+      shares_child_costs: a.sharesChildCosts,
+      child_cost_share_pct: a.childSharePct,
+    },
+    p_income: household.income.map((i) => ({ name: i.name, amount: i.amount, pay_day: i.payDay ?? 1, owner: i.owner, is_support: !!i.isSupport })),
+    p_categories: categories.map((c, i) => ({
+      name: c.name,
+      bucket: c.bucket,
+      monthly_limit: c.monthlyLimit,
+      due_day: c.dueDay ?? null,
+      owner: c.owner,
+      sort_order: i,
+      system_key: c.systemKey,
+    })),
+    p_accounts: household.accounts.map((x) => ({ name: x.name, account_type: x.type, balance: x.balance, owner: x.owner })),
+    p_debts: household.debts.map((d) => ({ name: d.name, balance: d.balance, interest_rate: d.interestRate ?? null, minimum_payment: d.minimumPayment, owner: d.owner })),
+    p_goals: household.goals.map((g) => ({
+      title: g.title,
+      is_emergency_fund: g.isEmergencyFund,
+      target_amount: g.targetAmount,
+      current_amount: g.currentAmount,
+      monthly_contribution: g.monthlyContribution,
+    })),
+  }
+}

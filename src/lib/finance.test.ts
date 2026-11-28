@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   affordCheck,
+  childCostBalance,
+  childCostsNet,
+  nextOnDay,
+  supportState,
+  upcoming,
   defaultFlexibleCategories,
   emergencyFund,
   fullBillAmount,
@@ -380,5 +385,57 @@ describe('helpers', () => {
     expect(formatMoney(1234)).toBe('$1,234')
     expect(formatMoney(161.54)).toBe('$161.54')
     expect(formatMoney(-300)).toBe('−$300')
+  })
+})
+
+describe('calendar', () => {
+  it('finds the next due date, rolling into next month and next year', () => {
+    expect(nextOnDay(20, '2026-11-18')).toBe('2026-11-20')
+    expect(nextOnDay(18, '2026-11-18')).toBe('2026-11-18')
+    expect(nextOnDay(1, '2026-11-18')).toBe('2026-12-01')
+    expect(nextOnDay(5, '2026-12-30')).toBe('2027-01-05')
+  })
+
+  it('lists Sarah’s bills and support for the next 30 days, soonest first', () => {
+    const list = upcoming(sarah(), SARAH_TODAY)
+    expect(list.map((x) => [x.id, x.daysAway])).toEqual([
+      ['phone', 2],
+      ['card', 4],
+      ['rent', 13],
+      ['sup', 17],
+      ['car', 20],
+      ['util', 24],
+      ['ins', 27],
+    ])
+    expect(list.find((x) => x.id === 'sup')?.kind).toBe('incoming')
+    expect(list.find((x) => x.id === 'phone')?.owner).toBe('joint')
+  })
+
+  it('leaves out anything further than the window', () => {
+    expect(upcoming(sarah(), SARAH_TODAY, 7).map((x) => x.id)).toEqual(['phone', 'card'])
+  })
+
+  it('knows when support is late', () => {
+    expect(supportState(5, SARAH_TODAY, false)).toBe('late')
+    expect(supportState(20, SARAH_TODAY, false)).toBe('expected')
+    expect(supportState(5, SARAH_TODAY, true)).toBe('received')
+  })
+})
+
+describe('shared child costs', () => {
+  it('works out who owes whom', () => {
+    expect(childCostBalance({ amount: 85, herSharePct: 50, paidBy: 'me', settled: false })).toBe(42.5)
+    expect(childCostBalance({ amount: 40, herSharePct: 50, paidBy: 'former_partner', settled: false })).toBe(-20)
+    expect(childCostBalance({ amount: 100, herSharePct: 60, paidBy: 'me', settled: false })).toBe(40)
+    expect(childCostBalance({ amount: 100, herSharePct: 60, paidBy: 'me', settled: true })).toBe(0)
+  })
+
+  it('nets them out', () => {
+    expect(
+      childCostsNet([
+        { amount: 85, herSharePct: 50, paidBy: 'me', settled: false },
+        { amount: 40, herSharePct: 50, paidBy: 'former_partner', settled: false },
+      ]),
+    ).toBe(22.5)
   })
 })

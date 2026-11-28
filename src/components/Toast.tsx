@@ -1,0 +1,49 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+
+interface ToastApi {
+  show(message: string, undo?: () => void): void
+}
+
+const Ctx = createContext<ToastApi>({ show: () => {} })
+export const useToast = () => useContext(Ctx)
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<{ message: string; undo?: () => void; n: number } | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const show = useCallback((message: string, undo?: () => void) => {
+    setToast((t) => ({ message, undo, n: (t?.n ?? 0) + 1 }))
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setToast(null), 5000)
+    return () => clearTimeout(timer.current)
+  }, [toast])
+
+  return (
+    <Ctx.Provider value={{ show }}>
+      {children}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-8">
+        {toast && (
+          <div key={toast.n} className="pointer-events-auto flex max-w-[92vw] items-center gap-3 rounded-full bg-ink px-4 py-2.5 text-sm text-bg">
+            <span>{toast.message}</span>
+            {toast.undo && (
+              <button
+                type="button"
+                className="min-h-9 font-bold underline"
+                onClick={() => {
+                  toast.undo?.()
+                  setToast(null)
+                }}
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </Ctx.Provider>
+  )
+}

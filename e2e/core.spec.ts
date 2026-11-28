@@ -1,0 +1,226 @@
+import { randomBytes } from 'node:crypto'
+import { config } from 'dotenv'
+import { createClient } from '@supabase/supabase-js'
+import { expect, test, type Page } from '@playwright/test'
+
+config({ path: '.env.local', quiet: true })
+const admin = createClient(process.env.VITE_SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
+
+const SHOTS = process.env.MONA_SHOTS // set to a folder to save screenshots for review
+
+async function noSideScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow, 'page should not scroll sideways').toBeLessThanOrEqual(0)
+}
+
+async function shot(page: Page, name: string, project: string) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${project}-${name}.png`, fullPage: true })
+}
+
+test.describe.configure({ mode: 'serial' })
+
+test.describe('onboarding and core pages', () => {
+  let userId = ''
+  const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
+  const password = randomBytes(18).toString('base64url')
+
+  test.beforeAll(async () => {
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'Sarah' } })
+    if (error) throw error
+    userId = data.user.id
+  })
+
+  test.afterAll(async () => {
+    if (userId) await admin.auth.admin.deleteUser(userId)
+  })
+
+  test('a new user is guided through onboarding to her plan', async ({ page }, info) => {
+    const p = info.project.name
+    await go(page, '/login')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL(/\/onboarding$/)
+
+    const next = () => page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi Sarah. What’s brought you here?')
+    await next()
+    await expect(page.getByRole('alert')).toHaveText('Choose one to continue.')
+    await page.getByRole('radio', { name: /Separated/ }).click()
+    await shot(page, '01-situation', p)
+    await noSideScroll(page)
+    await next()
+
+    await page.getByRole('radio', { name: 'My partner handled most of it' }).click()
+    await next()
+    await page.getByRole('radio', { name: 'Yes' }).click()
+    await next()
+
+    await page.getByLabel('Your take-home pay').fill('2400')
+    await page.getByLabel('I receive child or spousal support').check()
+    await page.getByLabel('Support amount').fill('600')
+    await page.getByLabel('Usually arrives on day').fill('5')
+    await next()
+
+    await page.getByLabel('Rent or mortgage').fill('900')
+    await page.getByLabel('Utilities').fill('140')
+    await page.getByLabel('Insurance').fill('120')
+    await page.getByLabel('Phone & subscriptions').fill('80')
+    await next()
+    await page.getByLabel('Groceries').fill('450')
+    await page.getByLabel('Transport').fill('200')
+    await next()
+
+    await page.getByLabel('Account 1 balance').fill('2200')
+    await page.getByRole('button', { name: 'Add an account' }).click()
+    await page.getByLabel('Account 2 name').fill('Emergency savings')
+    await page.getByLabel('Account 2 balance').fill('4500')
+    await page.getByRole('button', { name: 'Add an account' }).click()
+    await page.getByLabel('Account 3 name').fill('Joint savings')
+    await page.getByLabel('Account 3 balance').fill('4000')
+    await page.getByRole('button', { name: 'Joint' }).nth(2).click()
+    await shot(page, '07-accounts', p)
+    await noSideScroll(page)
+    await next()
+
+    for (const [i, [name, bal, min, owner]] of [
+      ['Credit card', '1500', '40', 'mine'],
+      ['Car loan', '2000', '120', 'mine'],
+      ['Joint credit card', '1200', '35', 'joint'],
+    ].entries()) {
+      await page.getByRole('button', { name: 'Add a debt' }).click()
+      await page.getByLabel(`Debt ${i + 1} name`).fill(name!)
+      await page.getByLabel(`Debt ${i + 1} balance`).fill(bal!)
+      await page.getByLabel(`Debt ${i + 1} minimum payment`).fill(min!)
+      await page.getByLabel(`Debt ${i + 1} owner`).selectOption(owner!)
+    }
+    await shot(page, '08-debts', p)
+    await noSideScroll(page)
+    await next()
+
+    // Step 9: the emergency fund is a monthly amount; the target is set for her.
+    await expect(page.getByText('A monthly amount, not the total. Mona sets the total for you: 3 months of essentials, which is $6,150.')).toBeVisible()
+    await page.getByLabel('How much to put into your emergency fund each month').fill('150')
+    await page.getByLabel('Another goal (optional)').fill('Kids summer camp')
+    await page.getByLabel('Total you want to reach').fill('1200')
+    await page.getByLabel('Save each month').fill('100')
+    await expect(page.getByText(/That leaves \$700 a month of flexible money, about \$161\.54 a week/)).toBeVisible()
+    await expect(page.getByText(/emergency fund in about 11 months/)).toBeVisible()
+
+    // Live preview of a shortfall.
+    await page.getByLabel('How much to put into your emergency fund each month').fill('1000')
+    await expect(page.getByText('Your plan is $150 short each month.')).toBeVisible()
+    await page.getByLabel('How much to put into your emergency fund each month').fill('150')
+    await shot(page, '09-goals', p)
+    await noSideScroll(page)
+    await page.getByRole('button', { name: 'See my plan' }).click()
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Here’s your starting point, Sarah')
+    await shot(page, '10-summary', p)
+    await page.getByRole('button', { name: 'Go to my dashboard' }).click()
+    await expect(page).toHaveURL(/\/home$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good to see you, Sarah')
+  })
+
+  test('home shows her numbers and Add spending updates them straight away', async ({ page }, info) => {
+    const p = info.project.name
+    await signIn(page, email, password)
+    // The headline number itself, not "$700 flexible" in the line under it.
+    const left = page.locator('text=Left to spend this month').locator('xpath=following-sibling::div[1]')
+    await expect(left).toHaveText('$700')
+    await expect(page.getByText('$3,200', { exact: true })).toBeVisible() // net position: mine only (6,700 − 3,500)
+    await shot(page, 'home', p)
+    await noSideScroll(page)
+
+    await page.getByRole('button', { name: 'Add spending' }).first().click()
+    await page.getByLabel('Amount').fill('45')
+    await page.getByLabel('Category').selectOption({ label: 'Dining out' })
+    await page.getByLabel('Note (optional)').fill('Pizza night')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('status')).toContainText('Logged $45 for Dining out')
+    await expect(left).toHaveText('$655')
+    await expect(page.getByText('Pizza night')).toBeVisible()
+
+    // Undo puts it back.
+    const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/transactions') && r.request().method() === 'DELETE')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(left).toHaveText('$700')
+    expect((await saved).ok()).toBe(true)
+    await page.reload()
+    await expect(left).toHaveText('$700')
+    await expect(page.getByText('Pizza night')).toHaveCount(0)
+  })
+
+  test('every core page fits a phone screen and has Add spending where it should', async ({ page }, info) => {
+    const p = info.project.name
+    await signIn(page, email, password)
+    const pages: [string, string, boolean][] = [
+      ['/budget', 'Budget', true],
+      ['/afford', 'Can I afford this?', true],
+      ['/goals', 'Goals', false],
+      ['/money', 'My financial life', true],
+    ]
+    for (const [path, h1, hasAdd] of pages) {
+      await go(page, path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1)
+      await expect(page.getByText('Loading your numbers…')).toHaveCount(0)
+      if (hasAdd) await expect(page.getByRole('button', { name: 'Add spending' })).toBeVisible()
+      await noSideScroll(page)
+      await shot(page, path.slice(1), p)
+    }
+
+    // Budget: the formula in words, and inline limits that save.
+    await go(page, '/budget')
+    await expect(page.getByText('$3,000 − $2,050 − $250 =')).toBeVisible()
+    const dining = page.getByLabel('Monthly limit for Dining out')
+    await dining.fill('200')
+    await dining.press('Enter')
+    await expect(page.getByRole('status')).toContainText('Dining out set to $200')
+    await expect(page.getByText(/more than the \$700 available/)).toBeVisible()
+    await dining.fill('175')
+    await dining.press('Enter')
+    await expect(page.getByText(/more than the \$700 available/)).toHaveCount(0)
+
+    // Afford: a verdict with before and after.
+    await go(page, '/afford')
+    await page.getByRole('button', { name: '$60' }).click()
+    await page.getByLabel('What’s it for?').selectOption({ label: 'Dining out (flexible)' })
+    await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/fits|this week’s share/)
+    await page.getByLabel('How much?').fill('900')
+    await expect(page.getByRole('heading', { name: 'This would dip into savings' })).toBeVisible()
+    await shot(page, 'afford-dip', p)
+
+    // Goals: the emergency fund target is automatic.
+    await go(page, '/goals')
+    await expect(page.getByText('3 × $2,050')).toBeVisible()
+
+    // My financial life: joint kept apart; editing a debt minimum updates the fixed bill.
+    await go(page, '/money')
+    await expect(page.getByText('Not counted in your $3,200.')).toBeVisible()
+    await page.getByRole('button', { name: 'Edit Credit card', exact: true }).click()
+    await page.getByLabel('Minimum payment each month').fill('60')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('min $60/mo')).toBeVisible()
+    await page.getByRole('link', { name: 'Budget', exact: true }).click()
+    await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
+    // Still right after a full reload, so it was saved.
+    await page.reload()
+    await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
+  })
+})
+
+async function signIn(page: Page, email: string, password: string) {
+  await go(page, '/login')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/home$/)
+}
+
+/** Opens a page and waits until the app has loaded, so typing isn't lost. */
+async function go(page: Page, path: string) {
+  await page.goto(path)
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+}

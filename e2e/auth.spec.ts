@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { config } from 'dotenv'
 import { createClient } from '@supabase/supabase-js'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 config({ path: '.env.local', quiet: true })
 const admin = createClient(process.env.VITE_SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', {
@@ -16,15 +16,15 @@ test.beforeEach(async ({ page }) => {
 test.describe('quick exit', () => {
   test('button leaves instantly and Back does not return to Mona', async ({ page }) => {
     await page.goto('about:blank')
-    await page.goto('/login')
+    await go(page, '/login')
     await page.getByRole('link', { name: 'Quick exit' }).click()
     await expect(page).toHaveURL(/google\.com/)
     await page.goBack()
-    await expect(page).not.toHaveURL(/localhost:3000\/login/)
+    await expect(page).not.toHaveURL(/localhost:3100\/login/)
   })
 
   test('pressing Escape twice leaves too', async ({ page }) => {
-    await page.goto('/login')
+    await go(page, '/login')
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/google\.com/)
@@ -32,7 +32,7 @@ test.describe('quick exit', () => {
 })
 
 test('signed-out visitors are sent to sign in', async ({ page }) => {
-  await page.goto('/home')
+  await go(page, '/home')
   await expect(page).toHaveURL(/\/login$/)
 })
 
@@ -57,7 +57,7 @@ test.describe('sign in and sign out', () => {
   })
 
   test('wrong password shows a gentle message', async ({ page }) => {
-    await page.goto('/login')
+    await go(page, '/login')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill('not-the-password')
     await page.getByRole('button', { name: 'Sign in' }).click()
@@ -65,12 +65,13 @@ test.describe('sign in and sign out', () => {
   })
 
   test('signs in, then sign-out clears everything', async ({ page }) => {
-    await page.goto('/login')
+    await go(page, '/login')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(/\/home$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good to see you, Ana')
+    // She hasn't set up her plan yet, so she starts onboarding.
+    await expect(page).toHaveURL(/\/onboarding$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi Ana. What’s brought you here?')
 
     await page.evaluate(() => localStorage.setItem('mona-test', 'cached'))
     await page.getByRole('button', { name: 'Sign out' }).click()
@@ -84,7 +85,13 @@ test.describe('sign in and sign out', () => {
     }))
     expect(left).toEqual({ local: 0, session: 0, authCookies: 0 })
 
-    await page.goto('/home')
+    await go(page, '/home')
     await expect(page).toHaveURL(/\/login$/)
   })
 })
+
+/** Opens a page and waits until the app has loaded, so typing isn't lost. */
+async function go(page: Page, path: string) {
+  await page.goto(path)
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+}

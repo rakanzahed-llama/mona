@@ -1,6 +1,11 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { Link, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { Icon, type IconName } from '~/components/Icon'
+import { SheetsProvider } from '~/components/Sheets'
+import { Sheet, btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
+import { debtMinimumOps, useChange, useHousehold } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
 /** Everything inside the signed-in app. The user is checked on the server before each page. */
@@ -8,23 +13,112 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
     const user = await getSessionUser()
     if (!user) throw redirect({ to: '/login', replace: true })
+    if (!user.onboarded) throw redirect({ to: '/onboarding', replace: true })
     return { user }
   },
   component: AppLayout,
 })
 
+type To = '/home' | '/budget' | '/afford' | '/mona' | '/bank' | '/goals' | '/money' | '/checklist' | '/learn' | '/profile'
+const NAV: [To, IconName, string][] = [
+  ['/home', 'home', 'Home'],
+  ['/budget', 'budget', 'Budget'],
+  ['/afford', 'afford', 'Can I afford it?'],
+  ['/mona', 'mona', 'Ask Mona'],
+  ['/bank', 'bank', 'Bank & imports'],
+  ['/goals', 'goals', 'Goals'],
+  ['/money', 'money', 'My financial life'],
+  ['/checklist', 'checklist', 'Action checklist'],
+  ['/learn', 'learn', 'Learn'],
+  ['/profile', 'profile', 'Profile'],
+]
+const TABS: [To, IconName, string][] = [
+  ['/home', 'home', 'Home'],
+  ['/budget', 'budget', 'Budget'],
+  ['/afford', 'afford', 'Afford'],
+  ['/mona', 'mona', 'Mona'],
+]
+const MORE = NAV.filter(([to]) => !TABS.some(([t]) => t === to))
+
 function AppLayout() {
   const queryClient = useQueryClient()
+  const { pathname } = useLocation()
+  const [more, setMore] = useState(false)
+  const household = useHousehold()
+  const { change, pending } = useChange()
+  const review = household.data?.reviewCount ?? 0
+
+  // Keep "Minimum debt payments" in step with her debts, even if an earlier save was cut short.
+  useEffect(() => {
+    if (!household.data || pending || household.isFetching) return
+    const fix = debtMinimumOps(household.data)
+    if (fix.length) change(fix)
+  }, [household.data, household.isFetching, pending, change])
+  const out = () => void signOut(queryClient)
+  const badge = (to: To) => (to === '/bank' && review > 0 ? <span className="ml-auto rounded-full bg-amber px-2 py-px text-xs font-bold text-[light-dark(#fff,#1a1c19)]">{review}</span> : null)
+
   return (
-    <div className="mx-auto max-w-[1100px] px-4 pt-16 pb-28 sm:px-11">
-      <Outlet />
-      <button
-        type="button"
-        onClick={() => void signOut(queryClient)}
-        className="mt-10 min-h-9 font-semibold text-sage underline underline-offset-3"
-      >
-        Sign out
-      </button>
-    </div>
+    <SheetsProvider>
+      <div className="grid min-h-screen md:grid-cols-[228px_minmax(0,1fr)]">
+        <nav aria-label="Main" className="sticky top-0 hidden h-screen flex-col gap-0.5 overflow-auto border-r border-line px-3.5 py-[26px] md:flex">
+          <Link to="/home" className="px-3 pb-[18px] font-heading text-[28px] font-semibold text-sage no-underline">
+            Mona
+          </Link>
+          {NAV.map(([to, icon, label]) => (
+            <Link key={to} to={to} className="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 py-2.5 font-medium text-ink no-underline" activeProps={{ className: 'bg-sage-bg !text-sage' }}>
+              <Icon name={icon} />
+              {label}
+              {badge(to)}
+            </Link>
+          ))}
+          <button type="button" onClick={out} className="mt-auto min-h-11 rounded-[10px] px-3 text-left font-medium text-soft">
+            Sign out
+          </button>
+        </nav>
+
+        <main className="w-full max-w-[1100px] px-4 pb-[120px] sm:px-[clamp(16px,4vw,44px)]">
+          <Link to="/home" className="block pt-4 font-heading text-2xl font-semibold text-sage no-underline md:hidden">
+            Mona
+          </Link>
+          <div className="pt-6 md:pt-16">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+        {TABS.map(([to, icon, label]) => (
+          <Link key={to} to={to} className="flex min-h-12 flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold text-soft no-underline" activeProps={{ className: '!text-sage' }}>
+            <Icon name={icon} />
+            {label}
+          </Link>
+        ))}
+        <button type="button" onClick={() => setMore(true)} className={`flex min-h-12 flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${MORE.some(([to]) => pathname.startsWith(to)) ? 'text-sage' : 'text-soft'}`}>
+          <Icon name="more" />
+          More{review > 0 ? ` (${review})` : ''}
+        </button>
+      </nav>
+
+      <Sheet open={more} onClose={() => setMore(false)} label="More">
+        <h2>More</h2>
+        <div className="mt-3 grid gap-1">
+          {MORE.map(([to, icon, label]) => (
+            <Link key={to} to={to} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-[12px] px-2 font-medium text-ink no-underline">
+              <Icon name={icon} />
+              {label}
+              {badge(to)}
+            </Link>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-between gap-3">
+          <button type="button" className={btn('plain')} onClick={out}>
+            Sign out
+          </button>
+          <button type="button" className={btn('ghost')} onClick={() => setMore(false)}>
+            Close
+          </button>
+        </div>
+      </Sheet>
+    </SheetsProvider>
   )
 }
