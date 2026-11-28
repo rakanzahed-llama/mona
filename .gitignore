@@ -1,0 +1,11 @@
+node_modules
+.output
+dist
+.vinxi
+.tanstack
+.env
+.env.*
+!.env.example
+.DS_Store
+playwright-report
+test-results

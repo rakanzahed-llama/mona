@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+/* Colour tokens copied from prototype/index.html :root. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f1e8, #1a1c19);
+  --card: light-dark(#fffdf8, #232622);
+  --ink: light-dark(#29281f, #ece6da);
+  --soft: light-dark(#6a665b, #a8a294);
+  --line: light-dark(#e5ddcd, #363a33);
+  --sage: light-dark(#557459, #93b898);
+  --sage-bg: light-dark(#e3ebe0, #2a382c);
+  --slate: light-dark(#4b5e6e, #a0b5c6);
+  --slate-bg: light-dark(#e2e7eb, #29323a);
+  --amber: light-dark(#9a6a17, #e3b465);
+  --amber-bg: light-dark(#f5e8cd, #3a3121);
+  --rose: light-dark(#a3473a, #e8917f);
+  --rose-bg: light-dark(#f5dfd9, #3e2723);
+  --sand: light-dark(#d9cdb6, #4a4a3f);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-sage: var(--sage);
+  --color-sage-bg: var(--sage-bg);
+  --color-slate: var(--slate);
+  --color-slate-bg: var(--slate-bg);
+  --color-amber: var(--amber);
+  --color-amber-bg: var(--amber-bg);
+  --color-rose: var(--rose);
+  --color-rose-bg: var(--rose-bg);
+  --color-sand: var(--sand);
+  --font-heading: Fraunces, Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* Prototype radii: cards 18px, sheets 22px, inputs 12px. */
+  --radius-card: 18px;
+  --radius-sheet: 22px;
+  --radius-input: 12px;
+}
+
+@layer base {
+  *, ::before, ::after { min-width: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    overflow-x: clip;
+  }
+  h1, h2, h3 { font-family: var(--font-heading); font-weight: 500; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: clamp(30px, 4vw, 40px); }
+  h2 { font-size: 22px; }
+  h3 { font-size: 17px; font-family: var(--font-sans); font-weight: 600; }
+  a { color: var(--sage); }
+  :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+}

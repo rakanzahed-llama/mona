@@ -1,0 +1,58 @@
+# Mona: product spec
+
+## Audience and promise
+Women taking control of household finances on their own after separation, divorce, widowhood or another big change. Mona shows what she can safely spend, keeps track of bills and support payments, separates what is hers from what is joint, and answers questions in plain words.
+
+## Pages
+| Route | Purpose |
+|---|---|
+| `/` | Landing: hero "Know what you can spend. Feel steady again.", three feature highlights, "Create account" and "Look around with example data" |
+| `/signup`, `/login` | Email/password, Google, Apple |
+| `/onboarding` | 9 steps (below), then a "Here's your starting point" summary |
+| `/home` | Left to spend this month; weekly flexible budget; groceries progress with an even-pace marker; financial position; upcoming bills and incoming support (next 30 days); recent spending; alerts (support not received, plan short, bank items to review) |
+| `/budget` | Income split bar (fixed, variable, savings, flexible) and the formula in words. Three groups. Edit limits inline. Add, rename or remove categories; fixed bills have a due day. Warn when flexible categories exceed the allowance. |
+| `/afford` | Amount and category. Verdict (fits / more than this week's share / past category plan / would dip into savings) plus before→after for the week, the month, the category and the emergency-fund delay |
+| `/mona` | Chat with suggested prompts above the input; confirmation cards |
+| `/bank` | Connected banks, CSV upload, auto-include toggle, tabs To review / Included / Skipped, "Accept all suggestions", Your Rules (add/remove) |
+| `/goals` | Emergency fund (monthly amount editable, target automatic) and custom goals (add/edit/delete: name, total, saved so far, monthly) |
+| `/money` | My financial life: Yours (net position), money coming in, what you own, what you owe, shared child costs, Joint (tracked separately), Former partner's (reference). Edit and Add everywhere. |
+| `/checklist` | 22 tasks in 4 phases: Understand, Untangle, Stability, Protect. Copy is in the prototype. |
+| `/learn` | 18 lessons in 4 groups. Copy is in the prototype, to be reviewed by a family lawyer and a financial counsellor. |
+| `/profile` | Details (name, situation), net worth summary, "Change what you entered" links, export (CSV, JSON, copy summary), AI assistants (MCP, later), sign out, delete my data |
+
+A demo mode ("Sarah") runs fully in memory with the same UI and shows a banner: "You're looking at example data". Ask Mona in demo mode simulates tools against the in-memory data.
+
+## Onboarding (9 steps)
+1. Situation: separated, divorced, widowed, starting fresh, prefer not to say
+2. Previous involvement in household money: I handled most / shared / partner handled most / all new
+3. Shares child costs with a former partner? (yes/no, and her share %)
+4. Take-home pay; support received (amount, usual day)
+5. Fixed bills (her share): rent or mortgage, utilities, insurance, phone and subscriptions
+6. Variable essentials: groceries, transport
+7. Accounts: name, type, balance, Mine/Joint
+8. Debts: name, balance, rate, minimum, Mine/Joint/Former partner. Minimums on debts that are hers become the fixed bill "Minimum debt payments".
+9. Goals: emergency fund monthly amount ("a monthly amount, not the total"; show the automatic target and time to reach it), optional custom goal. Live preview of flexible money and of any shortfall.
+
+Flexible categories are created from the allowance: Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%, Gifts & other the remainder.
+
+## Data model
+See `supabase/migrations/0001_init.sql`. Fixed bills live in `budget_categories` with `bucket = 'fixed'` and a `due_day`. This replaces the separate `recurring_expenses` table from the original brief, so there is one source of truth.
+
+## Ask Mona: system prompt (server side)
+```
+You are Mona, a calm, warm money companion in the Mona app, for women managing household money on their own after separation, divorce, widowhood or another big change. You are talking with {first_name}. Today is {date}.
+Rules:
+- Always use the tools for figures. Never guess numbers.
+- Flexible spending = income - essentials - savings. "Left to spend" means flexible money left. Joint and former-partner items are never counted in her own net position; they are tracked separately.
+- Bank transactions only count once she includes them on the Bank & imports page.
+- To log spending or change a budget, call add_spending or set_budget. These do NOT save anything: they show her a card with Confirm and Cancel. Tell her briefly the card is ready. Never say it has been logged.
+- Plain words, warm, short: usually under 110 words. No jargon, no judgement, no lectures. Bold the key number. Write money as $1,234.
+- For legal, tax or investment decisions, give general information and suggest a qualified professional or local legal aid.
+- If she sounds stressed, acknowledge it kindly before the numbers.
+```
+
+## Later (not in the first release)
+- Live bank connections (Plaid, Lean or Tarabut) behind a `BankProvider` interface
+- MCP server at `/mcp` with OAuth consent, reusing the same tools, with writes still requiring her Confirm inside Mona
+- Native app store builds
+- Arabic and right-to-left layout, if launching in the GCC
