@@ -1,0 +1,368 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "bank_connections": {
+                  Row: {
+                    "account_names": (string)[],"created_at": string,"id": string,"institution": string,"last_synced_at": string | null,"provider": string,"provider_ref": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_names"?: (string)[],"created_at"?: string,"id"?: string,"institution": string,"last_synced_at"?: string | null,"provider": string,"provider_ref"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "account_names"?: (string)[],"created_at"?: string,"id"?: string,"institution"?: string,"last_synced_at"?: string | null,"provider"?: string,"provider_ref"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bank_items": {
+                  Row: {
+                    "account_name": string | null,"amount": number,"auto_included": boolean,"connection_id": string | null,"created_at": string,"description": string,"external_id": string | null,"id": string,"posted_on": string,"reason": string | null,"skipped_by_rule": boolean,"status": string,"suggest_skip": boolean,"suggested_category_id": string | null,"transaction_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_name"?: string | null,"amount": number,"auto_included"?: boolean,"connection_id"?: string | null,"created_at"?: string,"description": string,"external_id"?: string | null,"id"?: string,"posted_on": string,"reason"?: string | null,"skipped_by_rule"?: boolean,"status"?: string,"suggest_skip"?: boolean,"suggested_category_id"?: string | null,"transaction_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "account_name"?: string | null,"amount"?: number,"auto_included"?: boolean,"connection_id"?: string | null,"created_at"?: string,"description"?: string,"external_id"?: string | null,"id"?: string,"posted_on"?: string,"reason"?: string | null,"skipped_by_rule"?: boolean,"status"?: string,"suggest_skip"?: boolean,"suggested_category_id"?: string | null,"transaction_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_items_connection_fkey"
+      columns: ["connection_id","user_id"]
+isOneToOne: false
+      referencedRelation: "bank_connections"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "bank_items_suggested_category_fkey"
+      columns: ["suggested_category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "budget_categories"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "bank_items_transaction_fkey"
+      columns: ["transaction_id","user_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"bank_rules": {
+                  Row: {
+                    "action": string,"category_id": string | null,"created_at": string,"display_name": string,"id": string,"learned": boolean,"match_text": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"category_id"?: string | null,"created_at"?: string,"display_name": string,"id"?: string,"learned"?: boolean,"match_text": string,"user_id"?: string
+                  }
+                  Update: {
+                    "action"?: string,"category_id"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"learned"?: boolean,"match_text"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_rules_category_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "budget_categories"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"budget_categories": {
+                  Row: {
+                    "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"user_id"?: string
+                  }
+                  Update: {
+                    "archived"?: boolean,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"chat_threads": {
+                  Row: {
+                    "id": string,"messages": NonNullable<Json>,"title": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"messages"?: NonNullable<Json>,"title"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "id"?: string,"messages"?: NonNullable<Json>,"title"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"checklist_progress": {
+                  Row: {
+                    "completed_at": string,"task_key": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string,"task_key": string,"user_id"?: string
+                  }
+                  Update: {
+                    "completed_at"?: string,"task_key"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"debts": {
+                  Row: {
+                    "balance": number,"id": string,"interest_rate": number | null,"lender": string | null,"minimum_payment": number,"name": string,"note": string | null,"owner": Database["public"]['Enums']["owner_tag"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "balance"?: number,"id"?: string,"interest_rate"?: number | null,"lender"?: string | null,"minimum_payment"?: number,"name": string,"note"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "balance"?: number,"id"?: string,"interest_rate"?: number | null,"lender"?: string | null,"minimum_payment"?: number,"name"?: string,"note"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"financial_accounts": {
+                  Row: {
+                    "account_type": string,"balance": number,"id": string,"institution": string | null,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_type": string,"balance"?: number,"id"?: string,"institution"?: string | null,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_type"?: string,"balance"?: number,"id"?: string,"institution"?: string | null,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"income_sources": {
+                  Row: {
+                    "amount": number,"created_at": string,"frequency": string,"id": string,"is_support": boolean,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"pay_day": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "auto_include_known_vendors": boolean,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"involvement": string | null,"shares_child_costs": boolean,"situation": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"savings_goals": {
+                  Row: {
+                    "created_at": string,"current_amount": number,"id": string,"is_emergency_fund": boolean,"monthly_contribution": number,"target_amount": number | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"current_amount"?: number,"id"?: string,"is_emergency_fund"?: boolean,"monthly_contribution"?: number,"target_amount"?: number | null,"title": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"current_amount"?: number,"id"?: string,"is_emergency_fund"?: boolean,"monthly_contribution"?: number,"target_amount"?: number | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shared_child_costs": {
+                  Row: {
+                    "amount": number,"her_share_pct": number,"id": string,"incurred_on": string,"name": string,"paid_by": string,"settled": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"her_share_pct"?: number,"id"?: string,"incurred_on"?: string,"name": string,"paid_by": string,"settled"?: boolean,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"her_share_pct"?: number,"id"?: string,"incurred_on"?: string,"name"?: string,"paid_by"?: string,"settled"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_receipts": {
+                  Row: {
+                    "amount": number | null,"id": string,"income_source_id": string,"month": string,"received_on": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"id"?: string,"income_source_id": string,"month": string,"received_on"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number | null,"id"?: string,"income_source_id"?: string,"month"?: string,"received_on"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_receipts_income_source_fkey"
+      columns: ["income_source_id","user_id"]
+isOneToOne: false
+      referencedRelation: "income_sources"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"transactions": {
+                  Row: {
+                    "amount": number,"category_id": string,"created_at": string,"id": string,"note": string | null,"payment_method": string | null,"source": string,"spent_on": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"category_id": string,"created_at"?: string,"id"?: string,"note"?: string | null,"payment_method"?: string | null,"source"?: string,"spent_on": string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"category_id"?: string,"created_at"?: string,"id"?: string,"note"?: string | null,"payment_method"?: string | null,"source"?: string,"spent_on"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transactions_category_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "budget_categories"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            "bucket": "fixed"|"variable"|"flexible","owner_tag": "mine"|"joint"|"former_partner"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "bucket": ["fixed", "variable", "flexible"],"owner_tag": ["mine", "joint", "former_partner"]
+          }
+        }
+} as const

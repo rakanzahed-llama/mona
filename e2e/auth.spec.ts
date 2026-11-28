@@ -1,0 +1,90 @@
+import { randomBytes } from 'node:crypto'
+import { config } from 'dotenv'
+import { createClient } from '@supabase/supabase-js'
+import { expect, test } from '@playwright/test'
+
+config({ path: '.env.local', quiet: true })
+const admin = createClient(process.env.VITE_SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
+
+// Never actually leave for Google during tests.
+test.beforeEach(async ({ page }) => {
+  await page.route('https://www.google.com/**', (route) => route.fulfill({ body: '<h1>Weather</h1>', contentType: 'text/html' }))
+})
+
+test.describe('quick exit', () => {
+  test('button leaves instantly and Back does not return to Mona', async ({ page }) => {
+    await page.goto('about:blank')
+    await page.goto('/login')
+    await page.getByRole('link', { name: 'Quick exit' }).click()
+    await expect(page).toHaveURL(/google\.com/)
+    await page.goBack()
+    await expect(page).not.toHaveURL(/localhost:3000\/login/)
+  })
+
+  test('pressing Escape twice leaves too', async ({ page }) => {
+    await page.goto('/login')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(/google\.com/)
+  })
+})
+
+test('signed-out visitors are sent to sign in', async ({ page }) => {
+  await page.goto('/home')
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test.describe('sign in and sign out', () => {
+  let userId = ''
+  const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
+  const password = randomBytes(18).toString('base64url')
+
+  test.beforeAll(async () => {
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { first_name: 'Ana' },
+    })
+    if (error) throw error
+    userId = data.user.id
+  })
+
+  test.afterAll(async () => {
+    if (userId) await admin.auth.admin.deleteUser(userId)
+  })
+
+  test('wrong password shows a gentle message', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill('not-the-password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('alert')).toContainText('don’t match')
+  })
+
+  test('signs in, then sign-out clears everything', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL(/\/home$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good to see you, Ana')
+
+    await page.evaluate(() => localStorage.setItem('mona-test', 'cached'))
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL(/\/login$/)
+
+    const left = await page.evaluate(() => ({
+      local: localStorage.length,
+      // The router rewrites its own scroll positions on the new page; that's not her data.
+      session: Object.keys(sessionStorage).filter((k) => !k.startsWith('tsr-scroll-restoration')).length,
+      authCookies: document.cookie.split(';').filter((c) => c.trim().startsWith('sb-')).length,
+    }))
+    expect(left).toEqual({ local: 0, session: 0, authCookies: 0 })
+
+    await page.goto('/home')
+    await expect(page).toHaveURL(/\/login$/)
+  })
+})

@@ -1,13 +1,16 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from 'react'
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
+import { QuickExit, quickExitScript } from '~/components/QuickExit'
+import type { RouterContext } from '~/router'
 import appCss from '~/styles/app.css?url'
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { name: 'referrer', content: 'no-referrer' },
       { title: 'Mona' },
     ],
     links: [
@@ -19,6 +22,7 @@ export const Route = createRootRoute({
       },
       { rel: 'stylesheet', href: appCss },
     ],
+    scripts: [{ children: quickExitScript }],
   }),
   shellComponent: RootDocument,
   component: () => <Outlet />,
@@ -31,6 +35,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <QuickExit />
         {children}
         <Scripts />
       </body>
