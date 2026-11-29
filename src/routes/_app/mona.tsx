@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Disclaimer, Head, btn } from '~/components/ui'
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate, todayIso } from '~/lib/dates'
-import { useChange, useHousehold, useUserId } from '~/lib/household'
+import { useChange, useHousehold, useIsDemo, useUserId } from '~/lib/household'
+import { demoReply } from '~/lib/mona/demo'
 import type { DisplayItem, StreamEvent } from '~/lib/mona/chat'
 import { SUGGESTED_PROMPTS } from '~/lib/mona/prompt'
 import type { Proposal } from '~/lib/mona/tools'
@@ -30,10 +31,12 @@ interface Thread {
 
 const EMPTY: Thread = { id: null, display: [], proposals: {} }
 
-function useLatestThread(userId: string) {
+function useLatestThread(userId: string, demo: boolean) {
   return useQuery({
     queryKey: ['mona-thread', userId],
     queryFn: async (): Promise<Thread> => {
+      // The example conversation lives only in memory.
+      if (demo) return EMPTY
       const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').order('updated_at', { ascending: false }).limit(1).maybeSingle()
       if (error) throw error
       if (!data) return EMPTY
@@ -48,8 +51,10 @@ function AskMona() {
   const qc = useQueryClient()
   const router = useRouter()
   const location = useLocation()
-  const saved = useLatestThread(userId)
-  const firstName = useHousehold().data?.profile.first_name ?? ''
+  const demo = useIsDemo()
+  const saved = useLatestThread(userId, demo)
+  const household = useHousehold().data
+  const firstName = household?.profile.first_name ?? ''
   const [thread, setThread] = useState<Thread | null>(null)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -84,6 +89,20 @@ function AskMona() {
     }
     const ctrl = new AbortController()
     abort.current = ctrl
+    if (demo) {
+      // Example mode: answered in the browser from the example numbers. No AI call, nothing saved.
+      await new Promise((r) => setTimeout(r, 400))
+      const reply = household ? demoReply(text, household, todayIso(), () => crypto.randomUUID()) : { text: 'One moment, the example is still loading.' }
+      update((x) => ({ ...x, display: [...x.display, { kind: 'assistant', text: reply.text, example: true }] }))
+      if (reply.proposal) {
+        const p = reply.proposal
+        update((x) => ({ ...x, proposals: { ...x.proposals, [p.id]: p }, display: [...x.display, { kind: 'card', id: p.id }] }))
+      }
+      abort.current = null
+      setBusy(false)
+      qc.setQueryData(['mona-thread', userId], current)
+      return
+    }
     try {
       const res = await fetch('/api/mona', {
         method: 'POST',
@@ -187,9 +206,14 @@ function AskMona() {
         {items.map((item, i) => (
           <Fragment key={i}>
             {item.kind === 'user' && <Bubble role="user">{item.text}</Bubble>}
-            {item.kind === 'assistant' && <Bubble role="assistant">{renderMarkdown(item.text)}</Bubble>}
+            {item.kind === 'assistant' && (
+              <Bubble role="assistant">
+                {renderMarkdown(item.text)}
+                {item.example && <div className="mt-2 text-xs text-soft">Example answer</div>}
+              </Bubble>
+            )}
             {item.kind === 'notice' && <p className="self-start rounded-[12px] bg-slate-bg px-3.5 py-2.5 text-sm text-slate">{item.text}</p>}
-            {item.kind === 'card' && t?.proposals[item.id] && t.id && <ConfirmCard proposal={t.proposals[item.id]!} threadId={t.id} onStatus={setStatus} />}
+            {item.kind === 'card' && t?.proposals[item.id] && (t.id || demo) && <ConfirmCard proposal={t.proposals[item.id]!} threadId={t.id} demo={demo} onStatus={setStatus} />}
           </Fragment>
         ))}
         {busy && (streaming ? <Bubble role="assistant">{renderMarkdown(streaming)}</Bubble> : <Bubble role="assistant" typing>Thinking…</Bubble>)}
@@ -243,7 +267,7 @@ function Bubble({ role, typing, children }: { role: 'user' | 'assistant'; typing
 }
 
 /** The confirmation card for add_spending / set_budget. Data changes only on Confirm. */
-function ConfirmCard({ proposal: p, threadId, onStatus }: { proposal: Proposal; threadId: string; onStatus: (id: string, s: Proposal['status']) => void }) {
+function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Proposal; threadId: string | null; demo: boolean; onStatus: (id: string, s: Proposal['status']) => void }) {
   const { change } = useChange()
   const household = useHousehold().data
   const [working, setWorking] = useState(false)
@@ -252,7 +276,9 @@ function ConfirmCard({ proposal: p, threadId, onStatus }: { proposal: Proposal; 
   async function decide(status: 'confirmed' | 'cancelled') {
     setWorking(true)
     setNote('')
-    const { data: claimed, error } = await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: status })
+    // Claim the card first, so it can only be decided once. The example has no saved thread.
+    const { data: claimed, error } =
+      demo || !threadId ? { data: true, error: null } : await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: status })
     setWorking(false)
     if (error) return setNote('That didn’t go through. Please try again.')
     if (!claimed) return setNote('This card was already decided.')
@@ -260,7 +286,7 @@ function ConfirmCard({ proposal: p, threadId, onStatus }: { proposal: Proposal; 
     if (status === 'cancelled') return
     const fail = () => {
       onStatus(p.id, 'failed')
-      void getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' })
+      if (!demo && threadId) void getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' })
     }
     const category = household?.categories.find((c) => c.id === p.categoryId)
     if (!category) return fail()

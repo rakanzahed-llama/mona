@@ -3,15 +3,16 @@ import { Link, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/
 import { useIsMutating, useQueryClient } from '@tanstack/react-query'
 import { Icon, type IconName } from '~/components/Icon'
 import { SheetsProvider } from '~/components/Sheets'
-import { Sheet, btn } from '~/components/ui'
-import { getSessionUser } from '~/lib/auth.functions'
-import { debtMinimumOps, useChange, useHousehold } from '~/lib/household'
+import { Sheet, btn, linkBtn } from '~/components/ui'
+import { getViewer } from '~/lib/auth.functions'
+import { leaveDemo, resetDemo } from '~/lib/demo'
+import { debtMinimumOps, useChange, useHousehold, useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
 /** Everything inside the signed-in app. The user is checked on the server before each page. */
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
-    const user = await getSessionUser()
+    const user = await getViewer()
     if (!user) throw redirect({ to: '/login', replace: true })
     if (!user.onboarded) throw redirect({ to: '/onboarding', replace: true })
     return { user }
@@ -61,7 +62,18 @@ function AppLayout() {
     const fix = debtMinimumOps(household.data)
     if (fix.length) change(fix)
   }, [household.data, household.isFetching, pending, change])
-  const out = () => void signOut(queryClient)
+  const demo = useIsDemo()
+  const out = () => {
+    if (!demo) return void signOut(queryClient)
+    // Leaving the example: forget it and go back to the start. Nothing was saved.
+    queryClient.clear()
+    leaveDemo()
+    window.location.replace('/')
+  }
+  const resetExample = () => {
+    resetDemo()
+    void queryClient.invalidateQueries()
+  }
   const badge = (to: To) => (to === '/bank' && review > 0 ? <span className="ml-auto rounded-full bg-amber px-2 py-px text-xs font-bold text-[light-dark(#fff,#1a1c19)]">{review}</span> : null)
 
   return (
@@ -79,7 +91,7 @@ function AppLayout() {
             </Link>
           ))}
           <button type="button" onClick={out} className="mt-auto min-h-11 rounded-[10px] px-3 text-left font-medium text-soft">
-            Sign out
+            {demo ? 'Leave example' : 'Sign out'}
           </button>
         </nav>
 
@@ -87,6 +99,20 @@ function AppLayout() {
           <Link to="/home" className="block pt-4 font-heading text-2xl font-semibold text-sage no-underline md:hidden">
             Mona
           </Link>
+          {demo && (
+            <div role="note" className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[12px] bg-slate-bg px-3.5 py-2.5 text-sm text-slate md:mt-6">
+              <span>
+                You’re looking at <b className="font-semibold text-ink">example data</b> for Sarah’s household. Changes stay until you reload.
+              </span>
+              <span className="flex-1" />
+              <button type="button" className={linkBtn} onClick={resetExample}>
+                Reset
+              </button>
+              <a href="/signup" onClick={() => leaveDemo()} className={btn('solid', 'sm')}>
+                Create account
+              </a>
+            </div>
+          )}
           <div className="pt-6 md:pt-16">
             <Outlet />
           </div>
@@ -119,7 +145,7 @@ function AppLayout() {
         </div>
         <div className="mt-4 flex justify-between gap-3">
           <button type="button" className={btn('plain')} onClick={out}>
-            Sign out
+            {demo ? 'Leave example' : 'Sign out'}
           </button>
           <button type="button" className={btn('ghost')} onClick={() => setMore(false)}>
             Close

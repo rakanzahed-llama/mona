@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
+import { leaveDemo } from '~/lib/demo'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Email = z.email('Please enter a valid email address.')
@@ -81,6 +82,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       setNotice('Check your email for a link to confirm your account. You can close this page.')
       return
     }
+    leaveDemo() // her own account replaces the example household
     await router.invalidate()
     await router.navigate({ to: '/home', replace: true })
   }

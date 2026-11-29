@@ -9,6 +9,7 @@ import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useRouteContext } from '@tanstack/react-router'
 import { useToast } from '~/components/Toast'
+import { getDemoData, setDemoData } from './demo'
 import { minimumDebtPayments } from './finance'
 import { getBrowserSupabase, type Supabase } from './supabase/client'
 import { TABLE, check, fetchHousehold, householdKey, toHousehold, type HouseholdData, type ListKey, type ListRow, type Row } from './household-data'
@@ -19,9 +20,18 @@ export function useUserId(): string {
   return useRouteContext({ from: '/_app' }).user.id
 }
 
+/** True when looking around with the example household. Nothing is saved to the database. */
+export function useIsDemo(): boolean {
+  return useRouteContext({ from: '/_app' }).user.demo
+}
+
 export function useHousehold() {
   const userId = useUserId()
-  return useQuery({ queryKey: householdKey(userId), queryFn: () => fetchHousehold(getBrowserSupabase(), userId) })
+  const demo = useIsDemo()
+  return useQuery({
+    queryKey: householdKey(userId),
+    queryFn: () => (demo ? structuredClone(getDemoData()) : fetchHousehold(getBrowserSupabase(), userId)),
+  })
 }
 
 // ---------------------------------------------------------------- operations
@@ -195,6 +205,7 @@ export interface ChangeOptions {
 /** One mutation for every change on the core pages. */
 export function useChange() {
   const userId = useUserId()
+  const demo = useIsDemo()
   const qc = useQueryClient()
   const toast = useToast()
   const key = householdKey(userId)
@@ -203,6 +214,10 @@ export function useChange() {
     // Changes save one at a time, in order, so a quick Undo can't overtake the change it undoes.
     scope: { id: `household-${userId}` },
     mutationFn: async ({ ops }: { ops: Op[]; options?: ChangeOptions }) => {
+      if (demo) {
+        setDemoData(applyOps(getDemoData(), ops, userId))
+        return
+      }
       const db = getBrowserSupabase()
       for (const op of ops) await runOp(db, op, userId)
     },

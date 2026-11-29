@@ -1,18 +1,313 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Card, Head } from '~/components/ui'
+import { useState } from 'react'
+import { Link, createFileRoute, useRouteContext } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSheets } from '~/components/Sheets'
+import { useToast } from '~/components/Toast'
+import { PageLoading, useMoney } from '~/components/useMoney'
+import { Amt, Big, Card, Field, Grid, Head, List, Muted, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
+import { deleteMyAccount } from '~/lib/account.functions'
+import { getDemoChecklist, leaveDemo, resetDemo } from '~/lib/demo'
+import { downloadFile, summaryText, transactionsCsv } from '~/lib/export'
+import { formatMoney as fmt } from '~/lib/format'
+import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
+import { SITUATIONS } from '~/lib/onboarding'
+import { signOut, wipeBrowserData } from '~/lib/sign-out'
+import { getBrowserSupabase } from '~/lib/supabase/client'
 
 export const Route = createFileRoute('/_app/profile')({
   head: () => ({ meta: [{ title: 'Profile · Mona' }] }),
-  component: ProfilePage,
+  component: Profile,
 })
 
-function ProfilePage() {
+const SITUATION_LABEL: Record<(typeof SITUATIONS)[number], string> = {
+  separated: 'Separated',
+  divorced: 'Divorced',
+  widowed: 'Widowed',
+  starting_fresh: 'Starting fresh',
+  prefer_not_to_say: 'Prefer not to say',
+}
+
+/** Everything she has in Mona, for the JSON export. In demo mode, the example household. */
+async function everything(demo: boolean, d: HouseholdData) {
+  if (demo) {
+    const { profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules } = d
+    return { profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, checklist: [...getDemoChecklist()] }
+  }
+  const db = getBrowserSupabase()
+  const all = async <T,>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => {
+    const r = await p
+    if (r.error) throw r.error
+    return r.data ?? []
+  }
+  const [income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, checklist, conversations] = await Promise.all([
+    all(db.from('income_sources').select('*')),
+    all(db.from('budget_categories').select('*')),
+    all(db.from('financial_accounts').select('*')),
+    all(db.from('debts').select('*')),
+    all(db.from('transactions').select('*').order('spent_on')),
+    all(db.from('savings_goals').select('*')),
+    all(db.from('shared_child_costs').select('*')),
+    all(db.from('support_receipts').select('*')),
+    all(db.from('bank_items').select('*').order('posted_on')),
+    all(db.from('bank_rules').select('*')),
+    all(db.from('checklist_progress').select('task_key, completed_at')),
+    all(db.from('chat_threads').select('title, display, updated_at').order('updated_at')),
+  ])
+  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, checklist, conversations }
+}
+
+function Profile() {
+  const { view, error } = useMoney()
+  const demo = useIsDemo()
+  const { user } = useRouteContext({ from: '/_app' })
+  const qc = useQueryClient()
+  const toast = useToast()
+  const { openForm } = useSheets()
+  const { change } = useChange()
+  const [summary, setSummary] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (!view) return <PageLoading error={error} />
+  const { data, today, spending, position: pos } = view
+  const p = data.profile
+
+  function editDetails() {
+    openForm({
+      title: 'Your details',
+      fields: [
+        { key: 'name', label: 'First name', value: p.first_name },
+        {
+          key: 'situation',
+          label: 'Situation',
+          type: 'select',
+          value: p.situation ?? 'prefer_not_to_say',
+          options: SITUATIONS.map((s) => [s, SITUATION_LABEL[s]]),
+        },
+      ],
+      onSave: (v) => {
+        const name = String(v.name).trim().slice(0, 80)
+        if (!name) return 'Add your name.'
+        const situation = SITUATIONS.find((s) => s === v.situation) ?? 'prefer_not_to_say'
+        change([{ kind: 'profile', patch: { first_name: name, situation } }], { message: 'Saved' })
+      },
+    })
+  }
+
+  async function exportCsv() {
+    setBusy(true)
+    try {
+      const all = await everything(demo, data)
+      downloadFile('mona-transactions.csv', transactionsCsv(all.transactions as HouseholdData['transactions'], all.categories as HouseholdData['categories']), 'text/csv;charset=utf-8')
+      toast.show('Transactions saved')
+    } catch {
+      toast.show('Couldn’t export right now. Please try again.')
+    }
+    setBusy(false)
+  }
+
+  async function exportJson() {
+    setBusy(true)
+    try {
+      const all = await everything(demo, data)
+      downloadFile('mona-export.json', JSON.stringify({ exported: today, ...all }, null, 2), 'application/json')
+      toast.show('Everything saved')
+    } catch {
+      toast.show('Couldn’t export right now. Please try again.')
+    }
+    setBusy(false)
+  }
+
+  async function copySummary() {
+    const text = summaryText(data, today)
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.show('Summary copied')
+    } catch {
+      setSummary(text)
+    }
+  }
+
   return (
     <>
-      <Head title="Profile" />
-      <Card>
-        <p className="text-soft">Your details, exports and Delete my data. Coming soon.</p>
-      </Card>
+      <Head title="Profile & settings" sub={demo ? 'Example household' : (user.email ?? '')} />
+      <Stack>
+        <Grid>
+          <Card>
+            <Row>
+              <h2>{p.first_name || 'You'}</h2>
+              <button type="button" className={btn('ghost', 'sm')} onClick={editDetails}>
+                Edit
+              </button>
+            </Row>
+            <List>
+              <li>
+                <span className="text-sm text-soft">Situation</span>
+                <span>{p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Not set'}</span>
+              </li>
+              <li>
+                <span className="text-sm text-soft">Monthly income</span>
+                <Amt>{fmt(spending.plan.income)}</Amt>
+              </li>
+            </List>
+          </Card>
+          <Card>
+            <h2>Net worth</h2>
+            <Big>{fmt(pos.net)}</Big>
+            <Muted>
+              Yours only: {fmt(pos.assets)} owned, {fmt(pos.debts)} owed.
+              {pos.jointAssets || pos.jointDebts ? ` Joint (separate): ${fmt(pos.jointAssets)} assets, ${fmt(pos.jointDebts)} debts.` : ''}
+            </Muted>
+          </Card>
+        </Grid>
+
+        <Card>
+          <h2>Change what you entered</h2>
+          <List>
+            <li>
+              <span>Income, accounts, what you own and owe</span>
+              <Link to="/money" className={btn('ghost', 'sm')}>
+                My financial life
+              </Link>
+            </li>
+            <li>
+              <span>Bills, essentials and spending categories</span>
+              <Link to="/budget" className={btn('ghost', 'sm')}>
+                Budget
+              </Link>
+            </li>
+            <li>
+              <span>Emergency fund and savings goals</span>
+              <Link to="/goals" className={btn('ghost', 'sm')}>
+                Goals
+              </Link>
+            </li>
+          </List>
+        </Card>
+
+        <Card>
+          <h2>Export your data</h2>
+          <p className="mt-1.5 mb-3.5 text-sm text-soft">Useful for a lawyer, a financial counselor, or your own records. Files are saved to this device only.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportCsv()} disabled={busy}>
+              Transactions (CSV)
+            </button>
+            <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportJson()} disabled={busy}>
+              Everything (JSON)
+            </button>
+            <button type="button" className={btn('plain', 'sm')} onClick={() => void copySummary()}>
+              Copy a summary
+            </button>
+          </div>
+        </Card>
+
+        <Card>
+          <Row>
+            <h2>AI assistants</h2>
+            <Pill tone="joint">Coming later</Pill>
+          </Row>
+          <p className="mt-1.5 text-sm text-soft">Soon you’ll be able to let an assistant like Claude read your Mona numbers and suggest changes. Suggestions will wait for your Confirm here, just like Ask Mona.</p>
+        </Card>
+
+        <Card>
+          <h2>Account</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {demo ? (
+              <>
+                <a href="/signup" onClick={() => leaveDemo()} className={btn('solid', 'sm')}>
+                  Create your own account
+                </a>
+                <button
+                  type="button"
+                  className={btn('plain', 'sm')}
+                  onClick={() => {
+                    resetDemo()
+                    void qc.invalidateQueries()
+                    toast.show('Example data reset')
+                  }}
+                >
+                  Reset example data
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className={btn('plain', 'sm')} onClick={() => void signOut(qc)}>
+                  Sign out
+                </button>
+                <button type="button" className={btn('plain', 'sm', 'text-rose')} onClick={() => setDeleting(true)}>
+                  Delete my data
+                </button>
+              </>
+            )}
+          </div>
+        </Card>
+      </Stack>
+
+      <Sheet open={summary !== null} onClose={() => setSummary(null)} label="Your summary">
+        <h2>Your summary</h2>
+        <textarea readOnly className={`${inputCls} mt-3 min-h-[180px]`} value={summary ?? ''} aria-label="Summary text" />
+        <button type="button" className={btn('solid', 'md', 'mt-3')} onClick={() => setSummary(null)}>
+          Done
+        </button>
+      </Sheet>
+
+      <Sheet open={deleting} onClose={() => setDeleting(false)} label="Delete my data">
+        <DeleteAccount onCancel={() => setDeleting(false)} />
+      </Sheet>
+    </>
+  )
+}
+
+function DeleteAccount({ onCancel }: { onCancel: () => void }) {
+  const qc = useQueryClient()
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function confirm() {
+    if (typed.trim() !== 'DELETE') return setError('Type DELETE in capitals to confirm.')
+    setBusy(true)
+    setError('')
+    try {
+      const r = await deleteMyAccount({ data: { confirm: 'DELETE' } })
+      if (!r.ok) {
+        setBusy(false)
+        return setError('That didn’t work. Nothing was deleted. Please try again, or sign in again first.')
+      }
+    } catch {
+      setBusy(false)
+      return setError('That didn’t work. Nothing was deleted. Please check your connection and try again.')
+    }
+    // Gone on the server. Now clear everything this device kept, and leave.
+    await qc.cancelQueries()
+    qc.clear()
+    await getBrowserSupabase()
+      .auth.signOut({ scope: 'local' })
+      .catch(() => undefined)
+    await wipeBrowserData()
+    window.location.replace('/')
+  }
+
+  return (
+    <>
+      <h2>Delete my data</h2>
+      <p className="mt-2 text-soft">This permanently deletes your account and everything in it: your budget, spending, accounts, bank imports, checklist and conversations with Mona. It can’t be undone.</p>
+      <p className="mt-2 text-sm text-soft">If you’d like a copy first, use Export your data.</p>
+      <div className="mt-4">
+        <Field label="Type DELETE to confirm" htmlFor="del">
+          <input id="del" className={inputCls} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" />
+        </Field>
+      </div>
+      <p className="text-[13px] text-amber" role="alert">
+        {error}
+      </p>
+      <div className="mt-4 flex justify-between gap-3">
+        <button type="button" className={btn('plain')} onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button type="button" className={btn('solid', 'md', '!border-rose !bg-rose')} onClick={() => void confirm()} disabled={busy || typed.trim() !== 'DELETE'}>
+          {busy ? 'Deleting…' : 'Delete everything'}
+        </button>
+      </div>
     </>
   )
 }

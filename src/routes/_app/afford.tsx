@@ -3,7 +3,8 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Disclaimer, Field, Grid, Head, Label, Muted, btn, inputCls, parseAmount } from '~/components/ui'
-import { affordCheck, type AffordResult } from '~/lib/finance'
+import { affordCheck } from '~/lib/finance'
+import { verdictText } from '~/lib/afford-text'
 import { formatMoney as fmt } from '~/lib/format'
 
 export const Route = createFileRoute('/_app/afford')({
@@ -12,36 +13,6 @@ export const Route = createFileRoute('/_app/afford')({
 })
 
 const CHIPS = [25, 60, 150, 400]
-
-/** Plain-words verdict for an afford check. Copy from the prototype; numbers from finance.ts. */
-function verdictText(r: AffordResult, name: string, limit: number, variable: boolean): { tone: 'ok' | 'warn' | 'over'; title: string; body: string } {
-  switch (r.verdict) {
-    case 'enter_amount':
-      return { tone: 'ok', title: 'Enter an amount', body: 'Type what you are thinking of spending.' }
-    case 'dips_into_savings': {
-      const d = r.emergencyDelayWeeks
-      return {
-        tone: 'over',
-        title: 'This would dip into savings',
-        body: `Your flexible money only covers ${fmt(Math.max(r.month.before, 0))} of it. The other ${fmt(r.fromSavings)} would come from savings${d ? `, which pushes your emergency fund back about ${d} week${d > 1 ? 's' : ''}` : ''}.`,
-      }
-    }
-    case 'over_week':
-      return {
-        tone: 'warn',
-        title: 'You can, but it’s more than this week’s share',
-        body: `It fits this month, leaving ${fmt(r.month.after)} for the remaining ${r.daysLeftInMonth} day${r.daysLeftInMonth === 1 ? '' : 's'}. Next week’s flexible spending would need to be lighter.`,
-      }
-    case 'over_category':
-      return {
-        tone: 'warn',
-        title: 'It fits, but goes past your plan',
-        body: `${name} would be ${fmt(-r.category.after)} over its ${fmt(limit)} limit${variable ? ', so the extra comes out of flexible money' : ''}. Your flexible money still covers it.`,
-      }
-    case 'fits':
-      return { tone: 'ok', title: 'Yes, this fits comfortably', body: `You’d still have ${fmt(r.week.after)} left this week and ${fmt(r.month.after)} for the month.` }
-  }
-}
 
 function Afford() {
   const { view, error } = useMoney()

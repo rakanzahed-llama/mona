@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { Proposal } from './tools'
 
 /** What the chat screen shows, in order. The exact API history is stored separately. */
-export type DisplayItem = { kind: 'user'; text: string } | { kind: 'assistant'; text: string } | { kind: 'card'; id: string } | { kind: 'notice'; text: string }
+export type DisplayItem = { kind: 'user'; text: string } | { kind: 'assistant'; text: string; example?: boolean } | { kind: 'card'; id: string } | { kind: 'notice'; text: string }
 
 /** One line of the streamed response (newline-delimited JSON). */
 export type StreamEvent =

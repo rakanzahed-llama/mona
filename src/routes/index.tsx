@@ -34,9 +34,10 @@ function Landing() {
             <Link to="/signup" className={btn()}>
               Create account
             </Link>
-            <Link to="/demo" className={btn('ghost')}>
+            {/* A full page load: /demo turns on demo mode on the server, then opens Home. */}
+            <a href="/demo" className={btn('ghost')}>
               Look around with example data
-            </Link>
+            </a>
           </div>
           <p className="mt-4 text-sm text-soft">
             Already have an account? <Link to="/login">Sign in</Link>
