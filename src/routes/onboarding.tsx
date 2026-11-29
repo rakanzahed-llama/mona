@@ -387,7 +387,7 @@ function Onboarding() {
         <MoneyRow
           id="efMonthly"
           label="How much to put into your emergency fund each month"
-          hint={`A monthly amount, not the total. Mona sets the total for you: 3 months of essentials, which is ${fmt(P.emergencyTarget)}.`}
+          hint={`A monthly amount, not the total. Mona sets the total for you: 3 months of essentials, which is ${fmt(P.emergencyTarget)}. You can change it later on Goals.`}
           value={d.efMonthly}
           onChange={(v) => set({ efMonthly: v })}
         />

@@ -259,6 +259,16 @@ describe('emergency fund and goal timelines', () => {
     expect(ef.reached).toBe(false)
   })
 
+  it('uses the automatic target (3 x essentials) unless she sets her own', () => {
+    expect(emergencyFund(sarah())).toMatchObject({ target: 6150, automaticTarget: 6150, customTarget: false })
+    const base = sarah()
+    const mine = { ...base, goals: base.goals.map((g) => (g.isEmergencyFund ? { ...g, targetAmount: 9000 } : g)) }
+    expect(emergencyFund(mine)).toMatchObject({ target: 9000, automaticTarget: 6150, customTarget: true, remaining: 4500, monthsToTarget: 30, progress: 0.5 })
+    // A blank or zero target means automatic.
+    const zero = { ...base, goals: base.goals.map((g) => (g.isEmergencyFund ? { ...g, targetAmount: 0 } : g)) }
+    expect(emergencyFund(zero)).toMatchObject({ target: 6150, customTarget: false })
+  })
+
   it('reports 0 months once reached', () => {
     const base = sarah()
     const h = { ...base, accounts: base.accounts.map((a) => (a.id === 'ef' ? { ...a, balance: 7000 } : a)) }

@@ -27,7 +27,7 @@ All numbers come from one pure TypeScript module (`src/lib/finance.ts`). The UI,
 6. Weekly flexible budget = `max(0, flexibleAllowance) * 12 / 52`. Weeks start Monday. "Left this week" = weekly budget minus flexible spending since Monday (or since the 1st, whichever is later), never more than the month's remainder.
 7. A transaction reduces only its own category. Variable spending past its category limit spills into flexible money. It is never double counted.
 8. Ownership. Every account, debt and income has an owner: `mine`, `joint` or `former_partner`. The user's net position = assets owned `mine` minus debts owned `mine`. Joint items are shown in their own section and are NEVER counted in her net position. Former-partner items are recorded for reference only.
-9. Emergency fund target = `3 x essentials`. Progress = sum of balances of `savings` accounts owned `mine`.
+9. Emergency fund target = `3 x essentials` by default. She can set her own target on Goals (stored in the emergency fund goal's `target_amount`); blank goes back to automatic. Progress = sum of balances of `savings` accounts owned `mine`.
 10. A joint bill is entered as her share. `split_pct` is kept for display only.
 11. If flexibleAllowance is negative, show a plain-language warning: "Your plan is $X short each month. Money in, bills and essentials, saving..."
 

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Disclaimer, Head, btn } from '~/components/ui'
+import { renderMarkdown } from '~/components/Markdown'
+import { Disclaimer, Head, Sheet, btn, linkBtn } from '~/components/ui'
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate, todayIso } from '~/lib/dates'
 import { useChange, useHousehold, useIsDemo, useUserId } from '~/lib/household'
@@ -10,6 +11,7 @@ import type { DisplayItem, StreamEvent } from '~/lib/mona/chat'
 import { SUGGESTED_PROMPTS } from '~/lib/mona/prompt'
 import type { Proposal } from '~/lib/mona/tools'
 import { getBrowserSupabase } from '~/lib/supabase/client'
+import { useToast } from '~/components/Toast'
 
 export const Route = createFileRoute('/_app/mona')({
   head: () => ({ meta: [{ title: 'Ask Mona · Mona' }] }),
@@ -62,6 +64,7 @@ function AskMona() {
   const abort = useRef<AbortController | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const asked = useRef(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const t = thread ?? saved.data ?? null
 
@@ -168,6 +171,16 @@ function AskMona() {
     qc.setQueryData(['mona-thread', userId], EMPTY)
   }
 
+  /** Reopens a past conversation so she can read it or carry on. */
+  async function openThread(id: string): Promise<boolean> {
+    const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').eq('id', id).maybeSingle()
+    if (error || !data) return false
+    const next: Thread = { id: data.id, display: data.display as unknown as DisplayItem[], proposals: data.proposals as unknown as Record<string, Proposal> }
+    setThread(next)
+    qc.setQueryData(['mona-thread', userId], next)
+    return true
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault()
     void ask(draft)
@@ -192,14 +205,35 @@ function AskMona() {
           title="Ask Mona"
           sub="Mona reads your numbers and never changes anything without your OK."
           action={
-            items.length > 0 && (
-              <button type="button" className={btn('plain', 'sm')} onClick={startOver} disabled={busy}>
-                New conversation
-              </button>
-            )
+            <div className="flex flex-wrap gap-2">
+              {!demo && (
+                <button type="button" className={btn('plain', 'sm')} onClick={() => setHistoryOpen(true)} disabled={busy}>
+                  Past conversations
+                </button>
+              )}
+              {items.length > 0 && (
+                <button type="button" className={btn('plain', 'sm')} onClick={startOver} disabled={busy}>
+                  New conversation
+                </button>
+              )}
+            </div>
           }
         />
       </div>
+      <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} label="Past conversations">
+        <History
+          currentId={t?.id ?? null}
+          onOpen={async (id) => {
+            const ok = await openThread(id)
+            if (ok) setHistoryOpen(false)
+            return ok
+          }}
+          onDeleted={(id) => {
+            if (t?.id === id) startOver()
+          }}
+          onClose={() => setHistoryOpen(false)}
+        />
+      </Sheet>
       <div className="flex min-h-[120px] flex-col gap-3" aria-live="polite" aria-busy={busy}>
         {!t && <p className="text-soft">{saved.isError ? 'We couldn’t load your conversation. Please refresh.' : 'Loading…'}</p>}
         {t && <Bubble role="assistant">{greeting}</Bubble>}
@@ -252,6 +286,88 @@ function AskMona() {
         </form>
       </div>
       <Disclaimer />
+    </>
+  )
+}
+
+/** Her saved conversations, newest first. Open one to carry on, or delete it. */
+function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string | null; onOpen: (id: string) => Promise<boolean>; onDeleted: (id: string) => void; onClose: () => void }) {
+  const userId = useUserId()
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const [opening, setOpening] = useState<string | null>(null)
+  const list = useQuery({
+    queryKey: ['mona-threads', userId],
+    queryFn: async () => {
+      const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(50)
+      if (error) throw error
+      return data
+    },
+    staleTime: 0,
+  })
+
+  async function remove(id: string) {
+    const { error } = await getBrowserSupabase().from('chat_threads').delete().eq('id', id)
+    setConfirming(null)
+    if (error) return toast.show('Couldn’t delete that conversation. Please try again.')
+    qc.setQueryData(['mona-threads', userId], (xs: typeof list.data) => xs?.filter((x) => x.id !== id))
+    onDeleted(id)
+    toast.show('Conversation deleted')
+  }
+
+  const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+  return (
+    <>
+      <h2>Past conversations</h2>
+      <p className="mt-1 mb-3 text-sm text-soft">Open one to read it or carry on where you left off.</p>
+      {list.isPending && <p className="py-3 text-soft">Loading…</p>}
+      {list.isError && <p className="py-3 text-soft">We couldn’t load your conversations. Please try again.</p>}
+      {list.data?.length === 0 && <p className="py-3 text-soft">No conversations yet. Ask Mona something to start one.</p>}
+      <ul className="m-0 list-none p-0">
+        {list.data?.map((c) => (
+          <li key={c.id} className="border-t border-line py-2 first:border-t-0">
+            {confirming === c.id ? (
+              <div className="flex flex-wrap items-center gap-2 py-1">
+                <span className="flex-1 text-sm">Delete this conversation? It can’t be undone.</span>
+                <button type="button" className={btn('plain', 'sm', 'text-rose')} onClick={() => void remove(c.id)}>
+                  Delete
+                </button>
+                <button type="button" className={btn('plain', 'sm')} onClick={() => setConfirming(null)}>
+                  Keep
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={opening !== null}
+                  onClick={async () => {
+                    setOpening(c.id)
+                    const ok = await onOpen(c.id)
+                    setOpening(null)
+                    if (!ok) toast.show('Couldn’t open that conversation. Please try again.')
+                  }}
+                  className="min-h-12 min-w-0 flex-1 rounded-[10px] px-1 text-left"
+                >
+                  <span className="block truncate font-medium">{c.title || 'Conversation'}</span>
+                  <span className="text-sm text-soft">
+                    {when(c.updated_at)}
+                    {c.id === currentId ? ' · open now' : ''}
+                  </span>
+                </button>
+                <button type="button" className={linkBtn} onClick={() => setConfirming(c.id)} aria-label={`Delete conversation: ${c.title ?? 'Conversation'}`}>
+                  Delete
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={btn('ghost', 'md', 'mt-4')} onClick={onClose}>
+        Close
+      </button>
     </>
   )
 }
@@ -358,33 +474,4 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
       )}
     </div>
   )
-}
-
-/** Small, safe Markdown: paragraphs, "- " lists and **bold**. Never renders HTML. */
-function renderMarkdown(text: string): ReactNode {
-  const inline = (s: string) => s.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part))
-  return text
-    .trim()
-    .split(/\n{2,}/)
-    .map((block, i) => {
-      const lines = block.split('\n')
-      if (lines.every((l) => /^\s*[-*•]\s+/.test(l)))
-        return (
-          <ul key={i} className={`list-disc pl-5 ${i ? 'mt-2' : ''}`}>
-            {lines.map((l, j) => (
-              <li key={j}>{inline(l.replace(/^\s*[-*•]\s+/, ''))}</li>
-            ))}
-          </ul>
-        )
-      return (
-        <p key={i} className={i ? 'mt-2' : ''}>
-          {lines.map((l, j) => (
-            <Fragment key={j}>
-              {j > 0 && <br />}
-              {inline(l)}
-            </Fragment>
-          ))}
-        </p>
-      )
-    })
 }

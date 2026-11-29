@@ -412,8 +412,12 @@ export function monthsToReach(remaining: number, monthly: number): number | null
 }
 
 export interface EmergencyFund {
-  /** 3 x essentials. */
+  /** Her own target if she set one, otherwise the automatic one (3 x essentials). */
   target: number
+  /** 3 x essentials. */
+  automaticTarget: number
+  /** True when she chose her own target. */
+  customTarget: boolean
   /** Balances of `savings` accounts owned `mine`. */
   current: number
   remaining: number
@@ -427,15 +431,21 @@ export interface EmergencyFund {
 
 export function emergencyFund(h: Pick<Household, 'income' | 'categories' | 'goals' | 'accounts'>): EmergencyFund {
   const { essentials } = plan(h)
-  const target = fromCents(toCents(essentials) * 3)
+  const automaticTarget = fromCents(toCents(essentials) * 3)
+  const goal = h.goals.find((g) => g.isEmergencyFund)
+  // Rule 9, with her say: a target she typed in wins; otherwise 3 months of essentials.
+  const custom = goal?.targetAmount != null && goal.targetAmount > 0 ? roundMoney(goal.targetAmount) : null
+  const target = custom ?? automaticTarget
   const current = sumBy(
     h.accounts.filter((a) => a.owner === 'mine' && a.type === 'savings'),
     (a) => a.balance,
   )
   const remaining = Math.max(0, sumMoney([target, -current]))
-  const monthly = h.goals.find((g) => g.isEmergencyFund)?.monthlyContribution ?? 0
+  const monthly = goal?.monthlyContribution ?? 0
   return {
     target,
+    automaticTarget,
+    customTarget: custom !== null,
     current,
     remaining,
     monthly,

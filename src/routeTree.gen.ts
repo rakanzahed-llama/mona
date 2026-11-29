@@ -21,12 +21,13 @@ import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
 import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
-import { Route as AppLearnRouteImport } from './routes/_app/learn'
 import { Route as AppMonaRouteImport } from './routes/_app/mona'
 import { Route as AppMoneyRouteImport } from './routes/_app/money'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as AppLearnIndexRouteImport } from './routes/_app/learn.index'
+import { Route as AppLearnSlugRouteImport } from './routes/_app/learn.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -87,11 +88,6 @@ const AppHomeRoute = AppHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AppRoute,
 } as any)
-const AppLearnRoute = AppLearnRouteImport.update({
-  id: '/learn',
-  path: '/learn',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppMonaRoute = AppMonaRouteImport.update({
   id: '/mona',
   path: '/mona',
@@ -117,6 +113,16 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppLearnIndexRoute = AppLearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLearnSlugRoute = AppLearnSlugRouteImport.update({
+  id: '/learn/$slug',
+  path: '/learn/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -130,12 +136,13 @@ export interface FileRoutesByFullPath {
   '/checklist': typeof AppChecklistRoute
   '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
-  '/learn': typeof AppLearnRoute
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
   '/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/learn/$slug': typeof AppLearnSlugRoute
+  '/learn/': typeof AppLearnIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,12 +156,13 @@ export interface FileRoutesByTo {
   '/checklist': typeof AppChecklistRoute
   '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
-  '/learn': typeof AppLearnRoute
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
   '/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/learn/$slug': typeof AppLearnSlugRoute
+  '/learn': typeof AppLearnIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,12 +178,13 @@ export interface FileRoutesById {
   '/_app/checklist': typeof AppChecklistRoute
   '/_app/goals': typeof AppGoalsRoute
   '/_app/home': typeof AppHomeRoute
-  '/_app/learn': typeof AppLearnRoute
   '/_app/mona': typeof AppMonaRoute
   '/_app/money': typeof AppMoneyRoute
   '/_app/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/_app/learn/$slug': typeof AppLearnSlugRoute
+  '/_app/learn/': typeof AppLearnIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,12 +200,13 @@ export interface FileRouteTypes {
     | '/checklist'
     | '/goals'
     | '/home'
-    | '/learn'
     | '/mona'
     | '/money'
     | '/profile'
     | '/api/mona'
     | '/auth/callback'
+    | '/learn/$slug'
+    | '/learn/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -210,12 +220,13 @@ export interface FileRouteTypes {
     | '/checklist'
     | '/goals'
     | '/home'
-    | '/learn'
     | '/mona'
     | '/money'
     | '/profile'
     | '/api/mona'
     | '/auth/callback'
+    | '/learn/$slug'
+    | '/learn'
   id:
     | '__root__'
     | '/'
@@ -230,12 +241,13 @@ export interface FileRouteTypes {
     | '/_app/checklist'
     | '/_app/goals'
     | '/_app/home'
-    | '/_app/learn'
     | '/_app/mona'
     | '/_app/money'
     | '/_app/profile'
     | '/api/mona'
     | '/auth/callback'
+    | '/_app/learn/$slug'
+    | '/_app/learn/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -335,13 +347,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHomeRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/learn': {
-      id: '/_app/learn'
-      path: '/learn'
-      fullPath: '/learn'
-      preLoaderRoute: typeof AppLearnRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/mona': {
       id: '/_app/mona'
       path: '/mona'
@@ -377,6 +382,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/learn/': {
+      id: '/_app/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof AppLearnIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/learn/$slug': {
+      id: '/_app/learn/$slug'
+      path: '/learn/$slug'
+      fullPath: '/learn/$slug'
+      preLoaderRoute: typeof AppLearnSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -387,10 +406,11 @@ interface AppRouteChildren {
   AppChecklistRoute: typeof AppChecklistRoute
   AppGoalsRoute: typeof AppGoalsRoute
   AppHomeRoute: typeof AppHomeRoute
-  AppLearnRoute: typeof AppLearnRoute
   AppMonaRoute: typeof AppMonaRoute
   AppMoneyRoute: typeof AppMoneyRoute
   AppProfileRoute: typeof AppProfileRoute
+  AppLearnSlugRoute: typeof AppLearnSlugRoute
+  AppLearnIndexRoute: typeof AppLearnIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -400,10 +420,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppChecklistRoute: AppChecklistRoute,
   AppGoalsRoute: AppGoalsRoute,
   AppHomeRoute: AppHomeRoute,
-  AppLearnRoute: AppLearnRoute,
   AppMonaRoute: AppMonaRoute,
   AppMoneyRoute: AppMoneyRoute,
   AppProfileRoute: AppProfileRoute,
+  AppLearnSlugRoute: AppLearnSlugRoute,
+  AppLearnIndexRoute: AppLearnIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

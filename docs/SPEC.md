@@ -14,7 +14,7 @@ Women taking control of household finances on their own after separation, divorc
 | `/afford` | Amount and category. Verdict (fits / more than this week's share / past category plan / would dip into savings) plus before→after for the week, the month, the category and the emergency-fund delay |
 | `/mona` | Chat with suggested prompts above the input; confirmation cards |
 | `/bank` | Connected banks, CSV upload, auto-include toggle, tabs To review / Included / Skipped, "Accept all suggestions", Your Rules (add/remove) |
-| `/goals` | Emergency fund (monthly amount editable, target automatic) and custom goals (add/edit/delete: name, total, saved so far, monthly) |
+| `/goals` | Emergency fund (monthly amount editable; target automatic at 3 months of essentials, or her own if she sets one) and custom goals (add/edit/delete: name, total, saved so far, monthly) |
 | `/money` | My financial life: Yours (net position), money coming in, what you own, what you owe, shared child costs, Joint (tracked separately), Former partner's (reference). Edit and Add everywhere. |
 | `/checklist` | 22 tasks in 4 phases: Understand, Untangle, Stability, Protect. Copy is in the prototype. |
 | `/learn` | 18 lessons in 4 groups. Copy is in the prototype, to be reviewed by a family lawyer and a financial counsellor. |

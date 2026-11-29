@@ -57,7 +57,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'list_goals',
-    description: 'Savings goals, including the emergency fund (its target is 3 x monthly essentials and is set automatically).',
+    description: 'Savings goals, including the emergency fund (its target is 3 x monthly essentials unless she set her own target on the Goals page).',
     input_schema: noInput,
   },
   {
@@ -178,7 +178,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           her_debts: pos.debts,
           joint_assets_not_counted: pos.jointAssets,
           joint_debts_not_counted: pos.jointDebts,
-          emergency_fund: { target: ef.target, current: ef.current, monthly: ef.monthly, months_to_target: ef.monthsToTarget },
+          emergency_fund: { target: ef.target, her_own_target: ef.customTarget, current: ef.current, monthly: ef.monthly, months_to_target: ef.monthsToTarget },
           support_payments: d.income
             .filter((i) => i.is_support)
             .map((i) => ({

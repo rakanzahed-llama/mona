@@ -27,12 +27,25 @@ function Goals() {
   function editEmergency() {
     openForm({
       title: 'Emergency fund',
-      sub: `The total is set for you: 3 months of essentials (${fmt(ef.target)}). It counts savings accounts marked Mine, so update their balances on My financial life.`,
-      fields: [{ key: 'monthly', label: 'How much to put in each month', type: 'number', value: efGoal?.monthly_contribution ?? 0, hint: 'A monthly amount, not the total.' }],
+      sub: `It counts savings accounts marked Mine, so update their balances on My financial life.`,
+      fields: [
+        {
+          key: 'target',
+          label: 'Your target',
+          type: 'number',
+          value: ef.customTarget ? ef.target : '',
+          placeholder: fmt(ef.automaticTarget),
+          hint: `Leave blank to use 3 months of essentials (${fmt(ef.automaticTarget)}), which updates when your essentials change.`,
+        },
+        { key: 'monthly', label: 'How much to put in each month', type: 'number', value: efGoal?.monthly_contribution ?? 0, hint: 'A monthly amount, not the total.' },
+      ],
       onSave: (v) => {
         const monthly = money(v.monthly)
-        if (efGoal) change([{ kind: 'update', list: 'goals', id: efGoal.id, patch: { monthly_contribution: monthly } }], { message: 'Saved' })
-        else change([{ kind: 'insert', list: 'goals', row: { id: crypto.randomUUID(), title: 'Emergency fund', is_emergency_fund: true, monthly_contribution: monthly } }], { message: 'Saved' })
+        // 0 or blank means "use the automatic target".
+        const target = money(v.target) > 0 ? money(v.target) : null
+        const patch = { monthly_contribution: monthly, target_amount: target }
+        if (efGoal) change([{ kind: 'update', list: 'goals', id: efGoal.id, patch }], { message: 'Saved' })
+        else change([{ kind: 'insert', list: 'goals', row: { id: crypto.randomUUID(), title: 'Emergency fund', is_emergency_fund: true, ...patch } }], { message: 'Saved' })
       },
     })
   }
@@ -85,7 +98,11 @@ function Goals() {
           <Big small={`of ${fmt(ef.target)}`}>{fmt(ef.current)}</Big>
           <Bar spent={ef.current} limit={ef.target} height={14} />
           <Muted>
-            You put in {fmt(ef.monthly)} a month. The target is 3 months of essentials (3 × {fmt(spending.plan.essentials)}) and updates when your essentials change. It counts your own savings accounts.{' '}
+            You put in {fmt(ef.monthly)} a month.{' '}
+            {ef.customTarget
+              ? `You set this target yourself. The usual guide is 3 months of essentials (${fmt(ef.automaticTarget)}).`
+              : `The target is 3 months of essentials (3 × ${fmt(spending.plan.essentials)}) and updates when your essentials change.`}{' '}
+            It counts your own savings accounts.{' '}
             {ef.monthsToTarget === 0 ? (
               'You have reached it.'
             ) : ef.monthsToTarget === null ? (
