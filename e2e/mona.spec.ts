@@ -65,6 +65,37 @@ test.describe('Ask Mona', () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
+  test('the header stays at the top while a long conversation scrolls', async ({ page }, info) => {
+    // A long saved conversation, written directly so no API call is needed.
+    const display = Array.from({ length: 12 }, (_, i) => [
+      { kind: 'user', text: `Question ${i + 1}` },
+      { kind: 'assistant', text: `Answer ${i + 1}. You have **$700** left to spend this month.` },
+    ]).flat()
+    const t = await admin.from('chat_threads').insert({ user_id: userId, title: 'Long', display, messages: [] }).select('id').single()
+    if (t.error) throw t.error
+
+    await signIn(page, email, password)
+    await page.goto('/mona')
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+    await expect(page.getByText('Answer 12.')).toBeAttached()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect(page.getByText('Answer 12.')).toBeInViewport()
+
+    const header = page.getByTestId('mona-header')
+    await expect(header.getByRole('heading', { name: 'Ask Mona' })).toBeInViewport()
+    await expect(header.getByRole('button', { name: 'New conversation' })).toBeInViewport()
+    expect((await header.boundingBox())?.y).toBeLessThanOrEqual(1)
+    // Messages scroll underneath it, not over it.
+    const top = await page.evaluate(() => {
+      const h = document.querySelector('[data-testid="mona-header"]')!.getBoundingClientRect()
+      const el = document.elementFromPoint(h.left + 20, h.top + h.height / 2)
+      return !!el?.closest('[data-testid="mona-header"]')
+    })
+    expect(top).toBe(true)
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-mona-scrolled.png` })
+    await admin.from('chat_threads').delete().eq('id', t.data.id)
+  })
+
   test('live: answers from her real numbers, and logs spending only after Confirm', async ({ page }, info) => {
     test.skip(!LIVE || info.project.name !== 'desktop', 'Calls the Anthropic API: set MONA_LIVE_AI=1 (runs on desktop only)')
     test.setTimeout(180_000)
@@ -124,4 +155,6 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/home$/)
+  // Wait for Home to finish loading, so the next navigation isn't cut short by the sign-in redirect.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
 }

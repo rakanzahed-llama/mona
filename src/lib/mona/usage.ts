@@ -1,11 +1,11 @@
 /**
- * Ask Mona cost and limits. Prices are Claude Opus 5.5 list prices, per million
- * tokens. Fallback models (used only if Opus declines a message) are counted at
- * the same rates: an estimate, which is fine for a safety cap.
+ * Ask Mona cost and limits. Prices are Claude Sonnet 5.5 list prices, per million
+ * tokens (cache writes at 1.25x input). Fallback models (used only if Sonnet declines
+ * a message) are counted at the same rates: an estimate, which is fine for a safety cap.
  */
-export const MODEL = 'claude-opus-5-5'
+export const MODEL = 'claude-sonnet-5-5'
 
-const PER_MTOK = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+const PER_MTOK = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
 
 export interface TokenUsage {
   input: number

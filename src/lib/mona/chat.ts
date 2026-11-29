@@ -30,7 +30,7 @@ type Block = Anthropic.Beta.BetaContentBlock
 
 /**
  * The assistant content to keep in history. After a mid-output fallback (another
- * model took over because Opus declined), thinking and tool_use blocks before the
+ * model took over because the main model declined), thinking and tool_use blocks before the
  * last fallback block must be left out; the fallback block itself stays in place.
  */
 export function echoForHistory(content: readonly Block[]): Block[] {

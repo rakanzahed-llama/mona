@@ -167,17 +167,20 @@ function AskMona() {
 
   return (
     <>
-      <Head
-        title="Ask Mona"
-        sub="Mona reads your numbers and never changes anything without your OK."
-        action={
-          items.length > 0 && (
-            <button type="button" className={btn('plain', 'sm')} onClick={startOver} disabled={busy}>
-              New conversation
-            </button>
-          )
-        }
-      />
+      {/* Stays at the top while the conversation scrolls underneath. */}
+      <div data-testid="mona-header" className="sticky top-0 z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-px md:-mt-16 md:pt-10 [&>div]:mb-4">
+        <Head
+          title="Ask Mona"
+          sub="Mona reads your numbers and never changes anything without your OK."
+          action={
+            items.length > 0 && (
+              <button type="button" className={btn('plain', 'sm')} onClick={startOver} disabled={busy}>
+                New conversation
+              </button>
+            )
+          }
+        />
+      </div>
       <div className="flex min-h-[120px] flex-col gap-3" aria-live="polite" aria-busy={busy}>
         {!t && <p className="text-soft">{saved.isError ? 'We couldn’t load your conversation. Please refresh.' : 'Loading…'}</p>}
         {t && <Bubble role="assistant">{greeting}</Bubble>}
