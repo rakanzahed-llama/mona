@@ -645,24 +645,322 @@ export function supportState(payDay: number, today: IsoDate, receivedThisMonth: 
 
 export interface ChildCost {
   amount: number
-  /** Her share, 0-100. */
+  /** Her share, 0-100. Ignored for repayments. */
   herSharePct: number
+  /** For a cost: who paid the bill. For a repayment: who handed the money over. */
   paidBy: 'me' | 'former_partner'
   settled: boolean
+  /** A shared cost (default), or money one of them paid the other to settle up. */
+  kind?: 'cost' | 'repayment'
 }
 
 /**
- * Who owes whom for one shared child cost.
+ * Who owes whom for one shared child cost or repayment.
  * Positive: her former partner owes her. Negative: she owes her former partner. 0 once settled.
  */
 export function childCostBalance(c: ChildCost): number {
   if (c.settled) return 0
+  const cents = toCents(Math.max(0, c.amount))
+  // `0 - x` rather than `-x`, so nothing owed is 0 and never -0.
+  if (c.kind === 'repayment') return c.paidBy === 'former_partner' ? 0 - fromCents(cents) : fromCents(cents)
   const pct = Math.min(100, Math.max(0, c.herSharePct))
-  const cents = toCents(c.amount)
-  return c.paidBy === 'me' ? fromCents(Math.round((cents * (100 - pct)) / 100)) : -fromCents(Math.round((cents * pct) / 100))
+  return c.paidBy === 'me' ? fromCents(Math.round((cents * (100 - pct)) / 100)) : 0 - fromCents(Math.round((cents * pct) / 100))
 }
 
-/** Net of all unsettled shared child costs, in the same sign as `childCostBalance`. */
+/** Net of all unsettled shared child costs and repayments, in the same sign as `childCostBalance`. */
 export function childCostsNet(costs: readonly ChildCost[]): number {
   return sumBy(costs, childCostBalance)
+}
+
+export interface LedgerEntry<T> {
+  item: T
+  /** This entry's effect on the balance. */
+  change: number
+  /** Balance after this entry. Positive: owed to her. Negative: she owes. */
+  running: number
+}
+
+export interface ChildCostLedger<T> {
+  /** Oldest first. */
+  entries: LedgerEntry<T>[]
+  /** Positive: her former partner owes her. Negative: she owes. */
+  net: number
+  owedToHer: number
+  sheOwes: number
+}
+
+/** Shared child costs in date order with a running "owed to you / you owe" balance. */
+export function childCostLedger<T extends ChildCost & { id: string; date: IsoDate }>(costs: readonly T[]): ChildCostLedger<T> {
+  const ordered = [...costs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+  let cents = 0
+  const entries = ordered.map((item) => {
+    const change = childCostBalance(item)
+    cents += toCents(change)
+    return { item, change, running: fromCents(cents) }
+  })
+  const net = fromCents(cents)
+  return { entries, net, owedToHer: Math.max(0, net), sheOwes: Math.max(0, -net) }
+}
+
+// ---------------------------------------------------------------- support payment record
+
+export type SupportStatus = 'received' | 'partial' | 'late' | 'missed'
+/** `due`: not due yet this month. `unmarked`: past its due date with nothing recorded. */
+export type SupportEntryStatus = SupportStatus | 'due' | 'unmarked'
+
+export interface SupportSource {
+  id: string
+  name: string
+  /** Expected each month. */
+  amount: number
+  payDay: number
+  /** First month a payment was expected (any day in that month). */
+  since: IsoDate
+}
+
+export interface SupportRecord {
+  incomeSourceId: string
+  /** First day of the month the payment is for. */
+  month: IsoDate
+  status: SupportStatus
+  receivedOn: IsoDate | null
+  /** What arrived. Missed means 0. */
+  amount: number | null
+  /** What was expected that month, kept so a later change to the support amount doesn't rewrite history. */
+  expectedAmount: number | null
+}
+
+export interface SupportEntry {
+  incomeSourceId: string
+  month: IsoDate
+  dueDate: IsoDate
+  expected: number
+  received: number
+  status: SupportEntryStatus
+  receivedOn: IsoDate | null
+  /** expected - received for months she has recorded; 0 otherwise. Can be negative (catch-up payment). */
+  difference: number
+}
+
+export interface SupportSummary {
+  /** Oldest first, from the first expected month to this month. */
+  entries: SupportEntry[]
+  /** Expected across the months she has recorded. */
+  expectedRecorded: number
+  received: number
+  /** Unpaid support to date, from her records: never below 0. Catch-up payments count against it. */
+  arrears: number
+  /** Past-due months with nothing recorded. Not counted in arrears. */
+  unmarked: number
+  unmarkedAmount: number
+}
+
+/** A late payment is one that arrived more than this many days after its due date. */
+export const SUPPORT_LATE_GRACE_DAYS = 3
+/** At most ten years of monthly entries. */
+const MAX_SUPPORT_MONTHS = 120
+
+function addMonths(month: IsoDate, n: number): IsoDate {
+  const { y, m } = parseIso(month)
+  const total = y * 12 + (m - 1) + n
+  return toIso({ y: Math.floor(total / 12), m: (total % 12) + 1, d: 1 })
+}
+
+const dueDateIn = (month: IsoDate, payDay: number): IsoDate => toIso({ ...parseIso(month), d: Math.min(28, Math.max(1, payDay)) })
+
+/** Received, late or partial from what arrived and when. Nothing arrived means missed. */
+export function supportStatusFor(expected: number, amount: number, receivedOn: IsoDate | null, dueDate: IsoDate): SupportStatus {
+  if (toCents(amount) <= 0) return 'missed'
+  if (toCents(amount) < toCents(expected)) return 'partial'
+  if (receivedOn && daysBetween(dueDate, receivedOn) > SUPPORT_LATE_GRACE_DAYS) return 'late'
+  return 'received'
+}
+
+/** Every expected monthly support payment for one source, with what she recorded, and the arrears to date. */
+export function supportSummary(source: SupportSource, records: readonly SupportRecord[], today: IsoDate): SupportSummary {
+  const mine = new Map(records.filter((r) => r.incomeSourceId === source.id).map((r) => [monthStart(r.month), r]))
+  const thisMonth = monthStart(today)
+  let first = monthStart(source.since)
+  if (first > thisMonth) first = thisMonth
+  if (addMonths(first, MAX_SUPPORT_MONTHS - 1) < thisMonth) first = addMonths(thisMonth, -(MAX_SUPPORT_MONTHS - 1))
+
+  const entries: SupportEntry[] = []
+  let expectedCents = 0
+  let receivedCents = 0
+  let unmarked = 0
+  let unmarkedCents = 0
+  for (let month = first; month <= thisMonth; month = addMonths(month, 1)) {
+    const dueDate = dueDateIn(month, source.payDay)
+    const r = mine.get(month)
+    if (r) {
+      const expected = roundMoney(r.expectedAmount ?? source.amount)
+      const received = r.status === 'missed' ? 0 : roundMoney(r.amount ?? (r.status === 'partial' ? 0 : expected))
+      expectedCents += toCents(expected)
+      receivedCents += toCents(received)
+      entries.push({ incomeSourceId: source.id, month, dueDate, expected, received, status: r.status, receivedOn: r.receivedOn, difference: sumMoney([expected, -received]) })
+    } else {
+      const expected = roundMoney(source.amount)
+      const past = dueDate < today
+      if (past) {
+        unmarked++
+        unmarkedCents += toCents(expected)
+      }
+      entries.push({ incomeSourceId: source.id, month, dueDate, expected, received: 0, status: past ? 'unmarked' : 'due', receivedOn: null, difference: 0 })
+    }
+  }
+  return {
+    entries,
+    expectedRecorded: fromCents(expectedCents),
+    received: fromCents(receivedCents),
+    arrears: fromCents(Math.max(0, expectedCents - receivedCents)),
+    unmarked,
+    unmarkedAmount: fromCents(unmarkedCents),
+  }
+}
+
+/** Has this month's support payment been recorded? */
+export function supportRecordedThisMonth(sourceId: string, records: readonly SupportRecord[], today: IsoDate): SupportRecord | null {
+  const month = monthStart(today)
+  return records.find((r) => r.incomeSourceId === sourceId && monthStart(r.month) === month) ?? null
+}
+
+export interface Deposit {
+  id: string
+  /** Money in, as a positive amount. */
+  amount: number
+  postedOn: IsoDate
+}
+
+export interface SupportMatch {
+  depositId: string
+  incomeSourceId: string
+  month: IsoDate
+  dueDate: IsoDate
+  expected: number
+  amount: number
+  postedOn: IsoDate
+  /** Days after (positive) or before (negative) the due date. */
+  daysFromDue: number
+  /** What recording it would mark the month as. */
+  status: SupportStatus
+}
+
+/** How close to the expected amount a deposit must be (10% either way). */
+export const SUPPORT_MATCH_TOLERANCE = 0.1
+/** How many days either side of the due date a deposit can land. */
+export const SUPPORT_MATCH_WINDOW_DAYS = 7
+
+/**
+ * Deposits that look like a support payment: within 10% of the expected amount and
+ * within a week of the due date, for a month with nothing recorded yet. Each deposit
+ * and each month is suggested at most once, closest amount (then closest date) first.
+ */
+export function matchSupportDeposits(sources: readonly SupportSource[], records: readonly SupportRecord[], deposits: readonly Deposit[], today: IsoDate): SupportMatch[] {
+  const candidates: (SupportMatch & { amountGap: number })[] = []
+  for (const s of sources) {
+    if (s.amount <= 0) continue
+    const open = supportSummary(s, records, today).entries.filter((e) => e.status === 'due' || e.status === 'unmarked')
+    // The window can reach into next month's due date from late in this month.
+    const next = addMonths(monthStart(today), 1)
+    const nextRecorded = records.some((r) => r.incomeSourceId === s.id && monthStart(r.month) === next)
+    if (!nextRecorded) open.push({ incomeSourceId: s.id, month: next, dueDate: dueDateIn(next, s.payDay), expected: roundMoney(s.amount), received: 0, status: 'due', receivedOn: null, difference: 0 })
+    for (const e of open) {
+      const expected = toCents(e.expected)
+      for (const d of deposits) {
+        const amount = toCents(d.amount)
+        if (amount <= 0 || d.postedOn > today) continue
+        const amountGap = Math.abs(amount - expected)
+        if (amountGap > Math.round(expected * SUPPORT_MATCH_TOLERANCE)) continue
+        const daysFromDue = daysBetween(e.dueDate, d.postedOn)
+        if (Math.abs(daysFromDue) > SUPPORT_MATCH_WINDOW_DAYS) continue
+        candidates.push({
+          depositId: d.id,
+          incomeSourceId: s.id,
+          month: e.month,
+          dueDate: e.dueDate,
+          expected: e.expected,
+          amount: fromCents(amount),
+          postedOn: d.postedOn,
+          daysFromDue,
+          status: supportStatusFor(e.expected, fromCents(amount), d.postedOn, e.dueDate),
+          amountGap,
+        })
+      }
+    }
+  }
+  candidates.sort((a, b) => a.amountGap - b.amountGap || Math.abs(a.daysFromDue) - Math.abs(b.daysFromDue) || a.depositId.localeCompare(b.depositId))
+  const usedDeposits = new Set<string>()
+  const usedMonths = new Set<string>()
+  const out: SupportMatch[] = []
+  for (const c of candidates) {
+    const monthKey = `${c.incomeSourceId}|${c.month}`
+    if (usedDeposits.has(c.depositId) || usedMonths.has(monthKey)) continue
+    usedDeposits.add(c.depositId)
+    usedMonths.add(monthKey)
+    out.push({ depositId: c.depositId, incomeSourceId: c.incomeSourceId, month: c.month, dueDate: c.dueDate, expected: c.expected, amount: c.amount, postedOn: c.postedOn, daysFromDue: c.daysFromDue, status: c.status })
+  }
+  return out.sort((a, b) => a.postedOn.localeCompare(b.postedOn))
+}
+
+// ---------------------------------------------------------------- arrangements
+
+export type ArrangementPayer = 'me' | 'former_partner' | 'split'
+
+export interface Arrangement {
+  id: string
+  title: string
+  payer: ArrangementPayer
+  /** Her share when split, 0-100. */
+  herSharePct: number
+  categoryId: string | null
+  debtId: string | null
+  startDate: IsoDate
+}
+
+export interface ArrangementPayment {
+  arrangementId: string
+  month: IsoDate
+}
+
+/**
+ * `not_started`: starts later. `none`: nothing to check (she pays, or it isn't linked to a bill or debt).
+ * `paid`: a payment is recorded this month. `due`: not due yet. `missing`: her former partner agreed to pay, and nothing shows this month.
+ */
+export type ArrangementState = 'not_started' | 'none' | 'paid' | 'due' | 'missing'
+
+export interface ArrangementCheck {
+  id: string
+  state: ArrangementState
+  /** The linked bill's due date this month, if it has one. */
+  dueDate: IsoDate | null
+  /** The linked bill's monthly amount or the debt's minimum payment. */
+  amount: number | null
+  /** Her part of `amount`, from who pays. */
+  herPart: number | null
+  linkedName: string | null
+}
+
+/**
+ * Checks each arrangement this month. Bills and debts her former partner agreed to pay
+ * are flagged when no payment shows: no spending recorded in the linked bill this month
+ * and no "paid" mark from her. Without a due day, a missing payment is flagged straight away.
+ */
+export function arrangementChecks(h: Pick<Household, 'categories' | 'debts' | 'transactions'>, arrangements: readonly Arrangement[], payments: readonly ArrangementPayment[], today: IsoDate): ArrangementCheck[] {
+  const month = monthStart(today)
+  const tx = monthTransactions(h.transactions, today)
+  return arrangements.map((a) => {
+    const cat = a.categoryId ? h.categories.find((c) => c.id === a.categoryId) : undefined
+    const debt = a.debtId ? h.debts.find((d) => d.id === a.debtId) : undefined
+    const amount = cat ? cat.monthlyLimit : debt ? debt.minimumPayment : null
+    const pct = a.payer === 'me' ? 100 : a.payer === 'former_partner' ? 0 : Math.min(100, Math.max(0, a.herSharePct))
+    const herPart = amount === null ? null : fromCents(Math.round((toCents(amount) * pct) / 100))
+    const dueDate = cat?.dueDay ? dueDateIn(month, cat.dueDay) : null
+    const base = { id: a.id, dueDate, amount, herPart, linkedName: cat?.name ?? debt?.name ?? null }
+    if (a.startDate > today) return { ...base, state: 'not_started' as const }
+    if (a.payer !== 'former_partner' || (!cat && !debt)) return { ...base, state: 'none' as const }
+    const paid = payments.some((p) => p.arrangementId === a.id && monthStart(p.month) === month) || (!!cat && tx.some((t) => t.categoryId === cat.id))
+    if (paid) return { ...base, state: 'paid' as const }
+    if (dueDate && today < dueDate) return { ...base, state: 'due' as const }
+    return { ...base, state: 'missing' as const }
+  })
 }

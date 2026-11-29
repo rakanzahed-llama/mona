@@ -20,8 +20,10 @@ import {
   supportState,
   upcoming,
   type IsoDate,
+  arrangementChecks,
+  supportSummary,
 } from '../finance'
-import { toHousehold, type HouseholdData } from '../household-data'
+import { toArrangementPayments, toArrangements, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 
 type Tool = Anthropic.Beta.BetaTool
 
@@ -185,8 +187,16 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
               name: i.name,
               amount: i.amount,
               usual_day: i.pay_day,
-              status: supportState(i.pay_day, today, d.receipts.some((r) => r.income_source_id === i.id)),
+              status: supportState(i.pay_day, today, d.receipts.some((r) => r.income_source_id === i.id && r.month === d.month && r.status !== 'missed')),
+              // From the months she has recorded; unrecorded months are not counted.
+              unpaid_to_date: (() => {
+                const src = toSupportSources(d).find((x) => x.id === i.id)
+                return src ? supportSummary(src, toSupportRecords(d), today).arrears : 0
+              })(),
             })),
+          arrangements_without_payment_this_month: arrangementChecks(h, toArrangements(d), toArrangementPayments(d), today)
+            .filter((c) => c.state === 'missing')
+            .map((c) => ({ arrangement: d.arrangements.find((a) => a.id === c.id)?.title, bill_or_debt: c.linkedName, amount: c.amount })),
         },
       }
     }

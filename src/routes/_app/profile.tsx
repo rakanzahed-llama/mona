@@ -4,6 +4,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
 import { PageLoading, useMoney } from '~/components/useMoney'
+import { usePdfExport } from '~/components/usePdfExport'
+import { MonaPlus } from '~/components/profile/MonaPlus'
+import { SafetySettings } from '~/components/profile/SafetySettings'
 import { Amt, Big, Card, Field, Grid, Head, List, Muted, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
 import { deleteMyAccount } from '~/lib/account.functions'
 import { getDemoChecklist, leaveDemo, resetDemo } from '~/lib/demo'
@@ -30,8 +33,8 @@ const SITUATION_LABEL: Record<(typeof SITUATIONS)[number], string> = {
 /** Everything she has in Mona, for the JSON export. In demo mode, the example household. */
 async function everything(demo: boolean, d: HouseholdData) {
   if (demo) {
-    const { profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules } = d
-    return { profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, checklist: [...getDemoChecklist()] }
+    const { profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules } = d
+    return { profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist: [...getDemoChecklist()] }
   }
   const db = getBrowserSupabase()
   const all = async <T,>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => {
@@ -39,7 +42,7 @@ async function everything(demo: boolean, d: HouseholdData) {
     if (r.error) throw r.error
     return r.data ?? []
   }
-  const [income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, checklist, conversations] = await Promise.all([
+  const [income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations] = await Promise.all([
     all(db.from('income_sources').select('*')),
     all(db.from('budget_categories').select('*')),
     all(db.from('financial_accounts').select('*')),
@@ -47,13 +50,15 @@ async function everything(demo: boolean, d: HouseholdData) {
     all(db.from('transactions').select('*').order('spent_on')),
     all(db.from('savings_goals').select('*')),
     all(db.from('shared_child_costs').select('*')),
-    all(db.from('support_receipts').select('*')),
+    all(db.from('support_receipts').select('*').order('month')),
+    all(db.from('arrangements').select('*')),
+    all(db.from('arrangement_payments').select('*').order('month')),
     all(db.from('bank_items').select('*').order('posted_on')),
     all(db.from('bank_rules').select('*')),
     all(db.from('checklist_progress').select('task_key, completed_at')),
     all(db.from('chat_threads').select('title, display, updated_at').order('updated_at')),
   ])
-  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, checklist, conversations }
+  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations }
 }
 
 function Profile() {
@@ -67,6 +72,7 @@ function Profile() {
   const [summary, setSummary] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [busy, setBusy] = useState(false)
+  const pdf = usePdfExport()
   if (!view) return <PageLoading error={error} />
   const { data, today, spending, position: pos } = view
   const p = data.profile
@@ -186,8 +192,11 @@ function Profile() {
 
         <Card>
           <h2>Export your data</h2>
-          <p className="mt-1.5 mb-3.5 text-sm text-soft">Useful for a lawyer, a financial counselor, or your own records. Files are saved to this device only.</p>
+          <p className="mt-1.5 mb-3.5 text-sm text-soft">Useful for a lawyer, a financial counselor, or your own records. Files are made on this device and nothing is uploaded. On a phone, the lawyer summary opens your share options.</p>
           <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn('solid', 'sm')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
+              {pdf.busy === 'summary' ? 'Making PDF…' : 'Lawyer summary (PDF)'}
+            </button>
             <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportCsv()} disabled={busy}>
               Transactions (CSV)
             </button>
@@ -199,6 +208,9 @@ function Profile() {
             </button>
           </div>
         </Card>
+
+        <SafetySettings data={data} />
+        <MonaPlus />
 
         <Card>
           <Row>

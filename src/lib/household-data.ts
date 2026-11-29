@@ -2,7 +2,7 @@
  * Her household data, as loaded from Supabase, and the mapping to finance.ts.
  * No React here, so the server (Ask Mona's tools) can use it too.
  */
-import { monthEnd, monthStart, type Household, type IsoDate } from './finance'
+import { monthEnd, monthStart, type Arrangement, type ArrangementPayment, type Household, type IsoDate, type SupportRecord, type SupportSource } from './finance'
 import { todayIso } from './dates'
 import type { Supabase } from './supabase/client'
 import type { Database } from './supabase/database.types'
@@ -20,7 +20,10 @@ export interface HouseholdData {
   transactions: Row<'transactions'>[]
   goals: Row<'savings_goals'>[]
   childCosts: Row<'shared_child_costs'>[]
+  /** Every support payment she has recorded, all months. */
   receipts: Row<'support_receipts'>[]
+  arrangements: Row<'arrangements'>[]
+  arrangementPayments: Row<'arrangement_payments'>[]
   /** This month's bank items, plus anything older still waiting for review. */
   bankItems: Row<'bank_items'>[]
   bankRules: Row<'bank_rules'>[]
@@ -37,6 +40,8 @@ export const TABLE = {
   goals: 'savings_goals',
   childCosts: 'shared_child_costs',
   receipts: 'support_receipts',
+  arrangements: 'arrangements',
+  arrangementPayments: 'arrangement_payments',
   bankItems: 'bank_items',
   bankRules: 'bank_rules',
 } as const
@@ -57,7 +62,7 @@ export function check(res: { error: { message: string; code?: string } | null })
 
 export async function fetchHousehold(db: Supabase, userId: string, today: IsoDate = todayIso()): Promise<HouseholdData> {
   const month = monthStart(today)
-  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules] = await Promise.all([
+  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments] = await Promise.all([
     db.from('profiles').select('*').eq('user_id', userId).single(),
     db.from('income_sources').select('*').order('created_at'),
     db.from('budget_categories').select('*').eq('archived', false).order('sort_order').order('created_at'),
@@ -66,9 +71,11 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     db.from('transactions').select('*').gte('spent_on', month).lte('spent_on', monthEnd(today)).order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
     db.from('savings_goals').select('*').order('created_at'),
     db.from('shared_child_costs').select('*').order('incurred_on', { ascending: false }),
-    db.from('support_receipts').select('*').eq('month', month),
+    db.from('support_receipts').select('*').order('month'),
     db.from('bank_items').select('*').or(`posted_on.gte.${month},status.eq.review`).order('posted_on', { ascending: false }).order('created_at'),
     db.from('bank_rules').select('*').order('created_at'),
+    db.from('arrangements').select('*').order('created_at'),
+    db.from('arrangement_payments').select('*').order('month'),
   ])
   const items = must(bankItems)
   return {
@@ -84,6 +91,8 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     receipts: must(receipts),
     bankItems: items,
     bankRules: must(bankRules),
+    arrangements: must(arrangements),
+    arrangementPayments: must(arrangementPayments),
     reviewCount: items.filter((i) => i.status === 'review').length,
   }
 }
@@ -100,3 +109,51 @@ export function toHousehold(d: HouseholdData): Household {
   }
 }
 
+
+/** Support income sources, for the support payment record. */
+export function toSupportSources(d: Pick<HouseholdData, 'income' | 'month'>): SupportSource[] {
+  // Without a start month, payments are expected from the month she added the source.
+  const since = (i: Row<'income_sources'>) => i.support_since ?? (/^\d{4}-\d{2}-\d{2}/.test(i.created_at) ? monthStart(i.created_at.slice(0, 10)) : d.month)
+  return d.income.filter((i) => i.is_support).map((i) => ({ id: i.id, name: i.name, amount: i.amount, payDay: i.pay_day, since: since(i) }))
+}
+
+export function toSupportRecords(d: Pick<HouseholdData, 'receipts'>): SupportRecord[] {
+  return d.receipts.map((r) => ({
+    incomeSourceId: r.income_source_id,
+    month: r.month,
+    status: (['received', 'partial', 'late', 'missed'] as const).find((s) => s === r.status) ?? 'received',
+    receivedOn: r.received_on,
+    amount: r.amount,
+    expectedAmount: r.expected_amount,
+  }))
+}
+
+export function toArrangements(d: Pick<HouseholdData, 'arrangements'>): Arrangement[] {
+  return d.arrangements.map((a) => ({
+    id: a.id,
+    title: a.title,
+    payer: a.payer === 'me' || a.payer === 'former_partner' ? a.payer : 'split',
+    herSharePct: a.her_share_pct,
+    categoryId: a.category_id,
+    debtId: a.debt_id,
+    startDate: a.start_date,
+  }))
+}
+
+export function toArrangementPayments(d: Pick<HouseholdData, 'arrangementPayments'>): ArrangementPayment[] {
+  return d.arrangementPayments.map((p) => ({ arrangementId: p.arrangement_id, month: p.month }))
+}
+
+export function toChildCosts(d: Pick<HouseholdData, 'childCosts'>) {
+  return d.childCosts.map((c) => ({
+    id: c.id,
+    date: c.incurred_on,
+    name: c.name,
+    amount: c.amount,
+    herSharePct: c.her_share_pct,
+    paidBy: c.paid_by === 'former_partner' ? ('former_partner' as const) : ('me' as const),
+    settled: c.settled,
+    kind: c.kind === 'repayment' ? ('repayment' as const) : ('cost' as const),
+    note: c.note,
+  }))
+}

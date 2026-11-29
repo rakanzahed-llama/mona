@@ -25,8 +25,8 @@ function household(): HouseholdData {
     month: '2026-11-01',
     profile: { user_id: U, first_name: 'Ana', situation: null, involvement: null, shares_child_costs: false, child_cost_share_pct: 50, auto_include_known_vendors: false, discreet_mode: false, created_at: '', onboarded_at: '' },
     income: [
-      { id: 'pay', user_id: U, name: 'Pay', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, created_at: '' },
-      { id: 'sup', user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, created_at: '' },
+      { id: 'pay', user_id: U, name: 'Pay', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: '' },
+      { id: 'sup', user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, support_since: null, created_at: '' },
     ],
     categories: [
       cat('rent', 'Rent', 'fixed', 1400),
@@ -44,6 +44,8 @@ function household(): HouseholdData {
     goals: [{ id: 'ef', user_id: U, title: 'Emergency fund', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 250, created_at: '' }],
     childCosts: [],
     receipts: [],
+    arrangements: [],
+    arrangementPayments: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,
@@ -70,7 +72,7 @@ describe('Ask Mona tools', () => {
       net_position_hers: 4500,
       joint_assets_not_counted: 4000,
     })
-    expect(r.support_payments).toEqual([{ name: 'Child support', amount: 600, usual_day: 5, status: 'late' }])
+    expect(r.support_payments).toEqual([{ name: 'Child support', amount: 600, usual_day: 5, status: 'late', unpaid_to_date: 0 }])
   })
 
   it('lists budgets and recent spending', () => {

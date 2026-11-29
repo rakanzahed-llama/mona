@@ -1,0 +1,23 @@
+/**
+ * Wording for every notification Mona sends (push or email reminders, when they arrive).
+ *
+ * Notifications can be seen on a locked screen or by someone else holding the phone,
+ * so they never include amounts, names, payees or account details. Discreet mode goes
+ * further: it doesn't mention money at all and uses the neutral app name.
+ */
+import { NEUTRAL_NAME } from './discreet'
+
+export type NotificationKind = 'bill_due' | 'support_check' | 'arrangement_check' | 'bank_review' | 'weekly_checkin'
+
+const PLAIN: Record<NotificationKind, string> = {
+  bill_due: 'A bill is coming up soon. Open Mona to see it.',
+  support_check: 'Time to check a payment you’re expecting.',
+  arrangement_check: 'Something in your arrangements may need a look.',
+  bank_review: 'New items are waiting for your review.',
+  weekly_checkin: 'Your weekly check-in is ready.',
+}
+
+export function notificationText(kind: NotificationKind, discreet: boolean): { title: string; body: string } {
+  if (discreet) return { title: NEUTRAL_NAME, body: 'You have a new reminder.' }
+  return { title: 'Mona', body: PLAIN[kind] }
+}

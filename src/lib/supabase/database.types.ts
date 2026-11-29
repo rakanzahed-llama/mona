@@ -19,6 +19,52 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"arrangement_payments": {
+                  Row: {
+                    "arrangement_id": string,"created_at": string,"id": string,"month": string,"paid_on": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrangement_id": string,"created_at"?: string,"id"?: string,"month": string,"paid_on"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "arrangement_id"?: string,"created_at"?: string,"id"?: string,"month"?: string,"paid_on"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arrangement_payments_arrangement_id_user_id_fkey"
+      columns: ["arrangement_id","user_id"]
+isOneToOne: false
+      referencedRelation: "arrangements"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"arrangements": {
+                  Row: {
+                    "category_id": string | null,"created_at": string,"debt_id": string | null,"her_share_pct": number,"id": string,"notes": string | null,"payer": string,"start_date": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id"?: string | null,"created_at"?: string,"debt_id"?: string | null,"her_share_pct"?: number,"id"?: string,"notes"?: string | null,"payer": string,"start_date"?: string,"title": string,"user_id"?: string
+                  }
+                  Update: {
+                    "category_id"?: string | null,"created_at"?: string,"debt_id"?: string | null,"her_share_pct"?: number,"id"?: string,"notes"?: string | null,"payer"?: string,"start_date"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arrangements_category_id_user_id_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "budget_categories"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "arrangements_debt_id_user_id_fkey"
+      columns: ["debt_id","user_id"]
+isOneToOne: false
+      referencedRelation: "debts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"bank_connections": {
                   Row: {
                     "account_names": (string)[],"created_at": string,"id": string,"institution": string,"last_synced_at": string | null,"provider": string,"provider_ref": string | null,"user_id": string
@@ -157,14 +203,56 @@ isOneToOne: false
                   ]
                 },"income_sources": {
                   Row: {
-                    "amount": number,"created_at": string,"frequency": string,"id": string,"is_support": boolean,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"pay_day": number,"user_id": string
+                    "amount": number,"created_at": string,"frequency": string,"id": string,"is_support": boolean,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"pay_day": number,"support_since": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"user_id"?: string
+                    "amount": number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"support_since"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"support_since"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"plus_code_attempts": {
+                  Row: {
+                    "at": string,"id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"id"?: never,"user_id": string
+                  }
+                  Update: {
+                    "at"?: string,"id"?: never,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"plus_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"expires_at": string | null,"note": string | null,"plus_days": number,"uses_remaining": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"expires_at"?: string | null,"note"?: string | null,"plus_days": number,"uses_remaining": number
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"expires_at"?: string | null,"note"?: string | null,"plus_days"?: number,"uses_remaining"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"plus_redemptions": {
+                  Row: {
+                    "code": string,"id": string,"plus_until": string,"redeemed_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"id"?: string,"plus_until": string,"redeemed_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "code"?: string,"id"?: string,"plus_until"?: string,"redeemed_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -199,31 +287,37 @@ isOneToOne: false
                   ]
                 },"shared_child_costs": {
                   Row: {
-                    "amount": number,"her_share_pct": number,"id": string,"incurred_on": string,"name": string,"paid_by": string,"settled": boolean,"user_id": string
+                    "amount": number,"her_share_pct": number,"id": string,"incurred_on": string,"kind": string,"name": string,"note": string | null,"paid_by": string,"settled": boolean,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"her_share_pct"?: number,"id"?: string,"incurred_on"?: string,"name": string,"paid_by": string,"settled"?: boolean,"user_id"?: string
+                    "amount": number,"her_share_pct"?: number,"id"?: string,"incurred_on"?: string,"kind"?: string,"name": string,"note"?: string | null,"paid_by": string,"settled"?: boolean,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"her_share_pct"?: number,"id"?: string,"incurred_on"?: string,"name"?: string,"paid_by"?: string,"settled"?: boolean,"user_id"?: string
+                    "amount"?: number,"her_share_pct"?: number,"id"?: string,"incurred_on"?: string,"kind"?: string,"name"?: string,"note"?: string | null,"paid_by"?: string,"settled"?: boolean,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"support_receipts": {
                   Row: {
-                    "amount": number | null,"id": string,"income_source_id": string,"month": string,"received_on": string | null,"user_id": string
+                    "amount": number | null,"bank_item_id": string | null,"created_at": string,"expected_amount": number | null,"id": string,"income_source_id": string,"month": string,"note": string | null,"received_on": string | null,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number | null,"id"?: string,"income_source_id": string,"month": string,"received_on"?: string | null,"user_id"?: string
+                    "amount"?: number | null,"bank_item_id"?: string | null,"created_at"?: string,"expected_amount"?: number | null,"id"?: string,"income_source_id": string,"month": string,"note"?: string | null,"received_on"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number | null,"id"?: string,"income_source_id"?: string,"month"?: string,"received_on"?: string | null,"user_id"?: string
+                    "amount"?: number | null,"bank_item_id"?: string | null,"created_at"?: string,"expected_amount"?: number | null,"id"?: string,"income_source_id"?: string,"month"?: string,"note"?: string | null,"received_on"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "support_receipts_bank_item_fkey"
+      columns: ["bank_item_id","user_id"]
+isOneToOne: false
+      referencedRelation: "bank_items"
+      referencedColumns: ["id","user_id"]
+    },{
       foreignKeyName: "support_receipts_income_source_fkey"
       columns: ["income_source_id","user_id"]
 isOneToOne: false
@@ -259,6 +353,9 @@ isOneToOne: false
           Functions: {
             "complete_onboarding":
 { Args: { "p_accounts": Json,"p_categories": Json,"p_debts": Json,"p_goals": Json,"p_income": Json,"p_profile": Json }; Returns: undefined
+                           },
+"redeem_plus_code":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "save_chat_turn":
 { Args: { "p_display": Json,"p_messages": Json,"p_proposals": Json,"p_thread": string,"p_title": string }; Returns: undefined

@@ -215,7 +215,7 @@ test.describe('checklist, profile and delete my data', () => {
 
     const gone = await admin.auth.admin.getUserById(userId)
     expect(gone.data.user).toBeNull()
-    for (const t of ['profiles', 'income_sources', 'budget_categories', 'transactions', 'savings_goals', 'checklist_progress', 'chat_threads', 'ai_usage'] as const) {
+    for (const t of ['profiles', 'income_sources', 'budget_categories', 'transactions', 'savings_goals', 'checklist_progress', 'chat_threads', 'ai_usage', 'arrangements', 'arrangement_payments', 'support_receipts', 'plus_redemptions'] as const) {
       const { count } = await admin.from(t).select('*', { count: 'exact', head: true }).eq('user_id', userId)
       expect(count, t).toBe(0)
     }

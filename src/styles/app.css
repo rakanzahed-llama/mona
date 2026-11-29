@@ -60,3 +60,6 @@
   a { color: var(--sage); }
   :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
 }
+
+/* App lock: hide everything but quick exit and the unlock screen until she unlocks. */
+html[data-locked] body > :not([data-quick-exit]):not(#app-lock):not(script) { visibility: hidden !important; }

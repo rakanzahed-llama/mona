@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets, type FormValues } from '~/components/Sheets'
+import { Arrangements } from '~/components/money/Arrangements'
+import { ChildCosts } from '~/components/money/ChildCosts'
+import { SupportRecord } from '~/components/money/SupportRecord'
+import { usePdfExport } from '~/components/usePdfExport'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Amt, Big, Card, Disclaimer, Grid, Head, List, Muted, OwnerPill, Row, Stack, btn, smallLink } from '~/components/ui'
-import { childCostBalance, roundMoney, type Owner } from '~/lib/finance'
+import { roundMoney, type Owner } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
-import { ordinal, todayIso } from '~/lib/dates'
+import { ordinal } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/money')({
@@ -16,7 +20,6 @@ export const Route = createFileRoute('/_app/money')({
 type Income = DbRow<'income_sources'>
 type Account = DbRow<'financial_accounts'>
 type Debt = DbRow<'debts'>
-type ChildCost = DbRow<'shared_child_costs'>
 
 const OWNERS: [Owner, string][] = [
   ['mine', 'Mine'],
@@ -34,8 +37,9 @@ function Money() {
   const { view, error } = useMoney()
   const { openForm } = useSheets()
   const { change } = useChange()
+  const pdf = usePdfExport()
   if (!view) return <PageLoading error={error} />
-  const { data, position: pos } = view
+  const { data, today, position: pos } = view
   const mine = <X extends { owner: Owner }>(xs: X[], o: Owner) => xs.filter((x) => x.owner === o)
 
   function editIncome(x: Income | null) {
@@ -118,49 +122,6 @@ function Money() {
     })
   }
 
-  function editChildCost(x: ChildCost | null) {
-    openForm({
-      title: x ? 'Edit shared cost' : 'Add a shared child cost',
-      sub: 'Something for the children that you and your former partner split.',
-      fields: [
-        { key: 'name', label: 'What was it?', value: x?.name, placeholder: 'e.g. Swim lessons' },
-        { key: 'amount', label: 'Full amount', type: 'number', value: x?.amount },
-        { key: 'share', label: 'Your share (%)', type: 'number', value: x?.her_share_pct ?? data.profile.child_cost_share_pct },
-        {
-          key: 'paid',
-          label: 'Who paid',
-          type: 'select',
-          value: x?.paid_by ?? 'me',
-          options: [
-            ['me', 'I paid'],
-            ['former_partner', 'Former partner paid'],
-          ],
-        },
-        {
-          key: 'settled',
-          label: 'Settled up?',
-          type: 'select',
-          value: x?.settled ? 'yes' : 'no',
-          options: [
-            ['no', 'Not yet'],
-            ['yes', 'Yes, we’re square'],
-          ],
-        },
-      ],
-      onSave: (v) => {
-        const name = text(v.name)
-        if (!name) return 'Add a name.'
-        if (!(Number(v.amount) > 0)) return 'Enter the amount.'
-        const share = Math.round(Number(v.share))
-        if (!(share >= 0 && share <= 100)) return 'Your share should be between 0 and 100.'
-        const patch = { name, amount: money(v.amount), her_share_pct: share, paid_by: v.paid === 'former_partner' ? 'former_partner' : 'me', settled: v.settled === 'yes' }
-        if (x) change([{ kind: 'update', list: 'childCosts', id: x.id, patch }], { message: 'Saved' })
-        else change([{ kind: 'insert', list: 'childCosts', row: { id: crypto.randomUUID(), incurred_on: todayIso(), ...patch } }], { message: 'Added' })
-      },
-      onDelete: x ? () => void change([{ kind: 'delete', list: 'childCosts', id: x.id }], { message: 'Removed' }) : undefined,
-    })
-  }
-
   const edit = (on: () => void, label: string) => (
     <button type="button" className={smallLink} onClick={on} aria-label={label}>
       Edit
@@ -229,7 +190,7 @@ function Money() {
             <h3>Money coming in</h3>
             {list(
               data.income.map((i) => {
-                const received = data.receipts.some((r) => r.income_source_id === i.id)
+                const received = data.receipts.some((r) => r.income_source_id === i.id && r.month === data.month && r.status !== 'missed')
                 return (
                   <li key={i.id}>
                     <div>
@@ -265,36 +226,11 @@ function Money() {
             {list(mine(data.debts, 'mine').map(debtLi))}
             {add('Add a debt', () => editDebt(null))}
           </Card>
-          {showChild ? (
-            <Card>
-              <h3>Shared child costs</h3>
-              {list(
-                data.childCosts.map((c) => {
-                  const bal = childCostBalance({ amount: c.amount, herSharePct: c.her_share_pct, paidBy: c.paid_by === 'me' ? 'me' : 'former_partner', settled: c.settled })
-                  return (
-                    <li key={c.id}>
-                      <div>
-                        <div>{c.name}</div>
-                        <div className="text-sm text-soft">
-                          {c.her_share_pct}/{100 - c.her_share_pct} split · {c.paid_by === 'me' ? 'You paid' : 'Former partner paid'}
-                          {c.settled ? ' · settled' : bal > 0 ? ` · they owe you ${fmt(bal)}` : bal < 0 ? ` · you owe ${fmt(-bal)}` : ''}
-                        </div>
-                      </div>
-                      <Amt>
-                        {fmt(c.amount)}
-                        <br />
-                        {edit(() => editChildCost(c), `Edit ${c.name}`)}
-                      </Amt>
-                    </li>
-                  )
-                }),
-              )}
-              {add('Add a shared cost', () => editChildCost(null))}
-            </Card>
-          ) : (
-            <div />
-          )}
+          {showChild ? <ChildCosts data={data} today={today} /> : <div />}
         </Grid>
+
+        <SupportRecord data={data} today={today} />
+        <Arrangements data={data} today={today} />
 
         <Card className="border-slate">
           <Row>
@@ -329,6 +265,16 @@ function Money() {
             </List>
           </Card>
         )}
+
+        <Card>
+          <h2>For your lawyer or mediator</h2>
+          <Muted className="mt-1.5">
+            One PDF with your income, monthly expenses, what you own and owe (yours, joint and your former partner’s), support payments, shared child costs and arrangements. It’s made on this device; nothing is uploaded.
+          </Muted>
+          <button type="button" className={btn('solid', 'sm', 'mt-3')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
+            {pdf.busy === 'summary' ? 'Making PDF…' : 'Lawyer summary (PDF)'}
+          </button>
+        </Card>
       </Stack>
       <Disclaimer />
     </>

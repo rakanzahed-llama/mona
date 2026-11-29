@@ -31,6 +31,8 @@ function household(auto = false): HouseholdData {
     goals: [],
     childCosts: [],
     receipts: [],
+    arrangements: [],
+    arrangementPayments: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,

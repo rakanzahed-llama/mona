@@ -51,14 +51,16 @@ const nowIso = () => new Date().toISOString()
 /** Column defaults, so an optimistic row looks like the one the database will return. */
 function withDefaults(list: ListKey, userId: string, row: Record<string, unknown>): Record<string, unknown> {
   const base: Record<ListKey, Record<string, unknown>> = {
-    income: { frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, created_at: nowIso() },
+    income: { frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: nowIso() },
     categories: { monthly_limit: 0, due_day: null, owner: 'mine', split_pct: null, sort_order: 0, archived: false, system_key: null, created_at: nowIso() },
     accounts: { institution: null, balance: 0, owner: 'mine', updated_at: nowIso() },
     debts: { lender: null, balance: 0, interest_rate: null, minimum_payment: 0, owner: 'mine', note: null, updated_at: nowIso() },
     transactions: { note: null, payment_method: null, source: 'manual', created_at: nowIso() },
     goals: { is_emergency_fund: false, target_amount: null, current_amount: 0, monthly_contribution: 0, created_at: nowIso() },
-    childCosts: { her_share_pct: 50, settled: false },
-    receipts: { received_on: null, amount: null },
+    childCosts: { her_share_pct: 50, settled: false, kind: 'cost', note: null },
+    receipts: { received_on: null, amount: null, status: 'received', expected_amount: null, note: null, bank_item_id: null, created_at: nowIso() },
+    arrangements: { payer: 'former_partner', her_share_pct: 50, category_id: null, debt_id: null, notes: null, created_at: nowIso() },
+    arrangementPayments: { paid_on: null, created_at: nowIso() },
     bankItems: {
       connection_id: null,
       external_id: null,

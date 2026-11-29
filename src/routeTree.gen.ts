@@ -19,6 +19,7 @@ import { Route as AppAffordRouteImport } from './routes/_app/afford'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
+import { Route as AppCreditRouteImport } from './routes/_app/credit'
 import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppMonaRouteImport } from './routes/_app/mona'
@@ -78,6 +79,11 @@ const AppChecklistRoute = AppChecklistRouteImport.update({
   path: '/checklist',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCreditRoute = AppCreditRouteImport.update({
+  id: '/credit',
+  path: '/credit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGoalsRoute = AppGoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/bank': typeof AppBankRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
+  '/credit': typeof AppCreditRoute
   '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
   '/mona': typeof AppMonaRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/bank': typeof AppBankRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
+  '/credit': typeof AppCreditRoute
   '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
   '/mona': typeof AppMonaRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/_app/bank': typeof AppBankRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/checklist': typeof AppChecklistRoute
+  '/_app/credit': typeof AppCreditRoute
   '/_app/goals': typeof AppGoalsRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/mona': typeof AppMonaRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/bank'
     | '/budget'
     | '/checklist'
+    | '/credit'
     | '/goals'
     | '/home'
     | '/mona'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/bank'
     | '/budget'
     | '/checklist'
+    | '/credit'
     | '/goals'
     | '/home'
     | '/mona'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/_app/bank'
     | '/_app/budget'
     | '/_app/checklist'
+    | '/_app/credit'
     | '/_app/goals'
     | '/_app/home'
     | '/_app/mona'
@@ -333,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChecklistRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/credit': {
+      id: '/_app/credit'
+      path: '/credit'
+      fullPath: '/credit'
+      preLoaderRoute: typeof AppCreditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/goals': {
       id: '/_app/goals'
       path: '/goals'
@@ -404,6 +423,7 @@ interface AppRouteChildren {
   AppBankRoute: typeof AppBankRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppChecklistRoute: typeof AppChecklistRoute
+  AppCreditRoute: typeof AppCreditRoute
   AppGoalsRoute: typeof AppGoalsRoute
   AppHomeRoute: typeof AppHomeRoute
   AppMonaRoute: typeof AppMonaRoute
@@ -418,6 +438,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBankRoute: AppBankRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppChecklistRoute: AppChecklistRoute,
+  AppCreditRoute: AppCreditRoute,
   AppGoalsRoute: AppGoalsRoute,
   AppHomeRoute: AppHomeRoute,
   AppMonaRoute: AppMonaRoute,

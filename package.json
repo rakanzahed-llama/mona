@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "db:push": "node scripts/db.mjs push",
     "db:types": "node scripts/db.mjs types",
-    "test:rls": "vitest run --config vitest.rls.config.ts"
+    "test:rls": "vitest run --config vitest.rls.config.ts",
+    "plus:code": "node scripts/plus-code.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -22,6 +23,7 @@
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.7",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

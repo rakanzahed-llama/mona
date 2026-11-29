@@ -57,6 +57,26 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
   const onDay = (d: number) => `${first.slice(0, 8)}${String(d).padStart(2, '0')}`
   const created = `${first}T00:00:00.000Z`
   const catId = new Map(CATS.map(([key], i) => [key, id(100 + i)]))
+  /** First day of the month `n` months before this one. */
+  const monthsAgo = (n: number) => {
+    const y = Number(first.slice(0, 4))
+    const m = Number(first.slice(5, 7)) - 1 - n
+    const date = new Date(Date.UTC(y, m, 1))
+    return date.toISOString().slice(0, 10)
+  }
+  const receipt = (n: number, month: IsoDate, status: string, amount: number, on: IsoDate): Row<'support_receipts'> => ({
+    id: id(n),
+    user_id: U,
+    income_source_id: id(2),
+    month,
+    status,
+    amount,
+    expected_amount: 600,
+    received_on: on,
+    note: null,
+    bank_item_id: null,
+    created_at: created,
+  })
 
   const categories: Row<'budget_categories'>[] = CATS.map(([key, name, bucket, limit, due, owner, split], i) => ({
     id: catId.get(key)!,
@@ -99,8 +119,8 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       onboarded_at: created,
     },
     income: [
-      { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, created_at: created },
-      { id: id(2), user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, created_at: created },
+      { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: created },
+      { id: id(2), user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, support_since: monthsAgo(4), created_at: created },
     ],
     categories,
     accounts: [
@@ -120,10 +140,24 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       { id: id(31), user_id: U, title: 'Kids summer camp', is_emergency_fund: false, target_amount: 1200, current_amount: 300, monthly_contribution: 100, created_at: created },
     ],
     childCosts: [
-      { id: id(40), user_id: U, name: 'Swim lessons', amount: 85, her_share_pct: 50, paid_by: 'me', incurred_on: first, settled: false },
-      { id: id(41), user_id: U, name: 'School supplies', amount: 40, her_share_pct: 50, paid_by: 'former_partner', incurred_on: first, settled: true },
+      { id: id(42), user_id: U, name: 'Winter coats', amount: 160, her_share_pct: 50, paid_by: 'me', incurred_on: `${monthsAgo(1).slice(0, 8)}14`, settled: false, kind: 'cost', note: null },
+      { id: id(43), user_id: U, name: 'Toward the coats', amount: 50, her_share_pct: 50, paid_by: 'former_partner', incurred_on: `${monthsAgo(1).slice(0, 8)}28`, settled: false, kind: 'repayment', note: null },
+      { id: id(40), user_id: U, name: 'Swim lessons', amount: 85, her_share_pct: 50, paid_by: 'me', incurred_on: first, settled: false, kind: 'cost', note: null },
+      { id: id(41), user_id: U, name: 'School supplies', amount: 40, her_share_pct: 50, paid_by: 'former_partner', incurred_on: first, settled: true, kind: 'cost', note: null },
     ],
-    receipts: [],
+    // Support history: on time, partial, late, then this month (shown on Home).
+    receipts: [
+      receipt(50, monthsAgo(4), 'received', 600, `${monthsAgo(4).slice(0, 8)}05`),
+      receipt(51, monthsAgo(3), 'received', 600, `${monthsAgo(3).slice(0, 8)}06`),
+      receipt(52, monthsAgo(2), 'partial', 350, `${monthsAgo(2).slice(0, 8)}09`),
+      receipt(53, monthsAgo(1), 'late', 600, `${monthsAgo(1).slice(0, 8)}16`),
+    ],
+    arrangements: [
+      { id: id(60), user_id: U, title: 'Phone plan', payer: 'former_partner', her_share_pct: 0, category_id: catId.get('phone')!, debt_id: null, start_date: monthsAgo(4), notes: 'He agreed to keep paying the family phone plan until the divorce is final.', created_at: created },
+      { id: id(61), user_id: U, title: 'Joint credit card minimum', payer: 'former_partner', her_share_pct: 0, category_id: null, debt_id: id(22), start_date: monthsAgo(4), notes: null, created_at: created },
+      { id: id(62), user_id: U, title: 'Kids’ activities and school costs', payer: 'split', her_share_pct: 50, category_id: null, debt_id: null, start_date: monthsAgo(4), notes: 'Split 50/50. Receipts shared by message.', created_at: created },
+    ],
+    arrangementPayments: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,

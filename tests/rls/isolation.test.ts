@@ -142,6 +142,18 @@ const TABLES: TableSpec[] = [
     change: { title: 'Changed' },
     forge: (a) => ({ user_id: a, title: 'Forged' }),
   },
+  {
+    table: 'arrangements',
+    match: () => ({ id: ids.arrangements! }),
+    change: { title: 'Changed' },
+    forge: (a) => ({ user_id: a, title: 'Forged', payer: 'me' }),
+  },
+  {
+    table: 'arrangement_payments',
+    match: () => ({ id: ids.arrangement_payments! }),
+    change: { paid_on: '2020-01-01' },
+    forge: (a) => ({ user_id: a, arrangement_id: ids.arrangements, month: '2026-12-01' }),
+  },
 ]
 
 async function insertAs(u: TestUser, table: string, row: Record<string, unknown>): Promise<string> {
@@ -168,7 +180,7 @@ beforeAll(async () => {
 
   // A fills one row in every table, as herself (user_id comes from the column default).
   ids.income_sources = await insertAs(A, 'income_sources', { name: 'Salary', amount: 2400 })
-  ids.support_receipts = await insertAs(A, 'support_receipts', { income_source_id: ids.income_sources, month: '2026-11-01' })
+  ids.support_receipts = await insertAs(A, 'support_receipts', { income_source_id: ids.income_sources, month: '2026-11-01', status: 'partial', amount: 300, expected_amount: 600 })
   ids.budget_categories = await insertAs(A, 'budget_categories', { name: 'Groceries', bucket: 'variable', monthly_limit: 450 })
   ids.financial_accounts = await insertAs(A, 'financial_accounts', { name: 'Savings', account_type: 'savings', balance: 4500 })
   ids.debts = await insertAs(A, 'debts', { name: 'Card', balance: 1500, minimum_payment: 40 })
@@ -192,6 +204,8 @@ beforeAll(async () => {
   })
   await insertAs(A, 'checklist_progress', { task_key: 'u1' })
   ids.chat_threads = await insertAs(A, 'chat_threads', { title: 'Hello' })
+  ids.arrangements = await insertAs(A, 'arrangements', { title: 'He pays the phone', payer: 'former_partner', category_id: ids.budget_categories })
+  ids.arrangement_payments = await insertAs(A, 'arrangement_payments', { arrangement_id: ids.arrangements, month: '2026-11-01', paid_on: '2026-11-20' })
 })
 
 afterAll(async () => {
@@ -291,6 +305,21 @@ describe('B cannot point her own rows at A’s data', () => {
       const item = await B.db.from('bank_items').insert({ description: 'x', amount: 1, posted_on: '2026-11-18', ...ref })
       expect(item.error?.code, JSON.stringify(ref)).toMatch(/23503|42501/)
     }
+  })
+
+  it('arrangement linked to A’s bill or debt, or a payment mark on A’s arrangement', async () => {
+    for (const ref of [{ category_id: ids.budget_categories }, { debt_id: ids.debts }]) {
+      const { error } = await B.db.from('arrangements').insert({ title: 'x', payer: 'me', ...ref })
+      expect(error?.code, JSON.stringify(ref)).toMatch(/23503|42501/)
+    }
+    const pay = await B.db.from('arrangement_payments').insert({ arrangement_id: ids.arrangements, month: '2026-12-01' })
+    expect(pay.error?.code).toMatch(/23503|42501/)
+  })
+
+  it('support receipt linked to A’s bank deposit', async () => {
+    const own = await insertAs(B, 'income_sources', { name: 'Support', amount: 600, is_support: true })
+    const { error } = await B.db.from('support_receipts').insert({ income_source_id: own, month: '2026-10-01', bank_item_id: ids.bank_items })
+    expect(error?.code).toMatch(/23503|42501/)
   })
 
   it('unknown ids are rejected the same way, so nothing is revealed', async () => {

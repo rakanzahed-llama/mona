@@ -1,0 +1,284 @@
+import { readFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { config } from 'dotenv'
+import { createClient } from '@supabase/supabase-js'
+import { expect, test, type Page } from '@playwright/test'
+import { Answers, onboardingRows } from '../src/lib/onboarding'
+
+config({ path: '.env.local', quiet: true })
+const URL = process.env.VITE_SUPABASE_URL ?? ''
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } }
+const admin = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', noSession)
+const SHOTS = process.env.MONA_SHOTS
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const now = new Date()
+const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const TODAY = iso(now)
+const THIS_MONTH = `${TODAY.slice(0, 8)}01`
+const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+const LAST_MONTH = iso(prev)
+const LAST_MONTH_NAME = prev.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+// Support is due today (or the 28th, late in a long month), so today's deposit matches it.
+const PAY_DAY = Math.min(28, now.getDate())
+
+async function ready(page: Page) {
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+}
+async function saved(page: Page) {
+  await page.locator('html:not([data-saving])').waitFor({ state: 'attached' })
+}
+
+test.describe.configure({ mode: 'serial' })
+
+test.describe('arrangements, support record, child costs, safety and Mona Plus', () => {
+  let userId = ''
+  const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
+  const password = randomBytes(18).toString('base64url')
+  const code = `E2E${randomBytes(5).toString('hex').toUpperCase()}`
+
+  test.beforeAll(async () => {
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'Lena' } })
+    if (error) throw error
+    userId = data.user.id
+    const db = createClient(URL, process.env.VITE_SUPABASE_ANON_KEY ?? '', noSession)
+    await db.auth.signInWithPassword({ email, password })
+    const answers = Answers.parse({
+      firstName: 'Lena',
+      situation: 'separated',
+      involvement: 'shared',
+      sharesChildCosts: true,
+      childSharePct: 50,
+      pay: 3000,
+      support: { amount: 600, day: PAY_DAY },
+      rent: 1200,
+      utilities: 0,
+      insurance: 0,
+      phone: 0,
+      groceries: 400,
+      transport: 100,
+      accounts: [],
+      debts: [],
+      emergencyMonthly: 100,
+      goal: null,
+    })
+    const r = await db.rpc('complete_onboarding', onboardingRows(answers))
+    if (r.error) throw r.error
+    // Support due on PAY_DAY, expected since last month. A joint bill due on the 1st he agreed to pay.
+    const sup = await db.from('income_sources').update({ pay_day: PAY_DAY, support_since: LAST_MONTH }).eq('is_support', true).select('id').single()
+    if (sup.error) throw sup.error
+    const bill = await db.from('budget_categories').insert({ name: 'Mortgage', bucket: 'fixed', monthly_limit: 700, due_day: 1, owner: 'joint', split_pct: 50 }).select('id').single()
+    if (bill.error) throw bill.error
+    const arr = await db.from('arrangements').insert({ title: 'He pays the mortgage', payer: 'former_partner', her_share_pct: 0, category_id: bill.data.id, start_date: LAST_MONTH, notes: 'Agreed at mediation' })
+    if (arr.error) throw arr.error
+    // A deposit 20 short of the support amount, today.
+    const item = await db.from('bank_items').insert({ description: 'ZELLE FROM M REYES', amount: -580, posted_on: TODAY, external_id: 'e2e-1', suggest_skip: true, reason: 'Money in, not spending' })
+    if (item.error) throw item.error
+    const c = await admin.from('plus_codes').insert({ code, plus_days: 30, uses_remaining: 1 })
+    if (c.error) throw c.error
+  })
+
+  test.afterAll(async () => {
+    await admin.from('plus_codes').delete().eq('code', code)
+    if (userId) await admin.auth.admin.deleteUser(userId)
+  })
+
+  async function signIn(page: Page) {
+    await page.goto('/login')
+    await ready(page)
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+  }
+
+  test('arrangements flag a missing payment, and support deposits are matched', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'One run is enough for saved data')
+    await signIn(page)
+    await page.goto('/money')
+    await ready(page)
+
+    // The bill he agreed to pay was due on the 1st and shows no payment.
+    const arrangements = page.getByTestId('arrangements')
+    await expect(arrangements).toContainText('No payment shows for Mortgage this month')
+    await expect(arrangements).toContainText('Agreed at mediation')
+
+    // Support: last month unrecorded, this month due today; today's 580 deposit matches.
+    const support = page.getByTestId('support-record')
+    await expect(support).toContainText('A deposit of $580')
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-money-separation.png`, fullPage: true })
+    await support.getByRole('button', { name: 'Record it' }).click()
+    await expect(support.getByTestId('arrears')).toHaveText('$20')
+    await expect(support).not.toContainText('A deposit of')
+
+    // Last month: nothing arrived.
+    await support.getByRole('button', { name: `Record ${LAST_MONTH_NAME}` }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByLabel('What happened').selectOption('missed')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(support.getByTestId('arrears')).toHaveText('$620')
+
+    await arrangements.getByRole('button', { name: 'It’s paid' }).click()
+    await expect(arrangements).not.toContainText('No payment shows for Mortgage')
+    await expect(arrangements).toContainText('Paid this month')
+    await saved(page)
+
+    const receipts = await admin.from('support_receipts').select('month, status, amount, bank_item_id').eq('user_id', userId).order('month')
+    expect(receipts.data).toEqual([
+      { month: LAST_MONTH, status: 'missed', amount: 0, bank_item_id: null },
+      expect.objectContaining({ month: THIS_MONTH, status: 'partial', amount: 580 }),
+    ])
+    const item = await admin.from('bank_items').select('status').eq('user_id', userId).single()
+    expect(item.data?.status).toBe('skipped')
+  })
+
+  test('shared child costs keep a running balance', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'One run is enough for saved data')
+    await signIn(page)
+    await page.goto('/money')
+    await ready(page)
+    const costs = page.getByTestId('child-costs')
+    await expect(costs.getByTestId('owed-balance')).toHaveText('You’re square')
+    await costs.getByRole('button', { name: 'Add a shared cost' }).click()
+    let sheet = page.getByRole('dialog')
+    await sheet.getByLabel('What was it?').fill('School trip')
+    await sheet.getByLabel('Full amount').fill('120')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(costs.getByTestId('owed-balance')).toHaveText('They owe you $60')
+    await costs.getByRole('button', { name: 'Record a payment between you' }).click()
+    sheet = page.getByRole('dialog')
+    await expect(sheet.getByLabel('Who paid whom')).toHaveValue('former_partner')
+    await sheet.getByLabel('Amount').fill('45')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(costs.getByTestId('owed-balance')).toHaveText('They owe you $15')
+  })
+
+  test('lawyer summary and support history download as dated PDFs', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Downloads; phones use the share sheet')
+    await signIn(page)
+    await page.goto('/money')
+    await ready(page)
+    for (const [button, name] of [
+      ['Lawyer summary (PDF)', `financial-summary-${TODAY}.pdf`],
+      ['Support history (PDF)', `support-payment-history-${TODAY}.pdf`],
+    ] as const) {
+      const download = page.waitForEvent('download')
+      await page.getByRole('button', { name: button }).click()
+      const file = await download
+      expect(file.suggestedFilename()).toBe(name)
+      const bytes = readFileSync((await file.path())!)
+      expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
+    }
+    await page.goto('/profile')
+    await ready(page)
+    await expect(page.getByRole('button', { name: 'Lawyer summary (PDF)' })).toBeVisible()
+  })
+
+  test('discreet mode shows a neutral name, even after signing out', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Changes her saved settings')
+    await signIn(page)
+    await page.goto('/profile')
+    await ready(page)
+    await page.getByRole('switch', { name: /Discreet mode/ }).check()
+    await expect(page).toHaveTitle('Notes')
+    await expect(page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: 'Notes' })).toBeVisible()
+    await saved(page)
+    await page.goto('/money')
+    await ready(page)
+    await expect(page).toHaveTitle('Notes')
+    for (const href of await page.locator('link[rel~="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''))) expect(decodeURIComponent(href)).toContain('#9a9a9a')
+    // Signed out, the sign-in page is neutral too.
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await ready(page)
+    await expect(page).toHaveTitle('Notes')
+    // Back to normal.
+    await signIn(page)
+    await page.goto('/profile')
+    await ready(page)
+    await page.getByRole('switch', { name: /Discreet mode/ }).uncheck()
+    await saved(page)
+    await page.reload()
+    await expect(page).toHaveTitle('Profile · Mona')
+  })
+
+  test('the app lock hides everything until Face ID or the passcode confirms it’s her', async ({ page, context, browserName }, info) => {
+    test.skip(info.project.name !== 'desktop' || browserName !== 'chromium', 'Uses Chrome’s virtual authenticator')
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('WebAuthn.enable')
+    const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true, hasResidentKey: false, automaticPresenceSimulation: true },
+    })
+    await signIn(page)
+    await page.goto('/profile')
+    await ready(page)
+    // It only turns on once the device has confirmed, so click and wait.
+    await page.getByRole('switch', { name: /Lock with Face ID or passcode/ }).click()
+    await expect(page.getByRole('switch', { name: /Lock with Face ID or passcode/ })).toBeChecked()
+
+    await page.goto('/money')
+    await ready(page)
+    const lock = page.getByRole('dialog', { name: 'Mona' })
+    await expect(lock).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'My financial life' })).toBeHidden()
+    await expect(page.getByRole('link', { name: 'Quick exit' })).toBeVisible()
+
+    // A device that can't verify her doesn't unlock it.
+    await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false })
+    await lock.getByRole('button', { name: 'Unlock', exact: true }).click()
+    await expect(lock.getByRole('alert')).toHaveText('That didn’t work. Please try again.')
+    await expect(page.getByRole('heading', { name: 'My financial life' })).toBeHidden()
+
+    await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true })
+    await lock.getByRole('button', { name: 'Unlock', exact: true }).click()
+    await expect(lock).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'My financial life' })).toBeVisible()
+
+    // "Can't unlock" signs her out; it never lets her straight in.
+    await page.reload()
+    await page.getByRole('button', { name: 'Can’t unlock? Sign out and sign in again' }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await page.goto('/home')
+    await expect(page).toHaveURL(/\/login$/)
+  })
+
+  test('a Plus code can be redeemed once', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Uses up the code')
+    await signIn(page)
+    await page.goto('/profile')
+    await ready(page)
+    await page.getByLabel('Redeem a code').fill(code.toLowerCase().replace(/(.{4})/g, '$1-'))
+    await page.getByRole('button', { name: 'Redeem' }).click()
+    await expect(page.getByText(/Mona Plus is on until/)).toBeVisible()
+    await expect(page.getByText('Active', { exact: true })).toBeVisible()
+    await page.getByLabel('Redeem a code').fill(code)
+    await page.getByRole('button', { name: 'Redeem' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'already used this code' })).toBeVisible()
+  })
+
+  test('the credit report check saves progress, and pages fit a phone', async ({ page }, info) => {
+    await signIn(page)
+    await page.goto('/credit')
+    await ready(page)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Credit report check')
+    await expect(page.getByText(/0 of 12 done/)).toBeVisible()
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    if (info.project.name === 'mobile') {
+      for (const path of ['/money', '/profile']) {
+        await page.goto(path)
+        await ready(page)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0)
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/mobile${path.replace('/', '-')}.png`, fullPage: true })
+      }
+      return
+    }
+    // React shows the tick on the next frame: click, then wait for it.
+    const box = page.getByLabel('Request your credit report from each bureau')
+    await box.click()
+    await expect(box).toBeChecked()
+    await expect(page.getByText(/1 of 12 done/)).toBeVisible()
+    await saved(page)
+    await expect.poll(async () => (await admin.from('checklist_progress').select('task_key').eq('user_id', userId)).data).toEqual([{ task_key: 'cr1' }])
+  })
+})

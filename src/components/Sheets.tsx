@@ -13,11 +13,12 @@ import { Field, Sheet, btn, inputCls, parseAmount } from './ui'
 export interface FormField {
   key: string
   label: string
-  type?: 'text' | 'number' | 'select'
+  type?: 'text' | 'number' | 'select' | 'date' | 'textarea'
   value?: string | number | null
   options?: [string, string][]
   placeholder?: string
   hint?: string
+  maxLength?: number
 }
 
 export type FormValues = Record<string, string | number>
@@ -87,6 +88,8 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
                     </option>
                   ))}
                 </select>
+              ) : f.type === 'textarea' ? (
+                <textarea id={id} name={f.key} className={`${inputCls} min-h-[96px]`} defaultValue={f.value ?? ''} placeholder={f.placeholder} maxLength={f.maxLength ?? 500} />
               ) : (
                 <input
                   id={id}
@@ -94,7 +97,7 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
                   className={inputCls}
                   defaultValue={f.value ?? ''}
                   placeholder={f.placeholder}
-                  {...(f.type === 'number' ? { type: 'number', inputMode: 'decimal', step: 'any', min: 0 } : { maxLength: 60 })}
+                  {...(f.type === 'number' ? { type: 'number', inputMode: 'decimal', step: 'any', min: 0 } : f.type === 'date' ? { type: 'date' } : { maxLength: f.maxLength ?? 60 })}
                 />
               )}
             </Field>

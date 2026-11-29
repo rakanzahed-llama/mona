@@ -2,7 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Amt, Big, Card, Grid, Head, Label, List, Muted, OwnerPill, Row, Stack, Bar, btn, linkBtn } from '~/components/ui'
-import { daysLeftInMonth, planShortfallMessage, shortfallWarning, supportState, upcoming } from '~/lib/finance'
+import { daysLeftInMonth, planShortfallMessage, shortfallWarning, supportState, supportStatusFor, upcoming } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { inDays, longDate, monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange } from '~/lib/household'
@@ -51,13 +51,19 @@ function Home() {
         )}
 
         {support.map((i) => {
-          const received = data.receipts.some((r) => r.income_source_id === i.id)
-          const state = supportState(i.pay_day, today, received)
+          const receipt = data.receipts.find((r) => r.income_source_id === i.id && r.month === data.month && r.status !== 'missed')
+          const state = supportState(i.pay_day, today, !!receipt)
           if (state === 'received')
-            return (
+            return receipt?.status === 'partial' ? (
+              <Alert key={i.id}>
+                <p>
+                  <b>{i.name}: part of it arrived.</b> {fmt(receipt.amount ?? 0)} of {fmt(receipt.expected_amount ?? i.amount)} this month. It’s in your support record on My financial life.
+                </p>
+              </Alert>
+            ) : (
               <Alert key={i.id} tone="ok">
                 <p>
-                  <b>{i.name} received.</b> {fmt(i.amount)} arrived this month.
+                  <b>{i.name} received.</b> {fmt(receipt?.amount ?? i.amount)} arrived this month.
                 </p>
               </Alert>
             )
@@ -80,7 +86,7 @@ function Home() {
                   type="button"
                   className={btn('solid', 'sm')}
                   onClick={() =>
-                    change([{ kind: 'insert', list: 'receipts', row: { id: crypto.randomUUID(), income_source_id: i.id, month: data.month, received_on: today, amount: i.amount } }], {
+                    change([{ kind: 'insert', list: 'receipts', row: { id: crypto.randomUUID(), income_source_id: i.id, month: data.month, received_on: today, amount: i.amount, expected_amount: i.amount, status: supportStatusFor(i.amount, i.amount, today, `${data.month.slice(0, 8)}${String(i.pay_day).padStart(2, '0')}`) } }], {
                       message: 'Marked as received',
                     })
                   }

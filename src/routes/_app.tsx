@@ -6,6 +6,7 @@ import { SheetsProvider } from '~/components/Sheets'
 import { Sheet, btn, linkBtn } from '~/components/ui'
 import { getViewer } from '~/lib/auth.functions'
 import { leaveDemo, resetDemo } from '~/lib/demo'
+import { appName, isDiscreetCookie, setDiscreetCookie } from '~/lib/discreet'
 import { debtMinimumOps, useChange, useHousehold, useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-type To = '/home' | '/budget' | '/afford' | '/mona' | '/bank' | '/goals' | '/money' | '/checklist' | '/learn' | '/profile'
+type To = '/home' | '/budget' | '/afford' | '/mona' | '/bank' | '/goals' | '/money' | '/checklist' | '/credit' | '/learn' | '/profile'
 const NAV: [To, IconName, string][] = [
   ['/home', 'home', 'Home'],
   ['/budget', 'budget', 'Budget'],
@@ -30,6 +31,7 @@ const NAV: [To, IconName, string][] = [
   ['/goals', 'goals', 'Goals'],
   ['/money', 'money', 'My financial life'],
   ['/checklist', 'checklist', 'Action checklist'],
+  ['/credit', 'checklist', 'Credit report check'],
   ['/learn', 'learn', 'Learn'],
   ['/profile', 'profile', 'Profile'],
 ]
@@ -63,6 +65,13 @@ function AppLayout() {
     if (fix.length) change(fix)
   }, [household.data, household.isFetching, pending, change])
   const demo = useIsDemo()
+  // Discreet mode follows her profile; the cookie lets this device start neutral next time.
+  const discreet = !demo && !!household.data?.profile.discreet_mode
+  useEffect(() => {
+    if (demo || !household.data) return
+    if (isDiscreetCookie(document.cookie) !== discreet) setDiscreetCookie(discreet)
+  }, [demo, discreet, household.data])
+  const label = (to: To, text: string) => (discreet && to === '/mona' ? 'Assistant' : text)
   const out = () => {
     if (!demo) return void signOut(queryClient)
     // Leaving the example: forget it and go back to the start. Nothing was saved.
@@ -81,12 +90,12 @@ function AppLayout() {
       <div className="grid min-h-screen md:grid-cols-[228px_minmax(0,1fr)]">
         <nav aria-label="Main" className="sticky top-0 hidden h-screen flex-col gap-0.5 overflow-auto border-r border-line px-3.5 py-[26px] md:flex">
           <Link to="/home" className="px-3 pb-[18px] font-heading text-[28px] font-semibold text-sage no-underline">
-            Mona
+            {appName(discreet)}
           </Link>
-          {NAV.map(([to, icon, label]) => (
+          {NAV.map(([to, icon, text]) => (
             <Link key={to} to={to} className="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 py-2.5 font-medium text-ink no-underline" activeProps={{ className: 'bg-sage-bg !text-sage' }}>
               <Icon name={icon} />
-              {label}
+              {label(to, text)}
               {badge(to)}
             </Link>
           ))}
@@ -97,7 +106,7 @@ function AppLayout() {
 
         <main className="w-full max-w-[1100px] px-4 pb-[120px] sm:px-[clamp(16px,4vw,44px)]">
           <Link to="/home" className="block pt-4 font-heading text-2xl font-semibold text-sage no-underline md:hidden">
-            Mona
+            {appName(discreet)}
           </Link>
           {demo && (
             <div role="note" className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[12px] bg-slate-bg px-3.5 py-2.5 text-sm text-slate md:mt-6">
@@ -120,10 +129,10 @@ function AppLayout() {
       </div>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
-        {TABS.map(([to, icon, label]) => (
+        {TABS.map(([to, icon, text]) => (
           <Link key={to} to={to} className="flex min-h-12 flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold text-soft no-underline" activeProps={{ className: '!text-sage' }}>
             <Icon name={icon} />
-            {label}
+            {label(to, text)}
           </Link>
         ))}
         <button type="button" onClick={() => setMore(true)} className={`flex min-h-12 flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${MORE.some(([to]) => pathname.startsWith(to)) ? 'text-sage' : 'text-soft'}`}>
@@ -135,10 +144,10 @@ function AppLayout() {
       <Sheet open={more} onClose={() => setMore(false)} label="More">
         <h2>More</h2>
         <div className="mt-3 grid gap-1">
-          {MORE.map(([to, icon, label]) => (
+          {MORE.map(([to, icon, text]) => (
             <Link key={to} to={to} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-[12px] px-2 font-medium text-ink no-underline">
               <Icon name={icon} />
-              {label}
+              {label(to, text)}
               {badge(to)}
             </Link>
           ))}

@@ -10,6 +10,7 @@ import { monthStart } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { monthName, shortDate } from '~/lib/dates'
 import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
+import { recordMatchOps, supportMatches } from '~/lib/support-actions'
 
 export const Route = createFileRoute('/_app/bank')({
   head: () => ({ meta: [{ title: 'Bank & imports · Mona' }] }),
@@ -121,14 +122,39 @@ function Bank() {
   const sugSkip = review.filter((i) => i.suggest_skip || i.amount < 0).length
   const ruleSkipped = data.bankItems.filter((i) => i.status === 'skipped' && i.skipped_by_rule).length
 
+  // Deposits that look like an expected support payment (within 10%, within a week of the due date).
+  const supportMatch = new Map(supportMatches(data, today).map((m) => [m.depositId, m]))
+  const supportLabel = (it: Item) => {
+    const m = supportMatch.get(it.id)
+    if (!m) return null
+    const name = data.income.find((i) => i.id === m.incomeSourceId)?.name ?? 'Support'
+    return { m, text: `Looks like ${name} for ${monthName(m.month)}${m.status === 'partial' ? `, ${fmt(m.expected - m.amount)} short` : ''}` }
+  }
+
   function actions(it: Item) {
     if (it.status === 'review') {
-      if (it.amount < 0)
+      if (it.amount < 0) {
+        const sup = supportLabel(it)
         return (
-          <button type="button" className={btn('plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Dismissed. It won’t count.' })}>
-            Dismiss
-          </button>
+          <>
+            {sup && (
+              <button
+                type="button"
+                className={btn('solid', 'sm')}
+                onClick={() => {
+                  const ops = recordMatchOps(data, sup.m)
+                  if (typeof ops !== 'string') change(ops, { message: `Recorded as support for ${monthName(sup.m.month)}` })
+                }}
+              >
+                Record as support
+              </button>
+            )}
+            <button type="button" className={btn('plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Dismissed. It won’t count.' })}>
+              Dismiss
+            </button>
+          </>
         )
+      }
       const hasSkipRule = !!ruleFor(rules, it.description, 'skip')
       return (
         <>
@@ -280,7 +306,11 @@ function Bank() {
                     {it.account_name ? ` · ${it.account_name}` : ''}
                     {it.auto_included ? ' · added automatically' : ''}
                   </div>
-                  {it.reason && it.status === 'review' && <div className="text-[13px] text-amber">{it.reason}</div>}
+                  {it.status === 'review' && supportLabel(it) ? (
+                    <div className="text-[13px] font-semibold text-sage">{supportLabel(it)!.text}</div>
+                  ) : (
+                    it.reason && it.status === 'review' && <div className="text-[13px] text-amber">{it.reason}</div>
+                  )}
                 </div>
                 <Amt className={it.amount < 0 ? 'text-sage' : ''}>
                   {it.amount < 0 ? '+' : ''}

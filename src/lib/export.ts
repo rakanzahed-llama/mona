@@ -50,9 +50,9 @@ export function summaryText(d: HouseholdData, today: IsoDate): string {
   ].join('\n')
 }
 
-/** Saves text as a file on her device. */
-export function downloadFile(filename: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }))
+/** Saves text or bytes as a file on her device. */
+export function downloadFile(filename: string, content: string | Uint8Array<ArrayBuffer>, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }))
   const a = document.createElement('a')
   a.href = url
   a.download = filename
@@ -60,4 +60,26 @@ export function downloadFile(filename: string, text: string, type: string): void
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/**
+ * On a phone, opens the native share sheet (Mail, Messages, Files, AirDrop...) with the
+ * file. Elsewhere, or if sharing isn't possible, saves it to the device instead.
+ */
+export async function shareOrSave(filename: string, bytes: Uint8Array<ArrayBuffer>, type: string): Promise<'shared' | 'saved' | 'cancelled'> {
+  const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  if (phone && typeof navigator.share === 'function' && typeof File === 'function') {
+    const file = new File([bytes], filename, { type })
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] })
+        return 'shared'
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled'
+        // Sharing failed for another reason: save it instead.
+      }
+    }
+  }
+  downloadFile(filename, bytes, type)
+  return 'saved'
 }
