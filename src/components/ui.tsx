@@ -84,12 +84,13 @@ export function OwnerPill({ owner }: { owner: Owner }) {
   return <Pill tone={owner === 'mine' ? 'mine' : owner === 'joint' ? 'joint' : 'ex'}>{ownerLabel(owner)}</Pill>
 }
 
-export function Alert({ tone = 'warn', children, actions }: { tone?: 'warn' | 'ok' | 'info' | 'over'; children: ReactNode; actions?: ReactNode }) {
+export function Alert({ tone = 'warn', children, actions, more }: { tone?: 'warn' | 'ok' | 'info' | 'over'; children: ReactNode; actions?: ReactNode; more?: ReactNode }) {
   const bg = { warn: 'bg-amber-bg', ok: 'bg-sage-bg', info: 'bg-slate-bg', over: 'bg-rose-bg' }[tone]
   return (
     <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] px-[18px] py-3.5', bg)}>
       <div className="flex-[1_1_260px]">{children}</div>
       {actions}
+      {more}
     </div>
   )
 }

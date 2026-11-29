@@ -1,18 +1,361 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Card, Head } from '~/components/ui'
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Disclaimer, Head, btn } from '~/components/ui'
+import { formatMoney as fmt } from '~/lib/format'
+import { shortDate, todayIso } from '~/lib/dates'
+import { useChange, useHousehold, useUserId } from '~/lib/household'
+import type { DisplayItem, StreamEvent } from '~/lib/mona/chat'
+import { SUGGESTED_PROMPTS } from '~/lib/mona/prompt'
+import type { Proposal } from '~/lib/mona/tools'
+import { getBrowserSupabase } from '~/lib/supabase/client'
 
 export const Route = createFileRoute('/_app/mona')({
   head: () => ({ meta: [{ title: 'Ask Mona · Mona' }] }),
-  component: MonaPage,
+  component: AskMona,
 })
 
-function MonaPage() {
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** A question another page asks Mona on her behalf (kept out of the URL). */
+    ask?: string
+  }
+}
+
+interface Thread {
+  id: string | null
+  display: DisplayItem[]
+  proposals: Record<string, Proposal>
+}
+
+const EMPTY: Thread = { id: null, display: [], proposals: {} }
+
+function useLatestThread(userId: string) {
+  return useQuery({
+    queryKey: ['mona-thread', userId],
+    queryFn: async (): Promise<Thread> => {
+      const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').order('updated_at', { ascending: false }).limit(1).maybeSingle()
+      if (error) throw error
+      if (!data) return EMPTY
+      return { id: data.id, display: data.display as unknown as DisplayItem[], proposals: data.proposals as unknown as Record<string, Proposal> }
+    },
+    staleTime: Infinity,
+  })
+}
+
+function AskMona() {
+  const userId = useUserId()
+  const qc = useQueryClient()
+  const router = useRouter()
+  const location = useLocation()
+  const saved = useLatestThread(userId)
+  const firstName = useHousehold().data?.profile.first_name ?? ''
+  const [thread, setThread] = useState<Thread | null>(null)
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [streaming, setStreaming] = useState('')
+  const abort = useRef<AbortController | null>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const asked = useRef(false)
+
+  const t = thread ?? saved.data ?? null
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [t?.display.length, streaming])
+
+  async function ask(question: string) {
+    const text = question.trim()
+    if (!text || busy || !t) return
+    setDraft('')
+    setBusy(true)
+    setStreaming('')
+    let current: Thread = { ...t, display: [...t.display, { kind: 'user', text }] }
+    setThread(current)
+    const update = (fn: (x: Thread) => Thread) => {
+      current = fn(current)
+      setThread(current)
+    }
+    let buffer = ''
+    const flushText = () => {
+      if (buffer.trim()) update((x) => ({ ...x, display: [...x.display, { kind: 'assistant', text: buffer }] }))
+      buffer = ''
+      setStreaming('')
+    }
+    const ctrl = new AbortController()
+    abort.current = ctrl
+    try {
+      const res = await fetch('/api/mona', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ threadId: current.id, message: text, today: todayIso() }),
+        signal: ctrl.signal,
+      })
+      if (!res.ok || !res.body) {
+        const err = (await res.json().catch(() => null)) as { error?: string } | null
+        update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: err?.error ?? 'Something went wrong on my side. Please try again.' }] }))
+        return
+      }
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+      let pending = ''
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        pending += value
+        const lines = pending.split('\n')
+        pending = lines.pop() ?? ''
+        for (const line of lines) {
+          if (!line.trim()) continue
+          const e = JSON.parse(line) as StreamEvent
+          if (e.t === 'thread') update((x) => ({ ...x, id: e.id }))
+          else if (e.t === 'text') {
+            buffer += e.d
+            setStreaming(buffer)
+          } else if (e.t === 'card') {
+            flushText()
+            update((x) => ({ ...x, proposals: { ...x.proposals, [e.proposal.id]: e.proposal }, display: [...x.display, { kind: 'card', id: e.proposal.id }] }))
+          } else if (e.t === 'notice' || e.t === 'error') {
+            flushText()
+            update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: e.text }] }))
+          }
+        }
+      }
+      flushText()
+    } catch {
+      flushText()
+      if (ctrl.signal.aborted) update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'Stopped.' }] }))
+      else update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'I couldn’t reach Mona just now. Please check your connection and try again.' }] }))
+    } finally {
+      abort.current = null
+      setBusy(false)
+      setStreaming('')
+      qc.setQueryData(['mona-thread', userId], current)
+    }
+  }
+
+  // A question from another page ("What can I do?", "Ask Mona"), passed in history state.
+  useEffect(() => {
+    const q = location.state.ask
+    if (!q || asked.current || !t) return
+    asked.current = true
+    void router.navigate({ to: '/mona', replace: true, state: {} })
+    void ask(q)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state.ask, t])
+
+  function startOver() {
+    abort.current?.abort()
+    setThread(EMPTY)
+    qc.setQueryData(['mona-thread', userId], EMPTY)
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    void ask(draft)
+  }
+
+  const setStatus = (id: string, status: Proposal['status']) =>
+    setThread((x) => {
+      const base = x ?? t
+      if (!base) return x
+      const p = base.proposals[id]
+      return p ? { ...base, proposals: { ...base.proposals, [id]: { ...p, status } } } : base
+    })
+
+  const items = t?.display ?? []
+  const greeting = `Hi${firstName ? ` ${firstName}` : ''}. I can check your numbers, tell you what’s due, or log something you spent. What’s on your mind?`
+
   return (
     <>
-      <Head title="Ask Mona" />
-      <Card>
-        <p className="text-soft">Chat with Mona about your money. This arrives in the next part of the build.</p>
-      </Card>
+      <Head
+        title="Ask Mona"
+        sub="Mona reads your numbers and never changes anything without your OK."
+        action={
+          items.length > 0 && (
+            <button type="button" className={btn('plain', 'sm')} onClick={startOver} disabled={busy}>
+              New conversation
+            </button>
+          )
+        }
+      />
+      <div className="flex min-h-[120px] flex-col gap-3" aria-live="polite" aria-busy={busy}>
+        {!t && <p className="text-soft">{saved.isError ? 'We couldn’t load your conversation. Please refresh.' : 'Loading…'}</p>}
+        {t && <Bubble role="assistant">{greeting}</Bubble>}
+        {items.map((item, i) => (
+          <Fragment key={i}>
+            {item.kind === 'user' && <Bubble role="user">{item.text}</Bubble>}
+            {item.kind === 'assistant' && <Bubble role="assistant">{renderMarkdown(item.text)}</Bubble>}
+            {item.kind === 'notice' && <p className="self-start rounded-[12px] bg-slate-bg px-3.5 py-2.5 text-sm text-slate">{item.text}</p>}
+            {item.kind === 'card' && t?.proposals[item.id] && t.id && <ConfirmCard proposal={t.proposals[item.id]!} threadId={t.id} onStatus={setStatus} />}
+          </Fragment>
+        ))}
+        {busy && (streaming ? <Bubble role="assistant">{renderMarkdown(streaming)}</Bubble> : <Bubble role="assistant" typing>Thinking…</Bubble>)}
+        <div ref={endRef} />
+      </div>
+
+      <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-[5] mt-3 bg-bg pt-3 pb-4 md:bottom-0">
+        {items.length < 4 && (
+          <div className="mb-2.5 flex flex-wrap gap-2">
+            {SUGGESTED_PROMPTS.map((s) => (
+              <button key={s} type="button" disabled={busy || !t} onClick={() => void ask(s)} className="min-h-10 rounded-full border border-line bg-card px-3.5 py-2 text-left text-sm disabled:opacity-45">
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={submit} className="flex gap-2 rounded-full border border-line bg-card p-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Ask about your money…"
+            aria-label="Message Mona"
+            autoComplete="off"
+            maxLength={2000}
+            className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-base outline-none"
+          />
+          {busy ? (
+            <button type="button" className={btn('plain', 'sm')} onClick={() => abort.current?.abort()}>
+              Stop
+            </button>
+          ) : (
+            <button type="submit" className={btn('solid', 'sm')} disabled={!draft.trim() || !t}>
+              Send
+            </button>
+          )}
+        </form>
+      </div>
+      <Disclaimer />
     </>
   )
+}
+
+function Bubble({ role, typing, children }: { role: 'user' | 'assistant'; typing?: boolean; children: ReactNode }) {
+  return role === 'user' ? (
+    <div className="max-w-[min(620px,88%)] self-end rounded-[18px] rounded-br-md bg-sage px-4 py-3 text-[light-dark(#fff,#13201a)]">{children}</div>
+  ) : (
+    <div data-testid="mona-reply" className={`max-w-[min(620px,88%)] self-start rounded-[18px] rounded-bl-md border border-line bg-card px-4 py-3 ${typing ? 'text-soft' : ''}`}>
+      {children}
+    </div>
+  )
+}
+
+/** The confirmation card for add_spending / set_budget. Data changes only on Confirm. */
+function ConfirmCard({ proposal: p, threadId, onStatus }: { proposal: Proposal; threadId: string; onStatus: (id: string, s: Proposal['status']) => void }) {
+  const { change } = useChange()
+  const household = useHousehold().data
+  const [working, setWorking] = useState(false)
+  const [note, setNote] = useState('')
+
+  async function decide(status: 'confirmed' | 'cancelled') {
+    setWorking(true)
+    setNote('')
+    const { data: claimed, error } = await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: status })
+    setWorking(false)
+    if (error) return setNote('That didn’t go through. Please try again.')
+    if (!claimed) return setNote('This card was already decided.')
+    onStatus(p.id, status)
+    if (status === 'cancelled') return
+    const fail = () => {
+      onStatus(p.id, 'failed')
+      void getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' })
+    }
+    const category = household?.categories.find((c) => c.id === p.categoryId)
+    if (!category) return fail()
+    if (p.kind === 'add_spending')
+      change(
+        [{ kind: 'insert', list: 'transactions', row: { id: crypto.randomUUID(), category_id: p.categoryId, amount: p.amount, spent_on: p.date, note: p.note || null, source: 'mona' } }],
+        { message: `Logged ${fmt(p.amount)} for ${p.categoryName}`, undoable: false, onError: fail },
+      )
+    else change([{ kind: 'update', list: 'categories', id: p.categoryId, patch: { monthly_limit: p.to } }], { message: `${p.categoryName} set to ${fmt(p.to)}`, undoable: false, onError: fail })
+  }
+
+  const decided = p.status !== 'pending'
+  return (
+    <div className={`w-[min(440px,100%)] self-start rounded-[16px] border-[1.5px] bg-card p-4 ${decided ? 'border-line opacity-85' : 'border-sage'}`} data-testid="confirm-card">
+      <h3>{p.kind === 'add_spending' ? 'Log this spending?' : 'Change this budget?'}</h3>
+      <div className="mt-2.5 mb-3.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm">
+        {p.kind === 'add_spending' ? (
+          <>
+            <span>Amount</span>
+            <b className="text-right">{fmt(p.amount)}</b>
+            <span>Category</span>
+            <b className="text-right">{p.categoryName}</b>
+            <span>Date</span>
+            <b className="text-right">{shortDate(p.date)}</b>
+            {p.note && (
+              <>
+                <span>Note</span>
+                <b className="text-right">{p.note}</b>
+              </>
+            )}
+            <span>{p.categoryName} left</span>
+            <b className="text-right">
+              {fmt(p.impact.categoryLeft.before)} → {fmt(p.impact.categoryLeft.after)}
+            </b>
+            <span>Left to spend this month</span>
+            <b className="text-right">
+              {fmt(p.impact.monthLeft.before)} → <span className={p.impact.monthLeft.after < 0 ? 'text-rose' : ''}>{fmt(p.impact.monthLeft.after)}</span>
+            </b>
+          </>
+        ) : (
+          <>
+            <span>{p.categoryName}</span>
+            <b className="text-right">
+              {fmt(p.from)} → {fmt(p.to)} a month
+            </b>
+            <span>Flexible money each month</span>
+            <b className="text-right">
+              {fmt(p.impact.allowance.before)} → <span className={p.impact.allowance.after < 0 ? 'text-rose' : ''}>{fmt(p.impact.allowance.after)}</span>
+            </b>
+          </>
+        )}
+      </div>
+      {decided ? (
+        <p className="text-sm font-semibold text-soft">{p.status === 'confirmed' ? 'Confirmed' : p.status === 'cancelled' ? 'Cancelled. Nothing changed.' : 'Couldn’t save this. Nothing changed.'}</p>
+      ) : (
+        <div className="flex gap-2">
+          <button type="button" className={btn('solid', 'sm')} disabled={working} onClick={() => void decide('confirmed')}>
+            Confirm
+          </button>
+          <button type="button" className={btn('plain', 'sm')} disabled={working} onClick={() => void decide('cancelled')}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {note && (
+        <p className="mt-2 text-[13px] text-amber" role="alert">
+          {note}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Small, safe Markdown: paragraphs, "- " lists and **bold**. Never renders HTML. */
+function renderMarkdown(text: string): ReactNode {
+  const inline = (s: string) => s.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part))
+  return text
+    .trim()
+    .split(/\n{2,}/)
+    .map((block, i) => {
+      const lines = block.split('\n')
+      if (lines.every((l) => /^\s*[-*•]\s+/.test(l)))
+        return (
+          <ul key={i} className={`list-disc pl-5 ${i ? 'mt-2' : ''}`}>
+            {lines.map((l, j) => (
+              <li key={j}>{inline(l.replace(/^\s*[-*•]\s+/, ''))}</li>
+            ))}
+          </ul>
+        )
+      return (
+        <p key={i} className={i ? 'mt-2' : ''}>
+          {lines.map((l, j) => (
+            <Fragment key={j}>
+              {j > 0 && <br />}
+              {inline(l)}
+            </Fragment>
+          ))}
+        </p>
+      )
+    })
 }

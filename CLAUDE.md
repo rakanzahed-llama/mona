@@ -49,7 +49,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 
 ## Safety and privacy (non-negotiable)
 - RLS on every table. Each user can only read and write rows where `user_id = auth.uid()`. Write tests that prove one user cannot read another's data.
-- Every new table needs, in its migration: RLS with the "own rows" policy `to authenticated`, explicit grants to `authenticated` and `service_role` (this project does not auto-expose new tables; see `0003_grants.sql`), and composite `(id, user_id)` foreign keys for references to other user-owned tables (see `0002_harden.sql`). Add it to `tests/rls/isolation.test.ts`. Apply with `npm run db:push`, then `npm run db:types`.
+- Every new table needs, in its migration: RLS with the "own rows" policy `to authenticated`, explicit grants to `authenticated` and `service_role` (this project does not auto-expose new tables; see `0003_grants.sql`), and composite `(id, user_id)` foreign keys for references to other user-owned tables (see `0002_harden.sql`). Add it to `tests/rls/isolation.test.ts`. Apply with `npm run db:push`, then `npm run db:types`. One deliberate exception: `ai_usage` (Ask Mona limits) is read-only for users and written only by the server with the service role, so she can't reset her own limits; its tests are in `tests/rls/mona.test.ts`.
 - Design for financial abuse: a quick-exit button that leaves the app instantly, an optional discreet app name and icon, notifications that never show amounts or details, two-factor sign-in, and a "Delete my data" that really deletes.
 - No secrets in client code. Validate every server input with Zod.
 - Every screen with advice carries "General information, not financial or legal advice" where relevant.

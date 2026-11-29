@@ -1,0 +1,309 @@
+/**
+ * Ask Mona's tools. Read tools answer from her data through finance.ts. Write
+ * tools never write: they return a pending proposal that the app shows as a
+ * card, and nothing changes until she taps Confirm.
+ *
+ * Pure: give it her household and today's date. Used on the server.
+ */
+import type Anthropic from '@anthropic-ai/sdk'
+import { z } from 'zod'
+import {
+  affordCheck,
+  daysLeftInMonth,
+  emergencyFund,
+  goalProgress,
+  monthSpending,
+  monthStart,
+  plan,
+  position,
+  roundMoney,
+  supportState,
+  upcoming,
+  type IsoDate,
+} from '../finance'
+import { toHousehold, type HouseholdData } from '../household-data'
+
+type Tool = Anthropic.Beta.BetaTool
+
+const noInput = { type: 'object' as const, properties: {}, additionalProperties: false, required: [] as string[] }
+
+/** Tool definitions. Stable and in a fixed order, so the request prefix can be cached. */
+export const TOOLS: Tool[] = [
+  {
+    name: 'get_money_overview',
+    description:
+      'Her month at a glance: income, essentials, savings, flexible allowance, flexible spent and left this month, weekly budget and left this week, her own net position (joint and former-partner items shown separately), emergency fund, support payment status, and any monthly shortfall.',
+    input_schema: noInput,
+  },
+  {
+    name: 'list_budgets',
+    description: 'Every budget category with its id, bucket (fixed, variable or flexible), monthly limit, spent and left this month, owner, and due day for fixed bills. Use the ids with add_spending and set_budget.',
+    input_schema: noInput,
+  },
+  {
+    name: 'list_recent_spending',
+    description: 'Her most recent spending this month, newest first.',
+    input_schema: {
+      type: 'object',
+      properties: { limit: { type: 'integer', minimum: 1, maximum: 30, description: 'How many to return (default 10).' } },
+      additionalProperties: false,
+      required: [],
+    },
+  },
+  {
+    name: 'list_bills',
+    description: 'Fixed bills and incoming support payments due in the next 35 days, soonest first, with days until due.',
+    input_schema: noInput,
+  },
+  {
+    name: 'list_goals',
+    description: 'Savings goals, including the emergency fund (its target is 3 x monthly essentials and is set automatically).',
+    input_schema: noInput,
+  },
+  {
+    name: 'list_bank_inbox',
+    description: 'Bank transactions waiting for her to include or skip on the Bank & imports page. They do not count in her budget yet.',
+    input_schema: noInput,
+  },
+  {
+    name: 'add_spending',
+    description:
+      'Propose logging something she spent. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. category_id must be a variable or flexible category id from list_budgets.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        amount: { type: 'number', description: 'Dollars, positive.' },
+        category_id: { type: 'string' },
+        note: { type: 'string', description: 'Short description, optional.' },
+        date: { type: 'string', description: 'YYYY-MM-DD within this month, not in the future. Defaults to today.' },
+      },
+      additionalProperties: false,
+      required: ['amount', 'category_id'],
+    },
+  },
+  {
+    name: 'set_budget',
+    description: 'Propose changing a category’s monthly limit. Shows her a card with Confirm and Cancel; nothing changes until she confirms. category_id from list_budgets.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: { category_id: { type: 'string' }, new_limit: { type: 'number', description: 'New monthly limit in dollars.' } },
+      additionalProperties: false,
+      required: ['category_id', 'new_limit'],
+    },
+  },
+]
+
+export const WRITE_TOOLS = new Set(['add_spending', 'set_budget'])
+
+// ---------------------------------------------------------------- proposals
+
+export type ProposalStatus = 'pending' | 'confirmed' | 'cancelled' | 'failed'
+
+export type Proposal =
+  | {
+      id: string
+      kind: 'add_spending'
+      status: ProposalStatus
+      amount: number
+      categoryId: string
+      categoryName: string
+      date: IsoDate
+      note: string
+      impact: { categoryLeft: { before: number; after: number }; monthLeft: { before: number; after: number } }
+      /** Set once the app has told Mona what happened. */
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'set_budget'
+      status: ProposalStatus
+      categoryId: string
+      categoryName: string
+      from: number
+      to: number
+      impact: { allowance: { before: number; after: number } }
+      noted?: boolean
+    }
+
+const AddSpending = z.object({
+  amount: z.number().finite().positive().max(100_000),
+  category_id: z.string().min(1).max(64),
+  note: z.string().max(200).optional(),
+  date: z.string().optional(),
+})
+const SetBudget = z.object({ category_id: z.string().min(1).max(64), new_limit: z.number().finite().min(0).max(1_000_000) })
+const Recent = z.object({ limit: z.number().int().min(1).max(30).optional() })
+
+export class ToolInputError extends Error {}
+
+export interface ToolOutcome {
+  /** What the model sees. */
+  result: unknown
+  proposal?: Proposal
+}
+
+/** Runs one tool. Throws ToolInputError for input the model should fix. */
+export function runTool(name: string, input: unknown, d: HouseholdData, today: IsoDate, newId: () => string): ToolOutcome {
+  const h = toHousehold(d)
+  const catName = (id: string) => d.categories.find((c) => c.id === id)?.name ?? 'Unknown'
+  const parse = <S extends z.ZodType>(schema: S, v: unknown): z.infer<S> => {
+    const r = schema.safeParse(v ?? {})
+    if (!r.success) throw new ToolInputError(`Invalid input: ${r.error.issues.map((i) => `${i.path.join('.') || 'input'} ${i.message}`).join('; ')}`)
+    return r.data
+  }
+
+  switch (name) {
+    case 'get_money_overview': {
+      const s = monthSpending(h, today)
+      const pos = position(h)
+      const ef = emergencyFund(h)
+      return {
+        result: {
+          today,
+          days_left_in_month: daysLeftInMonth(today),
+          income: s.plan.income,
+          essentials: s.plan.essentials,
+          savings_per_month: s.plan.savings,
+          flexible_allowance: s.plan.flexibleAllowance,
+          flexible_spent_this_month: s.flexibleSpent,
+          left_to_spend_this_month: s.leftThisMonth,
+          weekly_flexible_budget: s.weekly,
+          week_started: s.weekStart,
+          left_this_week: s.leftThisWeek,
+          monthly_shortfall: s.plan.shortfall,
+          net_position_hers: pos.net,
+          her_assets: pos.assets,
+          her_debts: pos.debts,
+          joint_assets_not_counted: pos.jointAssets,
+          joint_debts_not_counted: pos.jointDebts,
+          emergency_fund: { target: ef.target, current: ef.current, monthly: ef.monthly, months_to_target: ef.monthsToTarget },
+          support_payments: d.income
+            .filter((i) => i.is_support)
+            .map((i) => ({
+              name: i.name,
+              amount: i.amount,
+              usual_day: i.pay_day,
+              status: supportState(i.pay_day, today, d.receipts.some((r) => r.income_source_id === i.id)),
+            })),
+        },
+      }
+    }
+    case 'list_budgets': {
+      const s = monthSpending(h, today)
+      return {
+        result: d.categories.map((c) => {
+          const cs = s.categories.find((x) => x.categoryId === c.id)
+          return {
+            id: c.id,
+            name: c.name,
+            bucket: c.bucket,
+            monthly_limit: c.monthly_limit,
+            spent: cs?.spent ?? 0,
+            left: cs?.left ?? c.monthly_limit,
+            owner: c.owner,
+            ...(c.bucket === 'fixed' ? { due_day: c.due_day } : {}),
+            ...(c.system_key === 'debt_minimums' ? { note: 'Set automatically from her debts; cannot be changed here.' } : {}),
+          }
+        }),
+      }
+    }
+    case 'list_recent_spending': {
+      const { limit = 10 } = parse(Recent, input)
+      return {
+        result: d.transactions.slice(0, limit).map((t) => ({
+          date: t.spent_on,
+          amount: t.amount,
+          category: catName(t.category_id),
+          note: t.note,
+          from_bank: t.source === 'csv' || t.source === 'bank',
+        })),
+      }
+    }
+    case 'list_bills':
+      return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner })) }
+    case 'list_goals': {
+      const ef = emergencyFund(h)
+      return {
+        result: h.goals.map((g) =>
+          g.isEmergencyFund
+            ? { title: g.title, emergency_fund: true, target: ef.target, current: ef.current, monthly: ef.monthly, months_to_target: ef.monthsToTarget }
+            : (() => {
+                const p = goalProgress(g)
+                return { title: g.title, target: p.target, current: p.current, monthly: g.monthlyContribution, months_to_target: p.monthsToTarget }
+              })(),
+        ),
+      }
+    }
+    case 'list_bank_inbox':
+      return {
+        result: d.bankItems
+          .filter((i) => i.status === 'review')
+          .map((i) => ({
+            date: i.posted_on,
+            description: i.description,
+            amount: i.amount,
+            money_in: i.amount < 0,
+            suggested_category: i.suggested_category_id ? catName(i.suggested_category_id) : null,
+            suggested_skip: i.suggest_skip,
+            reason: i.reason,
+          })),
+      }
+    case 'add_spending': {
+      const a = parse(AddSpending, input)
+      const cat = d.categories.find((c) => c.id === a.category_id)
+      if (!cat || cat.bucket === 'fixed') throw new ToolInputError('Unknown category_id, or it is a fixed bill. Use a variable or flexible id from list_budgets.')
+      const amount = roundMoney(a.amount)
+      const first = monthStart(today)
+      const date = a.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && a.date >= first && a.date <= today ? a.date : today
+      const check = affordCheck(h, today, amount, cat.id)
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'add_spending',
+        status: 'pending',
+        amount,
+        categoryId: cat.id,
+        categoryName: cat.name,
+        date,
+        note: (a.note ?? '').trim().slice(0, 80),
+        impact: { categoryLeft: check.category, monthLeft: check.month },
+      }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id } }
+    }
+    case 'set_budget': {
+      const a = parse(SetBudget, input)
+      const cat = d.categories.find((c) => c.id === a.category_id)
+      if (!cat) throw new ToolInputError('Unknown category_id. Use list_budgets.')
+      if (cat.system_key === 'debt_minimums') throw new ToolInputError('This bill is set automatically from her debts. She can change debt minimums on My financial life.')
+      const to = roundMoney(a.new_limit)
+      const before = plan(h).flexibleAllowance
+      const after = plan({ ...h, categories: h.categories.map((c) => (c.id === cat.id ? { ...c, monthlyLimit: to } : c)) }).flexibleAllowance
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'set_budget',
+        status: 'pending',
+        categoryId: cat.id,
+        categoryName: cat.name,
+        from: cat.monthly_limit,
+        to,
+        impact: { allowance: { before, after } },
+      }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has changed.', proposal_id: proposal.id } }
+    }
+    default:
+      throw new ToolInputError(`Unknown tool ${name}`)
+  }
+}
+
+/** What the app tells Mona after she taps Confirm or Cancel (sent with her next message). */
+export function outcomeNote(p: Proposal): string | null {
+  const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
+  if (p.status === 'confirmed')
+    return p.kind === 'add_spending'
+      ? `(She tapped Confirm: ${money(p.amount)} logged to ${p.categoryName} on ${p.date}.)`
+      : `(She tapped Confirm: ${p.categoryName} limit changed from ${money(p.from)} to ${money(p.to)}.)`
+  if (p.status === 'cancelled') return `(She tapped Cancel on the ${p.kind === 'add_spending' ? 'spending' : 'budget'} card; nothing changed.)`
+  if (p.status === 'failed') return '(The change on the last card could not be saved; nothing changed.)'
+  return null
+}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Disclaimer, Field, Grid, Head, Label, Muted, btn, inputCls, parseAmount } from '~/components/ui'
@@ -133,6 +133,11 @@ function Afford() {
             <button type="button" className={btn('solid', 'sm')} disabled={!(amount > 0)} onClick={() => openAddSpending({ amount, categoryId: cat.id })}>
               Log it as spent
             </button>
+            {amount > 0 && (
+              <Link to="/mona" state={{ ask: `I’m thinking of spending ${fmt(amount)} on ${cat.name.toLowerCase()}. Is that wise right now?` }} className={btn('ghost', 'sm')}>
+                Ask Mona
+              </Link>
+            )}
           </div>
         </Card>
       </Grid>

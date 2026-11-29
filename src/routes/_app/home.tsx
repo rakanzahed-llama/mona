@@ -88,6 +88,11 @@ function Home() {
                   Mark received
                 </button>
               }
+              more={
+                <Link to="/mona" state={{ ask: 'My support payment hasn’t arrived this month. What should I do?' }} className={btn('ghost', 'sm')}>
+                  What can I do?
+                </Link>
+              }
             >
               <p>
                 <b>{i.name} not received yet.</b> {fmt(i.amount)} was due on the {ordinal(i.pay_day)}. Your plan counts on it, so if it doesn’t arrive you’d be {fmt(i.amount)} short this month.

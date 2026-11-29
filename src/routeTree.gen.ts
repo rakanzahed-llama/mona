@@ -25,6 +25,7 @@ import { Route as AppLearnRouteImport } from './routes/_app/learn'
 import { Route as AppMonaRouteImport } from './routes/_app/mona'
 import { Route as AppMoneyRouteImport } from './routes/_app/money'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -106,6 +107,11 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiMonaRoute = ApiMonaRouteImport.update({
+  id: '/api/mona',
+  path: '/api/mona',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
   '/profile': typeof AppProfileRoute
+  '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
   '/profile': typeof AppProfileRoute
+  '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRoutesById {
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/_app/mona': typeof AppMonaRoute
   '/_app/money': typeof AppMoneyRoute
   '/_app/profile': typeof AppProfileRoute
+  '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRouteTypes {
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/mona'
     | '/money'
     | '/profile'
+    | '/api/mona'
     | '/auth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/mona'
     | '/money'
     | '/profile'
+    | '/api/mona'
     | '/auth/callback'
   id:
     | '__root__'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/_app/mona'
     | '/_app/money'
     | '/_app/profile'
+    | '/api/mona'
     | '/auth/callback'
   fileRoutesById: FileRoutesById
 }
@@ -233,6 +245,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   SignupRoute: typeof SignupRoute
+  ApiMonaRoute: typeof ApiMonaRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
 }
 
@@ -350,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/mona': {
+      id: '/api/mona'
+      path: '/api/mona'
+      fullPath: '/api/mona'
+      preLoaderRoute: typeof ApiMonaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/callback': {
       id: '/auth/callback'
       path: '/auth/callback'
@@ -395,6 +415,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   SignupRoute: SignupRoute,
+  ApiMonaRoute: ApiMonaRoute,
   AuthCallbackRoute: AuthCallbackRoute,
 }
 export const routeTree = rootRouteImport

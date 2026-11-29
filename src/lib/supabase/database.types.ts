@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "bank_connections": {
+            "ai_usage": {
+                  Row: {
+                    "cache_read_tokens": number,"cache_write_tokens": number,"cost_usd": number,"created_at": string,"id": string,"input_tokens": number,"model": string | null,"output_tokens": number,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_usd"?: number,"created_at"?: string,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_usd"?: number,"created_at"?: string,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bank_connections": {
                   Row: {
                     "account_names": (string)[],"created_at": string,"id": string,"institution": string,"last_synced_at": string | null,"provider": string,"provider_ref": string | null,"user_id": string
                   }
@@ -87,14 +101,14 @@ isOneToOne: false
                   ]
                 },"chat_threads": {
                   Row: {
-                    "id": string,"messages": NonNullable<Json>,"title": string | null,"updated_at": string,"user_id": string
+                    "display": NonNullable<Json>,"id": string,"messages": NonNullable<Json>,"proposals": NonNullable<Json>,"title": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"messages"?: NonNullable<Json>,"title"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "display"?: NonNullable<Json>,"id"?: string,"messages"?: NonNullable<Json>,"proposals"?: NonNullable<Json>,"title"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "id"?: string,"messages"?: NonNullable<Json>,"title"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "display"?: NonNullable<Json>,"id"?: string,"messages"?: NonNullable<Json>,"proposals"?: NonNullable<Json>,"title"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -245,6 +259,12 @@ isOneToOne: false
           Functions: {
             "complete_onboarding":
 { Args: { "p_accounts": Json,"p_categories": Json,"p_debts": Json,"p_goals": Json,"p_income": Json,"p_profile": Json }; Returns: undefined
+                           },
+"save_chat_turn":
+{ Args: { "p_display": Json,"p_messages": Json,"p_proposals": Json,"p_thread": string,"p_title": string }; Returns: undefined
+                           },
+"set_proposal_status":
+{ Args: { "p_proposal": string,"p_status": string,"p_thread": string }; Returns: boolean
                            }
           }
           Enums: {

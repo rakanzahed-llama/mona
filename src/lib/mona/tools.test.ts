@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest'
+import type { HouseholdData, Row } from '../household-data'
+import { TOOLS, ToolInputError, outcomeNote, runTool, type Proposal } from './tools'
+
+const U = 'u1'
+const TODAY = '2026-11-18'
+const cat = (id: string, name: string, bucket: Row<'budget_categories'>['bucket'], limit: number, extra: Partial<Row<'budget_categories'>> = {}): Row<'budget_categories'> => ({
+  id,
+  user_id: U,
+  name,
+  bucket,
+  monthly_limit: limit,
+  due_day: bucket === 'fixed' ? 1 : null,
+  owner: 'mine',
+  split_pct: null,
+  sort_order: 0,
+  archived: false,
+  system_key: null,
+  created_at: '',
+  ...extra,
+})
+
+function household(): HouseholdData {
+  return {
+    month: '2026-11-01',
+    profile: { user_id: U, first_name: 'Ana', situation: null, involvement: null, shares_child_costs: false, child_cost_share_pct: 50, auto_include_known_vendors: false, discreet_mode: false, created_at: '', onboarded_at: '' },
+    income: [
+      { id: 'pay', user_id: U, name: 'Pay', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, created_at: '' },
+      { id: 'sup', user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, created_at: '' },
+    ],
+    categories: [
+      cat('rent', 'Rent', 'fixed', 1400),
+      cat('min', 'Minimum debt payments', 'fixed', 0, { system_key: 'debt_minimums', due_day: 22 }),
+      cat('groc', 'Groceries', 'variable', 450),
+      cat('trans', 'Transport', 'variable', 200),
+      cat('dine', 'Dining out', 'flexible', 180),
+    ],
+    accounts: [
+      { id: 'a1', user_id: U, name: 'Savings', institution: null, account_type: 'savings', balance: 4500, owner: 'mine', updated_at: '' },
+      { id: 'a2', user_id: U, name: 'Joint', institution: null, account_type: 'savings', balance: 4000, owner: 'joint', updated_at: '' },
+    ],
+    debts: [],
+    transactions: [{ id: 't1', user_id: U, category_id: 'dine', amount: 80, spent_on: '2026-11-17', note: 'Pizza', payment_method: null, source: 'manual', created_at: '' }],
+    goals: [{ id: 'ef', user_id: U, title: 'Emergency fund', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 250, created_at: '' }],
+    childCosts: [],
+    receipts: [],
+    bankItems: [],
+    bankRules: [],
+    reviewCount: 0,
+  }
+}
+
+let n = 0
+const run = (name: string, input: unknown = {}) => runTool(name, input, household(), TODAY, () => `p${++n}`)
+
+describe('Ask Mona tools', () => {
+  it('defines the six read tools and two write tools, in a fixed order', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_goals', 'list_bank_inbox', 'add_spending', 'set_budget'])
+  })
+
+  it('reads the overview through finance.ts, keeping joint items out of her net position', () => {
+    const r = run('get_money_overview').result as Record<string, unknown>
+    expect(r).toMatchObject({
+      income: 3000,
+      essentials: 2050,
+      savings_per_month: 250,
+      flexible_allowance: 700,
+      left_to_spend_this_month: 620,
+      weekly_flexible_budget: 161.54,
+      net_position_hers: 4500,
+      joint_assets_not_counted: 4000,
+    })
+    expect(r.support_payments).toEqual([{ name: 'Child support', amount: 600, usual_day: 5, status: 'late' }])
+  })
+
+  it('lists budgets and recent spending', () => {
+    const b = run('list_budgets').result as { id: string; spent: number; left: number }[]
+    expect(b.find((x) => x.id === 'dine')).toMatchObject({ spent: 80, left: 100 })
+    expect(run('list_recent_spending', { limit: 5 }).result).toEqual([{ date: '2026-11-17', amount: 80, category: 'Dining out', note: 'Pizza', from_bank: false }])
+  })
+
+  it('add_spending only proposes, with the budget impact', () => {
+    const { proposal, result } = run('add_spending', { amount: 45, category_id: 'dine', note: 'Lunch' })
+    expect(result).toMatchObject({ status: 'awaiting_her_confirmation' })
+    expect(proposal).toMatchObject({
+      kind: 'add_spending',
+      status: 'pending',
+      amount: 45,
+      categoryName: 'Dining out',
+      date: TODAY,
+      note: 'Lunch',
+      impact: { categoryLeft: { before: 100, after: 55 }, monthLeft: { before: 620, after: 575 } },
+    })
+  })
+
+  it('keeps dates inside this month and not in the future', () => {
+    expect(run('add_spending', { amount: 5, category_id: 'dine', date: '2026-11-03' }).proposal).toMatchObject({ date: '2026-11-03' })
+    expect(run('add_spending', { amount: 5, category_id: 'dine', date: '2026-10-30' }).proposal).toMatchObject({ date: TODAY })
+    expect(run('add_spending', { amount: 5, category_id: 'dine', date: '2026-11-25' }).proposal).toMatchObject({ date: TODAY })
+  })
+
+  it('set_budget proposes the change and shows the effect on flexible money', () => {
+    expect(run('set_budget', { category_id: 'groc', new_limit: 500 }).proposal).toMatchObject({
+      kind: 'set_budget',
+      from: 450,
+      to: 500,
+      impact: { allowance: { before: 700, after: 650 } },
+    })
+  })
+
+  it('rejects bad input so the model can correct itself', () => {
+    expect(() => run('add_spending', { amount: -5, category_id: 'dine' })).toThrow(ToolInputError)
+    expect(() => run('add_spending', { amount: 5, category_id: 'rent' })).toThrow(/fixed bill/)
+    expect(() => run('add_spending', { amount: 5, category_id: 'nope' })).toThrow(ToolInputError)
+    expect(() => run('set_budget', { category_id: 'min', new_limit: 10 })).toThrow(/set automatically/)
+    expect(() => run('list_recent_spending', { limit: 500 })).toThrow(ToolInputError)
+    expect(() => run('delete_everything')).toThrow(ToolInputError)
+  })
+
+  it('tells Mona what she decided', () => {
+    const p = run('add_spending', { amount: 20.5, category_id: 'dine' }).proposal as Proposal
+    expect(outcomeNote({ ...p, status: 'confirmed' })).toBe(`(She tapped Confirm: $20.50 logged to Dining out on ${TODAY}.)`)
+    expect(outcomeNote({ ...p, status: 'cancelled' })).toBe('(She tapped Cancel on the spending card; nothing changed.)')
+    expect(outcomeNote(p)).toBeNull()
+  })
+})
