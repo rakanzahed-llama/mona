@@ -9,6 +9,7 @@ import { PageLoading, useMoney } from '~/components/useMoney'
 import { Amt, Big, Card, Disclaimer, Grid, Head, List, Muted, OwnerPill, Row, Stack, btn, smallLink } from '~/components/ui'
 import { roundMoney, type Owner } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
+import { HELP } from '~/lib/field-help'
 import { ordinal } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
@@ -48,12 +49,13 @@ function Money() {
       sub: 'Money that comes in each month, after tax.',
       fields: [
         { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Salary' },
-        { key: 'amount', label: 'Amount each month', type: 'number', value: x?.amount },
-        { key: 'day', label: 'Usually arrives on day (1–28)', type: 'number', value: x?.pay_day ?? 1 },
+        { key: 'amount', label: 'Amount each month', type: 'number', value: x?.amount, info: HELP.incomeAmount },
+        { key: 'day', label: 'Usually arrives on day (1–28)', type: 'number', value: x?.pay_day ?? 1, info: HELP.payDay },
         {
           key: 'kind',
           label: 'Type',
           type: 'select',
+          info: HELP.incomeType,
           value: x?.is_support ? 'support' : 'mine',
           options: [
             ['mine', 'My own income'],
@@ -80,10 +82,10 @@ function Money() {
       sub: 'Only accounts marked Mine count in your net position. Savings accounts marked Mine count toward your emergency fund.',
       fields: [
         { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Everyday checking' },
-        { key: 'inst', label: 'Bank (optional)', value: x?.institution },
-        { key: 'type', label: 'Type', type: 'select', value: x?.account_type ?? 'checking', options: ACCOUNT_TYPES.map((t) => [t, cap(t)]) },
-        { key: 'bal', label: 'Balance or value', type: 'number', value: x?.balance },
-        { key: 'owner', label: 'Whose is it', type: 'select', value: x?.owner ?? owner, options: OWNERS },
+        { key: 'inst', label: 'Bank (optional)', value: x?.institution, info: HELP.institution },
+        { key: 'type', label: 'Type', type: 'select', value: x?.account_type ?? 'checking', options: ACCOUNT_TYPES.map((t) => [t, cap(t)]), info: HELP.accountType },
+        { key: 'bal', label: 'Balance or value', type: 'number', value: x?.balance, info: HELP.accountBalance },
+        { key: 'owner', label: 'Whose is it', type: 'select', info: HELP.owner, value: x?.owner ?? owner, options: OWNERS },
       ],
       onSave: (v) => {
         const name = text(v.name)
@@ -103,11 +105,11 @@ function Money() {
       sub: 'Minimum payments on debts marked Mine are included in your fixed bills.',
       fields: [
         { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Credit card' },
-        { key: 'lender', label: 'Lender (optional)', value: x?.lender },
-        { key: 'bal', label: 'Amount owed', type: 'number', value: x?.balance },
-        { key: 'rate', label: 'Interest rate %', type: 'number', value: x?.interest_rate },
-        { key: 'min', label: 'Minimum payment each month', type: 'number', value: x?.minimum_payment },
-        { key: 'owner', label: 'Whose is it', type: 'select', value: x?.owner ?? owner, options: OWNERS },
+        { key: 'lender', label: 'Lender (optional)', value: x?.lender, info: HELP.lender },
+        { key: 'bal', label: 'Amount owed', type: 'number', value: x?.balance, info: HELP.debtBalance },
+        { key: 'rate', label: 'Interest rate %', type: 'number', value: x?.interest_rate, info: HELP.interestRate },
+        { key: 'min', label: 'Minimum payment each month', type: 'number', value: x?.minimum_payment, info: HELP.minimumPayment },
+        { key: 'owner', label: 'Whose is it', type: 'select', info: HELP.owner, value: x?.owner ?? owner, options: OWNERS },
       ],
       onSave: (v) => {
         const name = text(v.name)

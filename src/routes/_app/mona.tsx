@@ -251,19 +251,20 @@ function AskMona() {
           </Fragment>
         ))}
         {busy && (streaming ? <Bubble role="assistant">{renderMarkdown(streaming)}</Bubble> : <Bubble role="assistant" typing>Thinking…</Bubble>)}
-        <div ref={endRef} />
-      </div>
-
-      <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-[5] mt-3 bg-bg pt-3 pb-4 md:bottom-0">
-        {items.length < 4 && (
-          <div className="mb-2.5 flex flex-wrap gap-2">
+        {/* Ideas to start with, in the conversation itself so they never cover a message. */}
+        {t && !busy && items.length < 4 && (
+          <div role="group" className="flex flex-wrap gap-2 pt-1" aria-label="Ideas to ask">
             {SUGGESTED_PROMPTS.map((s) => (
-              <button key={s} type="button" disabled={busy || !t} onClick={() => void ask(s)} className="min-h-10 rounded-full border border-line bg-card px-3.5 py-2 text-left text-sm disabled:opacity-45">
+              <button key={s} type="button" onClick={() => void ask(s)} className="min-h-10 rounded-full border border-line bg-card px-3.5 py-2 text-left text-sm">
                 {s}
               </button>
             ))}
           </div>
         )}
+        <div ref={endRef} />
+      </div>
+
+      <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-[5] mt-3 bg-bg pt-3 pb-4 md:bottom-0">
         <form onSubmit={submit} className="flex gap-2 rounded-full border border-line bg-card p-2">
           <input
             value={draft}

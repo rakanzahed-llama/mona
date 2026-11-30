@@ -17,8 +17,8 @@ const CATS: [string, string, Row<'budget_categories'>['bucket'], number, number 
   ['util', 'Utilities', 'fixed', 140, 12, 'mine', null],
   ['ins', 'Insurance', 'fixed', 120, 15, 'mine', null],
   ['phone', 'Phone & subscriptions', 'fixed', 80, 20, 'joint', 50],
-  ['car', 'Car loan payment', 'fixed', 120, 8, 'mine', null],
-  ['card', 'Credit card minimum', 'fixed', 40, 22, 'mine', null],
+  // The car loan (120) and credit card (40) minimums, kept in step with her debts like a real account.
+  ['mins', 'Minimum debt payments', 'fixed', 160, 22, 'mine', null],
   ['groc', 'Groceries', 'variable', 450, null, 'mine', null],
   ['trans', 'Transport', 'variable', 200, null, 'mine', null],
   ['dine', 'Dining out', 'flexible', 180, null, 'mine', null],
@@ -89,7 +89,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
     split_pct: split,
     sort_order: i,
     archived: false,
-    system_key: null,
+    system_key: key === 'mins' ? 'debt_minimums' : null,
     created_at: created,
   }))
 

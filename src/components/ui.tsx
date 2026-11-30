@@ -1,5 +1,5 @@
 /** Small building blocks matching the prototype's CSS. */
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { evenPace, paceStatus, type IsoDate, type Owner } from '~/lib/finance'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -105,12 +105,54 @@ export function Disclaimer() {
   return <p className="mt-8 text-center text-xs text-soft">General information, not financial or legal advice.</p>
 }
 
-export function Field({ label, hint, htmlFor, children }: { label: ReactNode; hint?: ReactNode; htmlFor: string; children: ReactNode }) {
+/** A circled "i" that opens a short explanation. Tap again (or anywhere on it) to close. */
+export function InfoButton({ open, onToggle, controls, describedBy }: { open: boolean; onToggle: () => void; controls: string; describedBy?: string }) {
+  // A neutral name, so a field's label still finds only the field. The label it explains is its description.
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-describedby={describedBy}
+      aria-label="What does this mean?"
+      className={cx('-my-2 inline-grid size-9 flex-none place-items-center rounded-full', open ? 'text-sage' : 'text-soft')}
+    >
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="8.25" stroke="currentColor" strokeWidth="1.5" fill={open ? 'currentColor' : 'none'} fillOpacity={open ? 0.12 : 0} />
+        <path d="M10 9v5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="10" cy="6.2" r="1.05" fill="currentColor" />
+      </svg>
+    </button>
+  )
+}
+
+/** The explanation an InfoButton opens. */
+export function InfoText({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
+  if (!open) return null
+  return (
+    <p id={id} className="rounded-[12px] bg-sage-bg px-3 py-2 text-sm text-ink">
+      {children}
+    </p>
+  )
+}
+
+export function Field({ label, hint, htmlFor, info, children }: { label: ReactNode; hint?: ReactNode; htmlFor: string; info?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const infoId = `${htmlFor}-info`
   return (
     <div className="mb-3.5 grid gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-semibold">
-        {label}
-      </label>
+      <div className="flex items-center gap-0.5">
+        <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="text-sm font-semibold">
+          {label}
+        </label>
+        {info ? <InfoButton open={open} onToggle={() => setOpen((o) => !o)} controls={infoId} describedBy={`${htmlFor}-label`} /> : null}
+      </div>
+      {info ? (
+        <InfoText id={infoId} open={open}>
+          {info}
+        </InfoText>
+      ) : null}
       {children}
       {hint && <span className="text-sm text-soft">{hint}</span>}
     </div>

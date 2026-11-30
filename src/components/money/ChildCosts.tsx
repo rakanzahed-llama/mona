@@ -2,6 +2,7 @@ import { useSheets, type FormValues } from '~/components/Sheets'
 import { Amt, Card, List, Muted, Row, btn, smallLink } from '~/components/ui'
 import { childCostLedger, roundMoney, type IsoDate } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
+import { HELP } from '~/lib/field-help'
 import { shortDate } from '~/lib/dates'
 import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
 import { toChildCosts } from '~/lib/household-data'
@@ -25,11 +26,12 @@ export function ChildCosts({ data, today }: { data: HouseholdData; today: IsoDat
       fields: [
         { key: 'name', label: 'What was it?', value: x?.name, placeholder: 'e.g. Swim lessons' },
         { key: 'amount', label: 'Full amount', type: 'number', value: x?.amount },
-        { key: 'share', label: 'Your share (%)', type: 'number', value: x?.her_share_pct ?? data.profile.child_cost_share_pct },
+        { key: 'share', label: 'Your share (%)', type: 'number', value: x?.her_share_pct ?? data.profile.child_cost_share_pct, info: HELP.childShare },
         {
           key: 'paid',
           label: 'Who paid',
           type: 'select',
+          info: HELP.childPaid,
           value: x?.paid_by ?? 'me',
           options: [
             ['me', 'I paid'],
@@ -41,6 +43,7 @@ export function ChildCosts({ data, today }: { data: HouseholdData; today: IsoDat
           key: 'settled',
           label: 'Settled up?',
           type: 'select',
+          info: HELP.childSettled,
           value: x?.settled ? 'yes' : 'no',
           options: [
             ['no', 'Not yet'],
@@ -72,6 +75,7 @@ export function ChildCosts({ data, today }: { data: HouseholdData; today: IsoDat
           key: 'paid',
           label: 'Who paid whom',
           type: 'select',
+          info: HELP.childPayment,
           value: x?.paid_by ?? (ledger.net < 0 ? 'me' : 'former_partner'),
           options: [
             ['former_partner', 'My former partner paid me'],

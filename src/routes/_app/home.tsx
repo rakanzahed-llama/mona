@@ -1,11 +1,38 @@
+import type { ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Amt, Big, Card, Grid, Head, Label, List, Muted, OwnerPill, Row, Stack, Bar, btn, linkBtn } from '~/components/ui'
-import { daysLeftInMonth, planShortfallMessage, shortfallWarning, supportState, supportStatusFor, upcoming } from '~/lib/finance'
+import { daysLeftInMonth, planShortfallMessage, shortfallWarning, sumMoney, supportState, supportStatusFor, upcoming } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { inDays, longDate, monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange } from '~/lib/household'
+
+/** A "How is this worked out?" section that opens in place. */
+function Breakdown({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group mt-3 border-t border-line pt-2.5">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-sage [&::-webkit-details-marker]:hidden">
+        {title}
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" className="flex-none transition-transform group-open:rotate-180">
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <div className="mt-1 text-sm">{children}</div>
+    </details>
+  )
+}
+
+function Line({ label, value, total }: { label: string; value: string; total?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-3 py-1 ${total ? 'border-t border-line font-semibold' : 'text-soft'}`}>
+      <span>{label}</span>
+      <span className="whitespace-nowrap tabular-nums">{value}</span>
+    </div>
+  )
+}
+
+const weekday = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
 
 export const Route = createFileRoute('/_app/home')({
   head: () => ({ meta: [{ title: 'Home · Mona' }] }),
@@ -19,6 +46,9 @@ function Home() {
   if (!view) return <PageLoading error={error} />
   const { data, h, today, spending: s, position: pos } = view
   const p = s.plan
+  // Variable spending past its limit comes out of flexible money (rule 7).
+  const overspill = sumMoney(s.categories.map((c) => c.overspill))
+  const capped = s.leftThisWeek < sumMoney([s.weekly, -s.weekSpent])
   const left = daysLeftInMonth(today)
   const name = data.profile.first_name
   const groceries = data.categories.find((c) => c.bucket === 'variable' && c.name === 'Groceries')
@@ -131,16 +161,32 @@ function Home() {
             <Big>{fmt(s.leftThisMonth)}</Big>
             <Bar spent={s.flexibleSpent} limit={p.flexibleAllowance} today={today} pace />
             <Muted>
-              {fmt(s.flexibleSpent)} spent of {fmt(p.flexibleAllowance)} flexible. Bills, groceries, transport and savings are already set aside.
+              Your <b className="font-semibold text-ink">flexible money</b>: what’s left for everyday choices like eating out, clothes and gifts, after bills, groceries, transport and saving are set aside. {fmt(s.flexibleSpent)} of {fmt(p.flexibleAllowance)} spent so far.
             </Muted>
+            <Breakdown title="How is this worked out?">
+              <Line label="Money coming in" value={fmt(p.income)} />
+              <Line label="Bills" value={`− ${fmt(p.fixed)}`} />
+              <Line label="Groceries and transport" value={`− ${fmt(p.variable)}`} />
+              <Line label="Saving" value={`− ${fmt(p.savings)}`} />
+              <Line label="Flexible money for the month" value={fmt(p.flexibleAllowance)} total />
+              <Line label={overspill > 0 ? `Spent so far, including ${fmt(overspill)} of groceries or transport over plan` : 'Spent so far on flexible things'} value={`− ${fmt(s.flexibleSpent)}`} />
+              <Line label="Left to spend this month" value={fmt(s.leftThisMonth)} total />
+            </Breakdown>
           </Card>
           <Card>
-            <Label>Weekly flexible budget</Label>
+            <Label>This week</Label>
             <Big small="left this week">{fmt(s.leftThisWeek)}</Big>
             <Bar spent={s.weekSpent} limit={s.weekly} />
             <Muted>
-              {fmt(s.weekly)} a week · {fmt(s.weekSpent)} spent since {shortDate(s.weekStart)}
+              Part of the {fmt(s.leftThisMonth)} above, not extra money. Your {fmt(p.flexibleAllowance)} of flexible money, spread evenly, is about {fmt(s.weekly)} a week. {fmt(s.weekSpent)} spent since {weekday(s.weekStart)}.
             </Muted>
+            <Breakdown title="How does the weekly amount work?">
+              <p>
+                {fmt(p.flexibleAllowance)} a month × 12 months ÷ 52 weeks = <b className="font-semibold">{fmt(s.weekly)} a week</b>. It’s a pace to help the month last, not a separate budget.
+              </p>
+              <p className="mt-2">A new week starts each Monday. Anything you don’t spend this week stays in the month’s total.</p>
+              {capped && <p className="mt-2">This week is showing {fmt(s.leftThisWeek)} because that’s all that’s left for the month.</p>}
+            </Breakdown>
           </Card>
         </Grid>
 

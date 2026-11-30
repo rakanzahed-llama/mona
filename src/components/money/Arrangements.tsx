@@ -3,6 +3,7 @@ import { useSheets, type FormValues } from '~/components/Sheets'
 import { Alert, Amt, Card, List, Muted, Pill, Row, btn, smallLink } from '~/components/ui'
 import { arrangementChecks, roundMoney, type ArrangementState, type IsoDate } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
+import { HELP } from '~/lib/field-help'
 import { shortDate } from '~/lib/dates'
 import { toHousehold, useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
 import { toArrangementPayments, toArrangements } from '~/lib/household-data'
@@ -38,16 +39,17 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
       sub: 'A temporary agreement about who pays what, for example until your divorce or separation is final. Linking it to a bill lets Mona tell you if a payment doesn’t show.',
       fields: [
         { key: 'title', label: 'What is it?', value: x?.title, placeholder: 'e.g. He pays the mortgage', maxLength: 80 },
-        { key: 'payer', label: 'Who pays', type: 'select', value: x?.payer ?? 'former_partner', options: PAYERS },
-        { key: 'share', label: 'Your share if you split it (%)', type: 'number', value: x?.her_share_pct ?? 50 },
+        { key: 'payer', label: 'Who pays', type: 'select', value: x?.payer ?? 'former_partner', options: PAYERS, info: HELP.arrangementPayer },
+        { key: 'share', label: 'Your share if you split it (%)', type: 'number', value: x?.her_share_pct ?? 50, info: HELP.arrangementShare },
         {
           key: 'link',
           label: 'Linked bill or debt',
           type: 'select',
+          info: HELP.arrangementLink,
           value: link,
           options: [['none', 'Not linked'], ...bills.map((c): [string, string] => [`cat:${c.id}`, `Bill: ${c.name} (${fmt(c.monthly_limit)})`]), ...data.debts.map((d): [string, string] => [`debt:${d.id}`, `Debt: ${d.name}`])],
         },
-        { key: 'start', label: 'Started on', type: 'date', value: x?.start_date ?? today },
+        { key: 'start', label: 'Started on', type: 'date', value: x?.start_date ?? today, info: HELP.arrangementStart },
         { key: 'notes', label: 'Notes (optional)', type: 'textarea', value: x?.notes, placeholder: 'What was agreed, and where it’s written down', maxLength: 500 },
       ],
       onSave: (v: FormValues) => {

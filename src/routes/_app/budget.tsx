@@ -4,6 +4,7 @@ import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, Head, OwnerPill, Pill, Row, Stack, btn, smallLink } from '~/components/ui'
 import { fullBillAmount, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, sumMoney, type Bucket } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
+import { HELP } from '~/lib/field-help'
 import { monthName, ordinal } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
@@ -43,8 +44,8 @@ function Budget() {
     const auto = c?.system_key === 'debt_minimums'
     const fields = [
       { key: 'name', label: 'Name', value: c?.name, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' },
-      ...(auto ? [] : [{ key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Monthly limit', type: 'number' as const, value: c?.monthly_limit }]),
-      ...(b === 'fixed' ? [{ key: 'due', label: 'Due on day (1–28)', type: 'number' as const, value: c?.due_day ?? 1 }] : []),
+      ...(auto ? [] : [{ key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Monthly limit', type: 'number' as const, value: c?.monthly_limit, info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit }]),
+      ...(b === 'fixed' ? [{ key: 'due', label: 'Due on day (1–28)', type: 'number' as const, value: c?.due_day ?? 1, info: HELP.dueDay }] : []),
     ]
     openForm({
       title: c ? `Edit ${c.name}` : `Add a ${NOUN[b]}`,

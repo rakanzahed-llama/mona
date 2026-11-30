@@ -67,15 +67,30 @@ function Afford() {
               </button>
             ))}
           </div>
-          <Field label="What’s it for?" htmlFor="affCat">
-            <select id="affCat" className={inputCls} value={cat.id} onChange={(e) => setPicked(e.target.value)}>
-              {options.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.bucket})
-                </option>
-              ))}
-            </select>
-          </Field>
+          {/* Tappable choices rather than a dropdown: the iPhone picker could reopen after a choice. */}
+          <fieldset className="mb-3.5">
+            <legend className="mb-1.5 text-sm font-semibold">What’s it for?</legend>
+            {(['variable', 'flexible'] as const).map((bucket) => {
+              const list = options.filter((c) => c.bucket === bucket)
+              if (!list.length) return null
+              return (
+                <div key={bucket} className="mb-2.5">
+                  <div className="mb-1 text-[13px] text-soft">{bucket === 'variable' ? 'Essentials' : 'Flexible spending'}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {list.map((c) => {
+                      const on = c.id === cat.id
+                      return (
+                        <label key={c.id} className={`relative inline-flex min-h-10 cursor-pointer items-center rounded-full border px-3.5 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sage ${on ? 'border-sage bg-sage-bg font-semibold text-sage' : 'border-line bg-card'}`}>
+                          <input type="radio" name="affCat" value={c.id} checked={on} onChange={() => setPicked(c.id)} className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-full opacity-0" />
+                          {c.name}
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </fieldset>
           <Muted>Groceries and transport come from essentials first. Anything past their limit comes out of flexible money.</Muted>
         </Card>
 

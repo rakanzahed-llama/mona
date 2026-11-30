@@ -186,7 +186,7 @@ test.describe('onboarding and core pages', () => {
     // Afford: a verdict with before and after.
     await go(page, '/afford')
     await page.getByRole('button', { name: '$60' }).click()
-    await page.getByLabel('What’s it for?').selectOption({ label: 'Dining out (flexible)' })
+    await page.getByRole('radio', { name: 'Dining out' }).check()
     await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/fits|this week’s share/)
     await page.getByLabel('How much?').fill('900')
     await expect(page.getByRole('heading', { name: 'This would dip into savings' })).toBeVisible()

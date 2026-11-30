@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const SHOTS = process.env.MONA_SHOTS
+
+async function demo(page: Page) {
+  await page.goto('/')
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+  await page.getByRole('link', { name: 'Look around with example data' }).click()
+  await expect(page).toHaveURL(/\/home$/)
+}
+async function shot(page: Page, name: string, project: string) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${project}-${name}.png` })
+}
+
+test('Home explains the headline number and how the week relates to it', async ({ page }, info) => {
+  await demo(page)
+  await expect(page.getByText(/what’s left for everyday choices/)).toBeVisible()
+  await expect(page.getByText(/not extra money/)).toBeVisible()
+  await page.getByText('How is this worked out?').click()
+  const lines = page.locator('details[open]')
+  await expect(lines).toContainText('Money coming in$3,000')
+  await expect(lines).toContainText('Flexible money for the month$700')
+  await page.getByText('How is this worked out?').scrollIntoViewIfNeeded()
+  await shot(page, 'home-explained', info.project.name)
+  await page.getByText('How does the weekly amount work?').click()
+  await expect(page.getByText(/× 12 months ÷ 52 weeks = \$161\.54 a week/)).toBeVisible()
+})
+
+test('Ask Mona suggestions never cover the greeting', async ({ page }, info) => {
+  await demo(page)
+  await page.goto('/mona')
+  const greeting = page.getByText(/I can check your numbers, tell you what’s due/)
+  await expect(greeting).toBeVisible()
+  const ideas = page.getByRole('group', { name: 'Ideas to ask' })
+  await expect(ideas.getByRole('button')).toHaveCount(5)
+  const g = (await greeting.boundingBox())!
+  const firstIdea = (await ideas.getByRole('button').first().boundingBox())!
+  expect(firstIdea.y).toBeGreaterThanOrEqual(g.y + g.height)
+  // The greeting isn't under the message box at the bottom.
+  const composer = (await page.getByLabel('Message Mona').boundingBox())!
+  expect(g.y + g.height).toBeLessThan(composer.y)
+  await shot(page, 'mona-start', info.project.name)
+})
+
+test('Can I afford this? picks a category with one tap', async ({ page }, info) => {
+  await demo(page)
+  await page.goto('/afford')
+  await page.getByRole('button', { name: '$25' }).click()
+  await page.getByRole('radio', { name: 'Transport' }).check()
+  await expect(page.getByRole('radio', { name: 'Transport' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Clothing' }).check()
+  await expect(page.getByRole('radio', { name: 'Clothing' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Transport' })).not.toBeChecked()
+  await expect(page.getByText('Clothing left')).toBeVisible()
+  await shot(page, 'afford-chips', info.project.name)
+})
+
+test('form terms have a circled i that explains them', async ({ page }, info) => {
+  await demo(page)
+  await page.goto('/money')
+  await page.getByRole('button', { name: 'Add a debt' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add a debt' })
+  const infoFor = (labelId: string) => sheet.locator(`button[aria-describedby="${labelId}"]`)
+  const rate = infoFor('fs_rate-label')
+  await expect(rate).toHaveAccessibleName('What does this mean?')
+  await expect(rate).toHaveAccessibleDescription('Interest rate %')
+  await expect(rate).toHaveAttribute('aria-expanded', 'false')
+  await rate.click()
+  await expect(rate).toHaveAttribute('aria-expanded', 'true')
+  await expect(sheet.getByText(/The yearly cost of borrowing/)).toBeVisible()
+  await infoFor('fs_lender-label').click()
+  await expect(sheet.getByText(/The bank or company you owe the money to/)).toBeVisible()
+  // The field still works by its label.
+  await sheet.getByLabel('Interest rate %').fill('19.9')
+  await shot(page, 'form-info', info.project.name)
+  await rate.click()
+  await expect(sheet.getByText(/The yearly cost of borrowing/)).toBeHidden()
+  await sheet.getByRole('button', { name: 'Cancel' }).click()
+
+  for (const [open, key] of [
+    ['Add income', 'amount'],
+    ['Add an account', 'owner'],
+  ] as const) {
+    await page.getByRole('button', { name: open, exact: true }).click()
+    const d = page.getByRole('dialog', { name: open })
+    await d.locator(`button[aria-describedby="fs_${key}-label"]`).click()
+    await expect(d.locator('[id$="-info"]')).toBeVisible()
+    await d.getByRole('button', { name: 'Cancel' }).click()
+  }
+})

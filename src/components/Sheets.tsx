@@ -8,6 +8,7 @@ import { monthStart, roundMoney } from '~/lib/finance'
 import { formatMoney } from '~/lib/format'
 import { todayIso } from '~/lib/dates'
 import { useChange, useHousehold } from '~/lib/household'
+import { HELP } from '~/lib/field-help'
 import { Field, Sheet, btn, inputCls, parseAmount } from './ui'
 
 export interface FormField {
@@ -19,6 +20,8 @@ export interface FormField {
   placeholder?: string
   hint?: string
   maxLength?: number
+  /** Shown behind a circled "i" next to the label. */
+  info?: string
 }
 
 export type FormValues = Record<string, string | number>
@@ -79,7 +82,7 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
         {c.fields.map((f) => {
           const id = `fs_${f.key}`
           return (
-            <Field key={f.key} label={f.label} hint={f.hint} htmlFor={id}>
+            <Field key={f.key} label={f.label} hint={f.hint} info={f.info} htmlFor={id}>
               {f.type === 'select' ? (
                 <select id={id} name={f.key} defaultValue={String(f.value ?? '')} className={inputCls}>
                   {f.options?.map(([v, l]) => (
@@ -182,7 +185,7 @@ function AddSpending({ amount, categoryId, onDone }: { amount?: number; category
         <Field label="Amount" htmlFor="fA">
           <input id="fA" name="amount" className={inputCls} type="number" inputMode="decimal" step="0.01" min="0.01" defaultValue={amount || ''} autoFocus />
         </Field>
-        <Field label="Category" htmlFor="fC">
+        <Field label="Category" htmlFor="fC" info={HELP.spendCategory}>
           <select id="fC" name="category" className={inputCls} defaultValue={categoryId ?? fallback?.id}>
             {cats.map((c) => (
               <option key={c.id} value={c.id}>

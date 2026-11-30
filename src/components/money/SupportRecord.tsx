@@ -5,6 +5,7 @@ import { usePdfExport } from '~/components/usePdfExport'
 import { Alert, Amt, Card, List, Muted, Pill, Row, btn, smallLink } from '~/components/ui'
 import { monthStart, roundMoney, supportSummary, type IsoDate, type SupportEntry, type SupportEntryStatus, type SupportMatch, type SupportStatus } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
+import { HELP } from '~/lib/field-help'
 import { ordinal, shortDate } from '~/lib/dates'
 import { useChange, type HouseholdData } from '~/lib/household'
 import { toSupportRecords, toSupportSources } from '~/lib/household-data'
@@ -59,8 +60,8 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
       title: `${source.name}, ${monthLong(e.month)}`,
       sub: `${fmt(e.expected)} was due on ${shortDate(e.dueDate)}.`,
       fields: [
-        { key: 'status', label: 'What happened', type: 'select', value: existing?.status ?? 'received', options: STATUSES },
-        { key: 'amount', label: 'Amount that arrived', type: 'number', value: existing?.amount ?? e.expected, hint: 'Leave as is for Nothing arrived.' },
+        { key: 'status', label: 'What happened', type: 'select', value: existing?.status ?? 'received', options: STATUSES, info: HELP.supportWhat },
+        { key: 'amount', label: 'Amount that arrived', type: 'number', value: existing?.amount ?? e.expected, hint: 'Leave as is for Nothing arrived.', info: HELP.supportAmount },
         { key: 'on', label: 'Date it arrived', type: 'date', value: existing?.received_on ?? (today < e.dueDate ? today : e.dueDate) },
         { key: 'note', label: 'Note (optional)', value: existing?.note, placeholder: 'e.g. Paid by bank transfer', maxLength: 200 },
       ],
@@ -84,7 +85,7 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
     openForm({
       title: 'When did payments start?',
       sub: 'Mona lists one expected payment a month from here.',
-      fields: [{ key: 'since', label: 'First month a payment was due', type: 'date', value: since }],
+      fields: [{ key: 'since', label: 'First month a payment was due', type: 'date', value: since, info: HELP.supportSince }],
       onSave: (v) => {
         const d = String(v.since)
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'Choose a date.'

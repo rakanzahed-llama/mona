@@ -4,6 +4,7 @@ import { PageLoading, useMoney } from '~/components/useMoney'
 import { Bar, Big, Card, Disclaimer, Head, Muted, Pill, Row, Stack, btn } from '~/components/ui'
 import { goalProgress, roundMoney } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
+import { HELP } from '~/lib/field-help'
 import { duration } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
@@ -35,9 +36,10 @@ function Goals() {
           type: 'number',
           value: ef.customTarget ? ef.target : '',
           placeholder: fmt(ef.automaticTarget),
+          info: HELP.efTarget,
           hint: `Leave blank to use 3 months of essentials (${fmt(ef.automaticTarget)}), which updates when your essentials change.`,
         },
-        { key: 'monthly', label: 'How much to put in each month', type: 'number', value: efGoal?.monthly_contribution ?? 0, hint: 'A monthly amount, not the total.' },
+        { key: 'monthly', label: 'How much to put in each month', type: 'number', value: efGoal?.monthly_contribution ?? 0, hint: 'A monthly amount, not the total.', info: HELP.efMonthly },
       ],
       onSave: (v) => {
         const monthly = money(v.monthly)
@@ -55,9 +57,9 @@ function Goals() {
       title: g ? 'Edit goal' : 'Add a goal',
       fields: [
         { key: 'title', label: 'What are you saving for?', value: g?.title, placeholder: 'e.g. Kids summer camp' },
-        { key: 'target', label: 'Total you want to reach', type: 'number', value: g?.target_amount },
-        { key: 'current', label: 'Saved so far', type: 'number', value: g?.current_amount ?? 0 },
-        { key: 'monthly', label: 'Save each month', type: 'number', value: g?.monthly_contribution },
+        { key: 'target', label: 'Total you want to reach', type: 'number', value: g?.target_amount, info: HELP.goalTarget },
+        { key: 'current', label: 'Saved so far', type: 'number', value: g?.current_amount ?? 0, info: HELP.goalCurrent },
+        { key: 'monthly', label: 'Save each month', type: 'number', value: g?.monthly_contribution, info: HELP.goalMonthly },
       ],
       onSave: (v: FormValues) => {
         const title = String(v.title).slice(0, 60)
