@@ -1,6 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { useChecklist } from '~/components/useChecklist'
-import { Alert, Bar, Card, Head, Row, Stack } from '~/components/ui'
+import { Alert, Bar, Card, Head, Row, Stack, btn } from '~/components/ui'
+import { CREDIT_KEYS } from '~/lib/credit'
 import { CHECKLIST, CHECKLIST_KEYS, checklistTip } from '~/lib/content'
 import { useHousehold } from '~/lib/household'
 
@@ -15,6 +16,7 @@ function Checklist() {
   const total = CHECKLIST_KEYS.size
   const n = [...done].filter((k) => CHECKLIST_KEYS.has(k)).length
   const tip = checklistTip(involvement)
+  const creditDone = [...done].filter((k) => CREDIT_KEYS.has(k)).length
 
   return (
     <>
@@ -56,6 +58,18 @@ function Checklist() {
             </Card>
           )
         })}
+        <Card data-testid="credit-card">
+          <Row>
+            <h2>Check your credit report</h2>
+            <span className="text-sm text-soft">
+              {creditDone}/{CREDIT_KEYS.size}
+            </span>
+          </Row>
+          <p className="mt-1 text-sm text-soft">A guided look at what’s in your name: accounts you may not know about, joint debts still open, and late payments that aren’t yours. Worth doing every few months.</p>
+          <Link to="/credit" className={btn(creditDone ? 'ghost' : 'solid', 'sm', 'mt-3')}>
+            {creditDone === 0 ? 'Start the check' : creditDone === CREDIT_KEYS.size ? 'Look at it again' : 'Carry on'}
+          </Link>
+        </Card>
       </Stack>
     </>
   )

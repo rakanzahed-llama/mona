@@ -95,18 +95,31 @@ test.describe('emergency fund target and Ask Mona history', () => {
     await signIn(page)
     await page.goto('/mona')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-    // The most recent conversation opens by default.
-    await expect(page.getByText('Rent is due on the')).toBeVisible()
+    // Each sign-in starts a fresh conversation; earlier ones wait under Past conversations.
+    await expect(page.getByText(/I can check your numbers/)).toBeVisible()
+    await expect(page.getByText('Rent is due on the')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Past conversations' }).click()
     const sheet = page.getByRole('dialog', { name: 'Past conversations' })
     await expect(sheet.getByText('Bills this week')).toBeVisible()
-    await expect(sheet.getByText('open now')).toBeVisible()
+    await expect(sheet.getByText('open now')).toHaveCount(0)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-mona-history.png` })
     await sheet.getByText('Groceries question').click()
     await expect(sheet).toBeHidden()
     await expect(page.getByText('left for groceries')).toBeVisible()
-    await expect(page.getByText('Rent is due on the')).toHaveCount(0)
+
+    // It stays open through a refresh and a trip to another page in the same sitting.
+    await page.reload()
+    await expect(page.getByText('left for groceries')).toBeVisible()
+    await page.goto('/home')
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+    await page.goto('/mona')
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+    await expect(page.getByText('left for groceries')).toBeVisible()
+    await page.getByRole('button', { name: 'Past conversations' }).click()
+    await expect(sheet.getByText('open now')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
 
     if (info.project.name !== 'desktop') return
     await page.getByRole('button', { name: 'Past conversations' }).click()

@@ -22,7 +22,7 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-type To = '/home' | '/budget' | '/afford' | '/mona' | '/bank' | '/goals' | '/plan' | '/documents' | '/money' | '/checklist' | '/credit' | '/learn' | '/profile'
+type To = '/home' | '/budget' | '/afford' | '/mona' | '/bank' | '/goals' | '/plan' | '/documents' | '/money' | '/checklist' | '/learn' | '/profile'
 const NAV: [To, IconName, string][] = [
   ['/home', 'home', 'Home'],
   ['/budget', 'budget', 'Budget'],
@@ -34,7 +34,6 @@ const NAV: [To, IconName, string][] = [
   ['/documents', 'documents', 'Documents'],
   ['/money', 'money', 'My financial life'],
   ['/checklist', 'checklist', 'Action checklist'],
-  ['/credit', 'checklist', 'Credit report check'],
   ['/learn', 'learn', 'Learn'],
   ['/profile', 'profile', 'Profile'],
 ]

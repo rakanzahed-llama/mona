@@ -15,6 +15,9 @@ function Credit() {
 
   return (
     <>
+      <Link to="/checklist" className="mb-2 inline-block text-sm text-soft">
+        ← Action checklist
+      </Link>
       <Head title="Credit report check" sub={loaded ? `${n} of ${total} done. Your credit report shows what’s in your name, including things you may not know about.` : 'Your credit report shows what’s in your name, including things you may not know about.'} />
       <Stack>
         {error && (

@@ -77,6 +77,9 @@ test.describe('Ask Mona', () => {
     await signIn(page, email, password)
     await page.goto('/mona')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+    // A new sign-in starts fresh, so open the saved conversation from the list.
+    await page.getByRole('button', { name: 'Past conversations' }).click()
+    await page.getByRole('dialog', { name: 'Past conversations' }).getByText('Long', { exact: true }).click()
     await expect(page.getByText('Answer 12.')).toBeAttached()
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await expect(page.getByText('Answer 12.')).toBeInViewport()

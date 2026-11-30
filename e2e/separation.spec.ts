@@ -258,7 +258,11 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
 
   test('the credit report check saves progress, and pages fit a phone', async ({ page }, info) => {
     await signIn(page)
-    await page.goto('/credit')
+    await page.goto('/checklist')
+    await ready(page)
+    // Reached from the Action checklist, not the menu.
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Credit report check' })).toHaveCount(0)
+    await page.getByTestId('credit-card').getByRole('link', { name: 'Start the check' }).click()
     await ready(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Credit report check')
     await expect(page.getByText(/0 of 12 done/)).toBeVisible()

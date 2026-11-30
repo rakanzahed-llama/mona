@@ -33,15 +33,42 @@ interface Thread {
 
 const EMPTY: Thread = { id: null, display: [], proposals: {} }
 
-function useLatestThread(userId: string, demo: boolean) {
+/**
+ * The conversation open in this tab, by id only. Kept for the tab so a refresh or
+ * a trip to another page carries on where she was; signing out (or quick exit)
+ * clears session storage, so each sign-in starts a fresh conversation.
+ */
+const OPEN_THREAD_KEY = 'mona-open-thread'
+function readOpenThread(): string | null {
+  try {
+    return sessionStorage.getItem(OPEN_THREAD_KEY)
+  } catch {
+    return null
+  }
+}
+function rememberOpenThread(id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(OPEN_THREAD_KEY, id)
+    else sessionStorage.removeItem(OPEN_THREAD_KEY)
+  } catch {
+    /* storage blocked: she just starts fresh after a refresh */
+  }
+}
+
+function useOpenThread(userId: string, demo: boolean) {
   return useQuery({
     queryKey: ['mona-thread', userId],
     queryFn: async (): Promise<Thread> => {
       // The example conversation lives only in memory.
       if (demo) return EMPTY
-      const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').order('updated_at', { ascending: false }).limit(1).maybeSingle()
+      const id = readOpenThread()
+      if (!id) return EMPTY
+      const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').eq('id', id).eq('user_id', userId).maybeSingle()
       if (error) throw error
-      if (!data) return EMPTY
+      if (!data) {
+        rememberOpenThread(null)
+        return EMPTY
+      }
       return { id: data.id, display: data.display as unknown as DisplayItem[], proposals: data.proposals as unknown as Record<string, Proposal> }
     },
     staleTime: Infinity,
@@ -54,7 +81,7 @@ function AskMona() {
   const router = useRouter()
   const location = useLocation()
   const demo = useIsDemo()
-  const saved = useLatestThread(userId, demo)
+  const saved = useOpenThread(userId, demo)
   const household = useHousehold().data
   const firstName = household?.profile.first_name ?? ''
   const [thread, setThread] = useState<Thread | null>(null)
@@ -67,6 +94,13 @@ function AskMona() {
   const [historyOpen, setHistoryOpen] = useState(false)
 
   const t = thread ?? saved.data ?? null
+
+  // Remember which conversation is open in this tab (not in the example).
+  const openId = t?.id
+  useEffect(() => {
+    if (!demo && t) rememberOpenThread(openId ?? null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the id matters
+  }, [openId, demo, !!t])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' })
@@ -173,7 +207,7 @@ function AskMona() {
 
   /** Reopens a past conversation so she can read it or carry on. */
   async function openThread(id: string): Promise<boolean> {
-    const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').eq('id', id).maybeSingle()
+    const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').eq('id', id).eq('user_id', userId).maybeSingle()
     if (error || !data) return false
     const next: Thread = { id: data.id, display: data.display as unknown as DisplayItem[], proposals: data.proposals as unknown as Record<string, Proposal> }
     setThread(next)
