@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
 import { leaveDemo } from '~/lib/demo'
+import { nextPath, type NextPlace } from '~/lib/next'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Email = z.email('Please enter a valid email address.')
@@ -39,7 +40,7 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
   )
 }
 
-export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
+export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: NextPlace }) {
   const router = useRouter()
   const [firstName, setFirstName] = useState('')
   const [email, setEmail] = useState('')
@@ -79,12 +80,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       return
     }
     if (!data.session) {
-      setNotice('Check your email for a link to confirm your account. You can close this page.')
+      setNotice(next ? 'Check your email for a link to confirm your account. Once confirmed, open the invite link again.' : 'Check your email for a link to confirm your account. You can close this page.')
       return
     }
     leaveDemo() // her own account replaces the example household
     await router.invalidate()
-    await router.navigate({ to: '/home', replace: true })
+    await router.navigate({ to: nextPath(next), replace: true })
   }
 
   async function google() {
@@ -139,11 +140,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       <p className="mt-5 text-center text-sm text-soft">
         {mode === 'signup' ? (
           <>
-            Already have an account? <Link to="/login">Sign in</Link>
+            Already have an account? <Link to="/login" search={{ next }}>Sign in</Link>
           </>
         ) : (
           <>
-            New here? <Link to="/signup">Create an account</Link>
+            New here? <Link to="/signup" search={{ next }}>Create an account</Link>
           </>
         )}
       </p>

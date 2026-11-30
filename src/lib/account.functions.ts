@@ -15,6 +15,8 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     // Only a fully signed-in session (including any second step) can delete the account.
     const userId = await verifiedUserId(getServerSupabase())
     if (!userId) return { ok: false }
+    // Files in storage aren't removed by deleting the user, so delete her documents first.
+    if (!(await deleteAllFiles(userId))) return { ok: false }
     const { error } = await getServiceSupabase().auth.admin.deleteUser(userId)
     if (error) {
       console.error('Delete my data failed:', error.status)
@@ -24,3 +26,16 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     await getServerSupabase().auth.signOut({ scope: 'local' }).catch(() => undefined)
     return { ok: true }
   })
+
+/** Deletes every file in her storage folder. True when the folder is empty. */
+async function deleteAllFiles(userId: string): Promise<boolean> {
+  const bucket = getServiceSupabase().storage.from('documents')
+  for (let round = 0; round < 50; round++) {
+    const { data, error } = await bucket.list(userId, { limit: 100 })
+    if (error) return false
+    if (!data.length) return true
+    const rm = await bucket.remove(data.map((f) => `${userId}/${f.name}`))
+    if (rm.error) return false
+  }
+  return false
+}

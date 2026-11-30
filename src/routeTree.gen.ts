@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DemoRouteImport } from './routes/demo'
+import { Route as HelperRouteImport } from './routes/helper'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -24,13 +25,17 @@ import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
 import { Route as AppCreditRouteImport } from './routes/_app/credit'
+import { Route as AppDocumentsRouteImport } from './routes/_app/documents'
 import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppMonaRouteImport } from './routes/_app/mona'
 import { Route as AppMoneyRouteImport } from './routes/_app/money'
+import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as SharedIndexRouteImport } from './routes/shared.index'
+import { Route as SharedOwnerIdRouteImport } from './routes/shared.$ownerId'
 import { Route as AppLearnIndexRouteImport } from './routes/_app/learn.index'
 import { Route as AppLearnSlugRouteImport } from './routes/_app/learn.$slug'
 import { Route as AppLearnGlossaryRouteImport } from './routes/_app/learn.glossary'
@@ -48,6 +53,11 @@ const AppRoute = AppRouteImport.update({
 const DemoRoute = DemoRouteImport.update({
   id: '/demo',
   path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelperRoute = HelperRouteImport.update({
+  id: '/helper',
+  path: '/helper',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -110,6 +120,11 @@ const AppCreditRoute = AppCreditRouteImport.update({
   path: '/credit',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDocumentsRoute = AppDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGoalsRoute = AppGoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
@@ -130,6 +145,11 @@ const AppMoneyRoute = AppMoneyRouteImport.update({
   path: '/money',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlanRoute = AppPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -143,6 +163,16 @@ const ApiMonaRoute = ApiMonaRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedIndexRoute = SharedIndexRouteImport.update({
+  id: '/shared/',
+  path: '/shared/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedOwnerIdRoute = SharedOwnerIdRouteImport.update({
+  id: '/shared/$ownerId',
+  path: '/shared/$ownerId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppLearnIndexRoute = AppLearnIndexRouteImport.update({
@@ -169,6 +199,7 @@ const ApiCronRemindersRoute = ApiCronRemindersRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
+  '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/onboarding': typeof OnboardingRoute
@@ -181,13 +212,17 @@ export interface FileRoutesByFullPath {
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
   '/credit': typeof AppCreditRoute
+  '/documents': typeof AppDocumentsRoute
   '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
+  '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/shared/$ownerId': typeof SharedOwnerIdRoute
+  '/shared/': typeof SharedIndexRoute
   '/learn/$slug': typeof AppLearnSlugRoute
   '/learn/glossary': typeof AppLearnGlossaryRoute
   '/api/cron/reminders': typeof ApiCronRemindersRoute
@@ -196,6 +231,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
+  '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/onboarding': typeof OnboardingRoute
@@ -208,13 +244,17 @@ export interface FileRoutesByTo {
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
   '/credit': typeof AppCreditRoute
+  '/documents': typeof AppDocumentsRoute
   '/goals': typeof AppGoalsRoute
   '/home': typeof AppHomeRoute
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
+  '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/shared/$ownerId': typeof SharedOwnerIdRoute
+  '/shared': typeof SharedIndexRoute
   '/learn/$slug': typeof AppLearnSlugRoute
   '/learn/glossary': typeof AppLearnGlossaryRoute
   '/api/cron/reminders': typeof ApiCronRemindersRoute
@@ -225,6 +265,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/demo': typeof DemoRoute
+  '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/onboarding': typeof OnboardingRoute
@@ -237,13 +278,17 @@ export interface FileRoutesById {
   '/_app/budget': typeof AppBudgetRoute
   '/_app/checklist': typeof AppChecklistRoute
   '/_app/credit': typeof AppCreditRoute
+  '/_app/documents': typeof AppDocumentsRoute
   '/_app/goals': typeof AppGoalsRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/mona': typeof AppMonaRoute
   '/_app/money': typeof AppMoneyRoute
+  '/_app/plan': typeof AppPlanRoute
   '/_app/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/shared/$ownerId': typeof SharedOwnerIdRoute
+  '/shared/': typeof SharedIndexRoute
   '/_app/learn/$slug': typeof AppLearnSlugRoute
   '/_app/learn/glossary': typeof AppLearnGlossaryRoute
   '/api/cron/reminders': typeof ApiCronRemindersRoute
@@ -254,6 +299,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/demo'
+    | '/helper'
     | '/login'
     | '/manifest.webmanifest'
     | '/onboarding'
@@ -266,13 +312,17 @@ export interface FileRouteTypes {
     | '/budget'
     | '/checklist'
     | '/credit'
+    | '/documents'
     | '/goals'
     | '/home'
     | '/mona'
     | '/money'
+    | '/plan'
     | '/profile'
     | '/api/mona'
     | '/auth/callback'
+    | '/shared/$ownerId'
+    | '/shared/'
     | '/learn/$slug'
     | '/learn/glossary'
     | '/api/cron/reminders'
@@ -281,6 +331,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/demo'
+    | '/helper'
     | '/login'
     | '/manifest.webmanifest'
     | '/onboarding'
@@ -293,13 +344,17 @@ export interface FileRouteTypes {
     | '/budget'
     | '/checklist'
     | '/credit'
+    | '/documents'
     | '/goals'
     | '/home'
     | '/mona'
     | '/money'
+    | '/plan'
     | '/profile'
     | '/api/mona'
     | '/auth/callback'
+    | '/shared/$ownerId'
+    | '/shared'
     | '/learn/$slug'
     | '/learn/glossary'
     | '/api/cron/reminders'
@@ -309,6 +364,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/demo'
+    | '/helper'
     | '/login'
     | '/manifest.webmanifest'
     | '/onboarding'
@@ -321,13 +377,17 @@ export interface FileRouteTypes {
     | '/_app/budget'
     | '/_app/checklist'
     | '/_app/credit'
+    | '/_app/documents'
     | '/_app/goals'
     | '/_app/home'
     | '/_app/mona'
     | '/_app/money'
+    | '/_app/plan'
     | '/_app/profile'
     | '/api/mona'
     | '/auth/callback'
+    | '/shared/$ownerId'
+    | '/shared/'
     | '/_app/learn/$slug'
     | '/_app/learn/glossary'
     | '/api/cron/reminders'
@@ -338,6 +398,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   DemoRoute: typeof DemoRoute
+  HelperRoute: typeof HelperRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -347,6 +408,8 @@ export interface RootRouteChildren {
   VerifyRoute: typeof VerifyRoute
   ApiMonaRoute: typeof ApiMonaRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  SharedOwnerIdRoute: typeof SharedOwnerIdRoute
+  SharedIndexRoute: typeof SharedIndexRoute
   ApiCronRemindersRoute: typeof ApiCronRemindersRoute
 }
 
@@ -371,6 +434,13 @@ declare module '@tanstack/react-router' {
       path: '/demo'
       fullPath: '/demo'
       preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/helper': {
+      id: '/helper'
+      path: '/helper'
+      fullPath: '/helper'
+      preLoaderRoute: typeof HelperRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -457,6 +527,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCreditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/documents': {
+      id: '/_app/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AppDocumentsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/goals': {
       id: '/_app/goals'
       path: '/goals'
@@ -485,6 +562,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMoneyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/plan': {
+      id: '/_app/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof AppPlanRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
@@ -504,6 +588,20 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared/': {
+      id: '/shared/'
+      path: '/shared'
+      fullPath: '/shared/'
+      preLoaderRoute: typeof SharedIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared/$ownerId': {
+      id: '/shared/$ownerId'
+      path: '/shared/$ownerId'
+      fullPath: '/shared/$ownerId'
+      preLoaderRoute: typeof SharedOwnerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/learn/': {
@@ -543,10 +641,12 @@ interface AppRouteChildren {
   AppBudgetRoute: typeof AppBudgetRoute
   AppChecklistRoute: typeof AppChecklistRoute
   AppCreditRoute: typeof AppCreditRoute
+  AppDocumentsRoute: typeof AppDocumentsRoute
   AppGoalsRoute: typeof AppGoalsRoute
   AppHomeRoute: typeof AppHomeRoute
   AppMonaRoute: typeof AppMonaRoute
   AppMoneyRoute: typeof AppMoneyRoute
+  AppPlanRoute: typeof AppPlanRoute
   AppProfileRoute: typeof AppProfileRoute
   AppLearnSlugRoute: typeof AppLearnSlugRoute
   AppLearnGlossaryRoute: typeof AppLearnGlossaryRoute
@@ -559,10 +659,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppBudgetRoute: AppBudgetRoute,
   AppChecklistRoute: AppChecklistRoute,
   AppCreditRoute: AppCreditRoute,
+  AppDocumentsRoute: AppDocumentsRoute,
   AppGoalsRoute: AppGoalsRoute,
   AppHomeRoute: AppHomeRoute,
   AppMonaRoute: AppMonaRoute,
   AppMoneyRoute: AppMoneyRoute,
+  AppPlanRoute: AppPlanRoute,
   AppProfileRoute: AppProfileRoute,
   AppLearnSlugRoute: AppLearnSlugRoute,
   AppLearnGlossaryRoute: AppLearnGlossaryRoute,
@@ -575,6 +677,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   DemoRoute: DemoRoute,
+  HelperRoute: HelperRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   OnboardingRoute: OnboardingRoute,
@@ -584,6 +687,8 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyRoute: VerifyRoute,
   ApiMonaRoute: ApiMonaRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  SharedOwnerIdRoute: SharedOwnerIdRoute,
+  SharedIndexRoute: SharedIndexRoute,
   ApiCronRemindersRoute: ApiCronRemindersRoute,
 }
 export const routeTree = rootRouteImport

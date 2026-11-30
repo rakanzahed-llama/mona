@@ -9,6 +9,7 @@ import { previewPlan, Answers, type AnswersInput, type OnboardingPreview } from 
 import { finishOnboarding } from '~/lib/onboarding.functions'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { signOut } from '~/lib/sign-out'
+import { listShares } from '~/lib/shared-data'
 
 export const Route = createFileRoute('/onboarding')({
   beforeLoad: async () => {
@@ -478,6 +479,7 @@ function Solo({ children }: { children: ReactNode }) {
   return (
     <main className="grid min-h-screen content-start justify-items-center px-4 pt-[60px] pb-[60px] sm:px-[5vw]">
       <div className="w-full max-w-[560px]">
+        <SharedBanner />
         {children}
         <p className="mt-10 text-center text-sm text-soft">
           Not a good time?{' '}
@@ -488,6 +490,23 @@ function Solo({ children }: { children: ReactNode }) {
         </p>
       </div>
     </main>
+  )
+}
+
+/** For a trusted helper who has no Mona of their own: a way straight to what's shared with them. */
+function SharedBanner() {
+  const { user } = Route.useRouteContext()
+  const shares = useQuery({ queryKey: ['shares', user.id], queryFn: () => listShares(getBrowserSupabase(), user.id) })
+  if (!shares.data?.length) return null
+  return (
+    <div className="mb-6 rounded-[14px] bg-slate-bg px-4 py-3 text-sm text-slate">
+      <p>
+        <b className="text-ink">Someone shared parts of their Mona with you.</b> You don’t need to set up your own to see it.
+      </p>
+      <Link to="/shared" className="mt-2 inline-block font-semibold text-sage">
+        See what’s shared with me →
+      </Link>
+    </div>
   )
 }
 

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { Card, Field, Muted, Pill, Row, btn, inputCls } from '~/components/ui'
 import { useIsDemo, useUserId } from '~/lib/household'
 import { getBrowserSupabase } from '~/lib/supabase/client'
+import { PLUS_FEATURES, plusKey, usePlus } from '~/lib/plus'
 
 const Code = z
   .string()
@@ -31,18 +32,10 @@ export function MonaPlus() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
-  const key = ['plus', userId]
+  const key = plusKey(userId)
 
-  const plus = useQuery({
-    queryKey: key,
-    enabled: !demo,
-    queryFn: async (): Promise<string | null> => {
-      const { data, error } = await getBrowserSupabase().from('plus_redemptions').select('plus_until').order('plus_until', { ascending: false }).limit(1)
-      if (error) throw error
-      const until = data[0]?.plus_until ?? null
-      return until && new Date(until) > new Date() ? until : null
-    },
-  })
+  const status = usePlus()
+  const plus = { data: demo ? null : status.until }
 
   async function redeem(e: FormEvent) {
     e.preventDefault()
@@ -67,12 +60,19 @@ export function MonaPlus() {
   }
 
   return (
-    <Card>
+    <Card id="plus" className="scroll-mt-20">
       <Row>
         <h2>Mona Plus</h2>
         {plus.data && <Pill tone="ok">Active</Pill>}
       </Row>
       <Muted className="mt-1.5">{demo ? 'Codes can be used with your own account.' : plus.data ? `Active until ${longDate(plus.data)}.` : 'Have a code from a support organisation or a friend? Enter it here.'}</Muted>
+      <ul className="mt-2 list-disc pl-5 text-sm">
+        {PLUS_FEATURES.map(([t, d]) => (
+          <li key={t} className="mt-1">
+            <b className="font-semibold">{t}</b>: {d}
+          </li>
+        ))}
+      </ul>
       {!demo && (
         <form onSubmit={(e) => void redeem(e)} noValidate className="mt-3">
           <Field label="Redeem a code" htmlFor="plus-code">

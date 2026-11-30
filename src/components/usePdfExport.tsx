@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useToast } from '~/components/Toast'
 import { shareOrSave } from '~/lib/export'
 import type { IsoDate } from '~/lib/finance'
-import type { HouseholdData } from '~/lib/household'
+import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
+import { listDocuments } from '~/lib/documents'
+import { getBrowserSupabase } from '~/lib/supabase/client'
 import { lawyerSummary, reportFileName, supportHistoryReport } from '~/lib/reports'
 
 /**
@@ -11,12 +13,16 @@ import { lawyerSummary, reportFileName, supportHistoryReport } from '~/lib/repor
  */
 export function usePdfExport() {
   const toast = useToast()
+  const demo = useIsDemo()
+  const userId = useUserId()
   const [busy, setBusy] = useState<'summary' | 'support' | null>(null)
   async function run(kind: 'summary' | 'support', data: HouseholdData, today: IsoDate) {
     setBusy(kind)
     try {
       const { renderPdf } = await import('~/lib/pdf')
-      const report = kind === 'summary' ? lawyerSummary(data, today) : supportHistoryReport(data, today)
+      // Her documents' names go in the summary; if they can't be loaded, the summary still works.
+      const docs = kind === 'summary' && !demo ? await listDocuments(getBrowserSupabase(), userId).catch(() => []) : []
+      const report = kind === 'summary' ? lawyerSummary(data, today, docs) : supportHistoryReport(data, today)
       const bytes = await renderPdf(report)
       const result = await shareOrSave(reportFileName(kind, today), bytes as Uint8Array<ArrayBuffer>, 'application/pdf')
       if (result === 'saved') toast.show(kind === 'summary' ? 'Summary saved as a PDF' : 'Support history saved as a PDF')

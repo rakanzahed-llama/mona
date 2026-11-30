@@ -31,7 +31,8 @@ Add each of these in the Vercel project (**Settings → Environment Variables**)
 | `VAPID_PRIVATE_KEY` | new set for production | **Yes** |
 | `VAPID_SUBJECT` | your site address, e.g. `https://mona-yourname.vercel.app` | No |
 | `CRON_SECRET` | new set for production | **Yes** |
-| `MONA_AI_MONTHLY_CAP_USD` | optional, default `5` | No |
+| `MONA_AI_MONTHLY_CAP_USD`, `MONA_PLUS_MONTHLY_CAP_USD` | optional: Ask Mona cost cap per person a month, default `2` free and `5` with Plus | No |
+| `MONA_AI_PER_DAY`, `MONA_PLUS_PER_DAY` | optional: questions a day, default `30` free and `150` with Plus | No |
 
 Do **not** add `SUPABASE_DB_URL` to Vercel. It’s only for applying migrations from your computer.
 

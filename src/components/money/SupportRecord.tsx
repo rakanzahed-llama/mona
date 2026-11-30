@@ -11,6 +11,7 @@ import { useChange, type HouseholdData } from '~/lib/household'
 import { toSupportRecords, toSupportSources } from '~/lib/household-data'
 import { SUPPORT_STATUS_LABEL } from '~/lib/reports'
 import { recordMatchOps, recordSupportOps, supportMatches } from '~/lib/support-actions'
+import { DocLink, useLinkedDocs } from './DocLink'
 
 const TONE: Record<SupportEntryStatus, 'ok' | 'warn' | 'over' | 'joint'> = { received: 'ok', late: 'warn', partial: 'warn', missed: 'over', unmarked: 'joint', due: 'joint' }
 const monthLong = (iso: IsoDate) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -39,6 +40,7 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
   const pdf = usePdfExport()
   const [dismissed, setDismissed] = useState<string[]>(readDismissed)
   const [showAll, setShowAll] = useState(false)
+  const linked = useLinkedDocs()
   if (!sources.length) return null
   const records = toSupportRecords(data)
   const matches = supportMatches(data, today).filter((m) => !dismissed.includes(m.depositId))
@@ -159,7 +161,10 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
               {shown.map((e) => (
                 <li key={e.month}>
                   <div>
-                    <div>{monthLong(e.month)}</div>
+                    <div>
+                      {monthLong(e.month)}
+                      <DocLink docs={linked('support_receipt_id', data.receipts.find((r) => r.income_source_id === s.id && r.month === e.month)?.id)} />
+                    </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-soft">
                       <Pill tone={TONE[e.status]}>{SUPPORT_STATUS_LABEL[e.status]}</Pill>
                       {e.receivedOn ? `arrived ${shortDate(e.receivedOn)}` : `due ${shortDate(e.dueDate)}`}

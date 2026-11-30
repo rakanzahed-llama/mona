@@ -964,3 +964,176 @@ export function arrangementChecks(h: Pick<Household, 'categories' | 'debts' | 't
     return { ...base, state: 'missing' as const }
   })
 }
+
+// ---------------------------------------------------------------- look ahead (Mona Plus)
+
+function addDays(iso: IsoDate, n: number): IsoDate {
+  const d = utc(iso)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+export interface LookAheadEvent {
+  date: IsoDate
+  kind: 'income' | 'support' | 'bill' | 'saving'
+  name: string
+  /** Positive = money in, negative = money out. */
+  amount: number
+}
+
+export interface LookAheadWeek {
+  /** Monday. */
+  start: IsoDate
+  end: IsoDate
+  moneyIn: number
+  bills: number
+  /** Groceries, transport and flexible spending, at her planned pace. */
+  everyday: number
+  saving: number
+  /** Projected balance at the end of the week. */
+  endBalance: number
+  /** Lowest projected balance during the week. */
+  lowest: number
+  /** True when the balance is projected to go below 0 at some point this week. */
+  tight: boolean
+  events: LookAheadEvent[]
+}
+
+export interface LookAhead {
+  startBalance: number
+  weeks: LookAheadWeek[]
+  /** First day the projected balance goes below 0, if it does. */
+  firstShortDate: IsoDate | null
+  lowest: number
+}
+
+/**
+ * The next ~3 months, week by week: pay and support arriving, bills on their due days,
+ * savings moved on the 1st, and everyday spending (essentials plus flexible) spread
+ * evenly at her planned pace. Starts from the balance she has now (usually her own
+ * checking accounts). A projection from her plan, not a promise.
+ */
+export function lookAhead(h: Pick<Household, 'income' | 'categories' | 'goals' | 'transactions'>, today: IsoDate, startBalance: number, days = 91): LookAhead {
+  const p = plan(h)
+  const s = monthSpending({ ...h, accounts: [], debts: [] }, today)
+  const end = addDays(today, days - 1)
+  const events: LookAheadEvent[] = []
+  for (let d = today; d <= end; d = addDays(d, 1)) {
+    const day = parseIso(d).d
+    for (const i of h.income) if (i.amount > 0 && (i.payDay ?? 1) === day) events.push({ date: d, kind: i.isSupport ? 'support' : 'income', name: i.name, amount: i.amount })
+    for (const c of h.categories) if (c.bucket === 'fixed' && c.monthlyLimit > 0 && (c.dueDay ?? 1) === day) events.push({ date: d, kind: 'bill', name: c.name, amount: -c.monthlyLimit })
+    if (day === 1 && d !== today && p.savings > 0) events.push({ date: d, kind: 'saving', name: 'Savings', amount: -p.savings })
+  }
+  // Everyday spending per day: this month, what's left of her plan over the days left; later months, the full plan spread evenly.
+  const variableLeft = sumMoney(s.categories.filter((c) => c.bucket === 'variable').map((c) => Math.max(0, c.left)))
+  const thisMonthDaily = toCents(sumMoney([variableLeft, Math.max(0, s.leftThisMonth)])) / daysLeftInMonth(today)
+  const daily = (d: IsoDate) => (monthStart(d) === monthStart(today) ? thisMonthDaily : toCents(sumMoney([p.variable, Math.max(0, p.flexibleAllowance)])) / daysInMonth(d))
+
+  let balance = toCents(startBalance)
+  let lowestAll = balance
+  let firstShort: IsoDate | null = null
+  const weeks: LookAheadWeek[] = []
+  let week: LookAheadWeek | null = null
+  let everydayCarry = 0 // fractions of a cent carried between days, so totals stay exact
+  for (let d = today; d <= end; d = addDays(d, 1)) {
+    if (!week || mondayOf(d) !== week.start) {
+      week = { start: mondayOf(d), end: addDays(mondayOf(d), 6), moneyIn: 0, bills: 0, everyday: 0, saving: 0, endBalance: 0, lowest: fromCents(balance), tight: false, events: [] }
+      weeks.push(week)
+    }
+    const todays = events.filter((e) => e.date === d)
+    for (const e of todays) {
+      balance += toCents(e.amount)
+      if (e.kind === 'bill') week.bills = sumMoney([week.bills, -e.amount])
+      else if (e.kind === 'saving') week.saving = sumMoney([week.saving, -e.amount])
+      else week.moneyIn = sumMoney([week.moneyIn, e.amount])
+      week.events.push(e)
+    }
+    const exact = daily(d) + everydayCarry
+    const cents = Math.round(exact)
+    everydayCarry = exact - cents
+    balance -= cents
+    week.everyday = fromCents(toCents(week.everyday) + cents)
+    week.lowest = Math.min(week.lowest, fromCents(balance))
+    week.endBalance = fromCents(balance)
+    if (balance < 0) {
+      week.tight = true
+      firstShort ??= d
+    }
+    lowestAll = Math.min(lowestAll, balance)
+  }
+  return { startBalance: fromCents(toCents(startBalance)), weeks, firstShortDate: firstShort, lowest: fromCents(lowestAll) }
+}
+
+/** What she has to start the look-ahead with: her own checking accounts. */
+export function spendableBalance(accounts: readonly Account[]): number {
+  return sumBy(
+    accounts.filter((a) => a.owner === 'mine' && a.type === 'checking'),
+    (a) => a.balance,
+  )
+}
+
+// ---------------------------------------------------------------- what if (Mona Plus)
+
+export interface WhatIfChanges {
+  /** Her own monthly income (not support) becomes this. */
+  ownIncome?: number | null
+  /** Support payments stop. */
+  supportStops?: boolean
+  /** A fixed bill (for example rent or mortgage) becomes this amount. */
+  billChange?: { categoryId: string; amount: number } | null
+  /** A new monthly cost, added to fixed bills. */
+  newMonthlyCost?: number | null
+  /** A one-off amount added to (or taken from) her savings, such as a settlement. */
+  oneOff?: number | null
+}
+
+export interface WhatIfSide {
+  plan: Plan
+  weekly: number
+  net: number
+  emergency: Pick<EmergencyFund, 'target' | 'current' | 'monthsToTarget' | 'reached'>
+}
+
+export interface WhatIfResult {
+  before: WhatIfSide
+  after: WhatIfSide
+  /** after - before, for the headline figures. */
+  change: { flexibleAllowance: number; weekly: number; net: number; essentials: number; income: number }
+}
+
+/** Applies the changes to a copy of her household. Her real data never changes. */
+export function applyWhatIf(h: Household, c: WhatIfChanges): Household {
+  let income = [...h.income]
+  if (c.supportStops) income = income.filter((i) => !i.isSupport)
+  if (c.ownIncome != null) {
+    income = income.filter((i) => i.isSupport)
+    if (c.ownIncome > 0) income.push({ id: 'whatif-income', name: 'Income (what if)', amount: roundMoney(c.ownIncome), owner: 'mine', payDay: 1 })
+  }
+  let categories = h.categories.map((cat) => (c.billChange && cat.id === c.billChange.categoryId ? { ...cat, monthlyLimit: Math.max(0, roundMoney(c.billChange.amount)) } : cat))
+  if (c.newMonthlyCost && c.newMonthlyCost > 0) categories = [...categories, { id: 'whatif-cost', name: 'New cost (what if)', bucket: 'fixed', monthlyLimit: roundMoney(c.newMonthlyCost), dueDay: 1, owner: 'mine' }]
+  const accounts = c.oneOff ? [...h.accounts, { id: 'whatif-oneoff', name: 'One-off (what if)', type: 'savings' as const, balance: roundMoney(c.oneOff), owner: 'mine' as const }] : h.accounts
+  return { ...h, income, categories, accounts }
+}
+
+function side(h: Household): WhatIfSide {
+  const p = plan(h)
+  const ef = emergencyFund(h)
+  return { plan: p, weekly: weeklyBudget(p.flexibleAllowance), net: position(h).net, emergency: { target: ef.target, current: ef.current, monthsToTarget: ef.monthsToTarget, reached: ef.reached } }
+}
+
+/** Her plan now, and with the changes, side by side. */
+export function whatIf(h: Household, c: WhatIfChanges): WhatIfResult {
+  const before = side(h)
+  const after = side(applyWhatIf(h, c))
+  return {
+    before,
+    after,
+    change: {
+      flexibleAllowance: sumMoney([after.plan.flexibleAllowance, -before.plan.flexibleAllowance]),
+      weekly: sumMoney([after.weekly, -before.weekly]),
+      net: sumMoney([after.net, -before.net]),
+      essentials: sumMoney([after.plan.essentials, -before.plan.essentials]),
+      income: sumMoney([after.plan.income, -before.plan.income]),
+    },
+  }
+}

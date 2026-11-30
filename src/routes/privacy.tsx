@@ -40,6 +40,12 @@ function Privacy() {
           <b>Reminders:</b> if you turn them on, a technical address for your device so reminders can reach it.
         </li>
         <li>
+          <b>Documents (Mona Plus):</b> files you choose to upload, such as agreements, court orders and receipts, stored privately and encrypted.
+        </li>
+        <li>
+          <b>Trusted helpers (Mona Plus):</b> who you invited, what you chose to share with them, and when they last looked.
+        </li>
+        <li>
           <b>Error reports:</b> when something breaks, a short technical report. Amounts, emails and long numbers are removed before it’s saved, and reports are deleted after 90 days.
         </li>
       </ul>
@@ -54,7 +60,7 @@ function Privacy() {
           <b>Vercel</b>: hosts the app and runs it when you use it.
         </li>
         <li>
-          <b>Anthropic</b>: provides the AI behind Ask Mona. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. Under its commercial terms, Anthropic doesn’t use this
+          <b>Anthropic</b>: provides the AI behind Ask Mona. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. If you ask about one of your documents, that document is sent too, for that answer only. Under its commercial terms, Anthropic doesn’t use this
           information to train its models. [Confirm current terms and data retention before launch.]
         </li>
         <li>
@@ -64,6 +70,12 @@ function Privacy() {
           <b>Google</b>, if you choose to sign in with it.
         </li>
       </ul>
+
+      <h2>People you share with</h2>
+      <p>
+        Nobody sees your information unless you invite them as a trusted helper. A helper sees only the sections you chose, can’t change anything, and must use two-step sign-in. You can see when they last looked, and remove them
+        at any time.
+      </p>
 
       <h2>On your device</h2>
       <p>

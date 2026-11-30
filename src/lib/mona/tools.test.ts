@@ -56,8 +56,8 @@ let n = 0
 const run = (name: string, input: unknown = {}) => runTool(name, input, household(), TODAY, () => `p${++n}`)
 
 describe('Ask Mona tools', () => {
-  it('defines the six read tools and two write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_goals', 'list_bank_inbox', 'add_spending', 'set_budget'])
+  it('defines the read tools, the two document tools and the two write tools, in a fixed order', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_goals', 'list_bank_inbox', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {

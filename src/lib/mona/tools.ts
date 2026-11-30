@@ -68,6 +68,25 @@ export const TOOLS: Tool[] = [
     input_schema: noInput,
   },
   {
+    name: 'list_documents',
+    description: 'Documents she has saved in Mona (agreements, court orders, receipts, statements, letters): id, name, type, date and what each is about. Use the id with ask_document.',
+    input_schema: noInput,
+  },
+  {
+    name: 'ask_document',
+    description:
+      'Reads one of her saved documents and answers a question about it, quoting the relevant words. Use it when she asks what a document says. It reports what the document says, not legal advice: for what it means for her, suggest a lawyer or legal aid. Mona Plus only.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        document_id: { type: 'string', description: 'From list_documents.' },
+        question: { type: 'string', description: 'What to find out, in plain words.' },
+      },
+      additionalProperties: false,
+      required: ['document_id', 'question'],
+    },
+  },
+  {
     name: 'add_spending',
     description:
       'Propose logging something she spent. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. category_id must be a variable or flexible category id from list_budgets.',
@@ -98,6 +117,8 @@ export const TOOLS: Tool[] = [
 ]
 
 export const WRITE_TOOLS = new Set(['add_spending', 'set_budget'])
+/** Run on the server with her session (they read storage and call the model), not by runTool. */
+export const DOCUMENT_TOOLS = new Set(['list_documents', 'ask_document'])
 
 // ---------------------------------------------------------------- proposals
 

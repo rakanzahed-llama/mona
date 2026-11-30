@@ -4,7 +4,8 @@ import { fetchHousehold } from '~/lib/household-data'
 import { longDate } from '~/lib/dates'
 import { ChatRequest, MAX_TURNS_PER_THREAD, echoForHistory, plausibleToday, skippedToolResults, type DisplayItem, type StreamEvent } from '~/lib/mona/chat'
 import { SYSTEM_PROMPT, turnContext } from '~/lib/mona/prompt'
-import { TOOLS, ToolInputError, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
+import { DOCUMENT_TOOLS, TOOLS, ToolInputError, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
+import { runDocumentTool } from '~/lib/mona/documents.server'
 import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom, type LimitReason } from '~/lib/mona/usage'
 import { serverEnv } from '~/lib/server-env.server'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
@@ -18,7 +19,7 @@ const MAX_TOOL_ROUNDS = 6
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 /** Checks her per-minute, per-day and monthly limits. Returns why she's over, or null. */
-async function overLimit(userId: string): Promise<LimitReason | null> {
+async function overLimit(userId: string, plus: boolean): Promise<LimitReason | null> {
   const env = serverEnv()
   const db = getServiceSupabase()
   const now = Date.now()
@@ -31,10 +32,16 @@ async function overLimit(userId: string): Promise<LimitReason | null> {
   ])
   if (minute.error || day.error || month.error) throw new Error('usage lookup failed')
   if ((minute.count ?? 0) >= env.MONA_AI_PER_MINUTE) return 'per_minute'
-  if ((day.count ?? 0) >= env.MONA_AI_PER_DAY) return 'per_day'
+  if ((day.count ?? 0) >= (plus ? env.MONA_PLUS_PER_DAY : env.MONA_AI_PER_DAY)) return 'per_day'
   const spent = (month.data ?? []).reduce((t, r) => t + Number(r.cost_usd), 0)
-  if (spent >= env.MONA_AI_MONTHLY_CAP_USD) return 'monthly_cap'
+  if (spent >= (plus ? env.MONA_PLUS_MONTHLY_CAP_USD : env.MONA_AI_MONTHLY_CAP_USD)) return 'monthly_cap'
   return null
+}
+
+/** Mona Plus is active for her right now (read with the service role, so it can't be faked). */
+async function isPlusUser(userId: string): Promise<boolean> {
+  const { data } = await getServiceSupabase().from('plus_redemptions').select('plus_until').eq('user_id', userId).gt('plus_until', new Date().toISOString()).limit(1)
+  return !!data?.length
 }
 
 function friendlyError(err: unknown): string {
@@ -77,8 +84,9 @@ export const Route = createFileRoute('/api/mona')({
           return json(503, { error: 'Ask Mona isn’t set up yet.' })
         }
 
-        const limit = await overLimit(userId)
-        if (limit) return json(429, { error: LIMIT_MESSAGE[limit], limit: true })
+        const plus = await isPlusUser(userId)
+        const limit = await overLimit(userId, plus)
+        if (limit) return json(429, { error: LIMIT_MESSAGE[limit] + (plus || limit === 'per_minute' ? '' : ' Mona Plus has higher limits.'), limit: true })
 
         // Load or start her thread (Row-Level Security keeps it hers).
         let thread: { id: string; messages: Anthropic.Beta.BetaMessageParam[]; display: DisplayItem[]; proposals: Record<string, Proposal> }
@@ -172,6 +180,13 @@ export const Route = createFileRoute('/api/mona')({
 
                 const results: Anthropic.Beta.BetaToolResultBlockParam[] = []
                 for (const tu of toolUses) {
+                  if (DOCUMENT_TOOLS.has(tu.name)) {
+                    // Her documents, read with her own session (storage policies apply).
+                    const out = await runDocumentTool(tu.name, tu.input, { db, userId, plus, client, signal: request.signal })
+                    usage = addUsage(usage, out.usage)
+                    results.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(out.result) })
+                    continue
+                  }
                   try {
                     const out = runTool(tu.name, tu.input, household, body.today, () => crypto.randomUUID())
                     if (out.proposal) {

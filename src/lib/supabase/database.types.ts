@@ -187,6 +187,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"documents": {
+                  Row: {
+                    "arrangement_id": string | null,"child_cost_id": string | null,"created_at": string,"document_date": string | null,"id": string,"kind": string,"mime_type": string,"note": string | null,"size_bytes": number,"storage_path": string,"support_receipt_id": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrangement_id"?: string | null,"child_cost_id"?: string | null,"created_at"?: string,"document_date"?: string | null,"id"?: string,"kind"?: string,"mime_type": string,"note"?: string | null,"size_bytes": number,"storage_path": string,"support_receipt_id"?: string | null,"title": string,"user_id"?: string
+                  }
+                  Update: {
+                    "arrangement_id"?: string | null,"child_cost_id"?: string | null,"created_at"?: string,"document_date"?: string | null,"id"?: string,"kind"?: string,"mime_type"?: string,"note"?: string | null,"size_bytes"?: number,"storage_path"?: string,"support_receipt_id"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_arrangement_id_user_id_fkey"
+      columns: ["arrangement_id","user_id"]
+isOneToOne: false
+      referencedRelation: "arrangements"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "documents_child_cost_id_user_id_fkey"
+      columns: ["child_cost_id","user_id"]
+isOneToOne: false
+      referencedRelation: "shared_child_costs"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "documents_support_receipt_id_user_id_fkey"
+      columns: ["support_receipt_id","user_id"]
+isOneToOne: false
+      referencedRelation: "support_receipts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"error_reports": {
                   Row: {
                     "created_at": string,"id": number,"message": string,"release": string | null,"route": string | null,"source": string,"stack": string | null,"user_agent": string | null,"user_id": string | null
@@ -211,6 +243,20 @@ isOneToOne: false
                   }
                   Update: {
                     "account_type"?: string,"balance"?: number,"id"?: string,"institution"?: string | null,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"helpers": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"helper_user_id": string | null,"id": string,"invite_expires_at": string | null,"invite_hash": string | null,"label": string,"last_viewed_at": string | null,"owner_name": string,"sections": (string)[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"helper_user_id"?: string | null,"id"?: string,"invite_expires_at"?: string | null,"invite_hash"?: string | null,"label": string,"last_viewed_at"?: string | null,"owner_name"?: string,"sections": (string)[],"user_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"helper_user_id"?: string | null,"id"?: string,"invite_expires_at"?: string | null,"invite_hash"?: string | null,"label"?: string,"last_viewed_at"?: string | null,"owner_name"?: string,"sections"?: (string)[],"user_id"?: string
                   }
                   Relationships: [
                     
@@ -379,8 +425,26 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "complete_onboarding":
+            "accept_helper_invite":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"complete_onboarding":
 { Args: { "p_accounts": Json,"p_categories": Json,"p_debts": Json,"p_goals": Json,"p_income": Json,"p_profile": Json }; Returns: undefined
+                           },
+"create_helper_invite":
+{ Args: { "p_label": string,"p_sections": (string)[] }; Returns: Json
+                           },
+"helper_can_read":
+{ Args: { "p_owner": string,"p_section": string }; Returns: boolean
+                           },
+"helper_can_read_folder":
+{ Args: { "p_folder": string,"p_section": string }; Returns: boolean
+                           },
+"helper_seen":
+{ Args: { "p_owner": string }; Returns: undefined
+                           },
+"is_plus":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "mfa_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean

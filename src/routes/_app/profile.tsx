@@ -8,6 +8,7 @@ import { usePdfExport } from '~/components/usePdfExport'
 import { LegalLinks } from '~/components/LegalPage'
 import { MonaPlus } from '~/components/profile/MonaPlus'
 import { SafetySettings } from '~/components/profile/SafetySettings'
+import { Helpers } from '~/components/profile/Helpers'
 import { Reminders } from '~/components/profile/Reminders'
 import { TwoStep } from '~/components/profile/TwoStep'
 import { Amt, Big, Card, Field, Grid, Head, List, Muted, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
@@ -46,23 +47,27 @@ async function everything(demo: boolean, d: HouseholdData) {
     if (r.error) throw r.error
     return r.data ?? []
   }
-  const [income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations] = await Promise.all([
-    all(db.from('income_sources').select('*')),
-    all(db.from('budget_categories').select('*')),
-    all(db.from('financial_accounts').select('*')),
-    all(db.from('debts').select('*')),
-    all(db.from('transactions').select('*').order('spent_on')),
-    all(db.from('savings_goals').select('*')),
-    all(db.from('shared_child_costs').select('*')),
-    all(db.from('support_receipts').select('*').order('month')),
-    all(db.from('arrangements').select('*')),
-    all(db.from('arrangement_payments').select('*').order('month')),
-    all(db.from('bank_items').select('*').order('posted_on')),
-    all(db.from('bank_rules').select('*')),
-    all(db.from('checklist_progress').select('task_key, completed_at')),
-    all(db.from('chat_threads').select('title, display, updated_at').order('updated_at')),
+  // Every query names her: helpers can also read rows others shared with them.
+  const me = d.profile.user_id
+  const [income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations, documents] = await Promise.all([
+    all(db.from('income_sources').select('*').eq('user_id', me)),
+    all(db.from('budget_categories').select('*').eq('user_id', me)),
+    all(db.from('financial_accounts').select('*').eq('user_id', me)),
+    all(db.from('debts').select('*').eq('user_id', me)),
+    all(db.from('transactions').select('*').eq('user_id', me).order('spent_on')),
+    all(db.from('savings_goals').select('*').eq('user_id', me)),
+    all(db.from('shared_child_costs').select('*').eq('user_id', me)),
+    all(db.from('support_receipts').select('*').eq('user_id', me).order('month')),
+    all(db.from('arrangements').select('*').eq('user_id', me)),
+    all(db.from('arrangement_payments').select('*').eq('user_id', me).order('month')),
+    all(db.from('bank_items').select('*').eq('user_id', me).order('posted_on')),
+    all(db.from('bank_rules').select('*').eq('user_id', me)),
+    all(db.from('checklist_progress').select('task_key, completed_at').eq('user_id', me)),
+    all(db.from('chat_threads').select('title, display, updated_at').eq('user_id', me).order('updated_at')),
+    // Her documents' details. The files themselves are downloaded from Documents.
+    all(db.from('documents').select('title, kind, document_date, mime_type, size_bytes, note, created_at').eq('user_id', me)),
   ])
-  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations }
+  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations, documents }
 }
 
 function Profile() {
@@ -213,10 +218,11 @@ function Profile() {
           </div>
         </Card>
 
-        <TwoStep />
+        <TwoStep userId={user.id} demo={demo} />
         <SafetySettings data={data} />
         <Reminders data={data} />
         <MonaPlus />
+        <Helpers />
 
         <Card>
           <Row>

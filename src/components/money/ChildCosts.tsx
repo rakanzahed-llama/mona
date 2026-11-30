@@ -6,6 +6,7 @@ import { HELP } from '~/lib/field-help'
 import { shortDate } from '~/lib/dates'
 import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
 import { toChildCosts } from '~/lib/household-data'
+import { DocLink, useLinkedDocs } from './DocLink'
 
 type ChildCost = DbRow<'shared_child_costs'>
 
@@ -17,6 +18,7 @@ export function ChildCosts({ data, today }: { data: HouseholdData; today: IsoDat
   const { change } = useChange()
   const { openForm } = useSheets()
   const ledger = childCostLedger(toChildCosts(data))
+  const linked = useLinkedDocs()
   const newestFirst = [...ledger.entries].reverse()
 
   function editCost(x: ChildCost | null) {
@@ -117,6 +119,7 @@ export function ChildCosts({ data, today }: { data: HouseholdData; today: IsoDat
                     {shortDate(item.date)}
                     {repay ? (item.name ? ` · ${item.name}` : '') : ` · ${item.paidBy === 'me' ? 'you paid' : 'they paid'} · your share ${item.herSharePct}%`}
                     {item.settled ? ' · settled' : effect !== 0 ? ` · balance ${running >= 0 ? '+' : '−'}${fmt(Math.abs(running))}` : ''}
+                    <DocLink docs={linked('child_cost_id', item.id)} />
                   </div>
                 </div>
                 <Amt>

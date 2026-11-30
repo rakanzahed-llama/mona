@@ -1,15 +1,22 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { AuthForm, AuthShell } from '~/components/AuthForm'
 import { getSessionUser } from '~/lib/auth.functions'
+import { Next, nextPath } from '~/lib/next'
 
 export const Route = createFileRoute('/signup')({
-  beforeLoad: async () => {
-    if (await getSessionUser()) throw redirect({ to: '/home' })
+  validateSearch: Next,
+  beforeLoad: async ({ search }) => {
+    if (await getSessionUser()) throw redirect({ to: nextPath(search.next) })
   },
   head: () => ({ meta: [{ title: 'Create account · Mona' }] }),
-  component: () => (
-    <AuthShell title="Create your account" sub="Your information stays private to you.">
-      <AuthForm mode="signup" />
-    </AuthShell>
-  ),
+  component: Signup,
 })
+
+function Signup() {
+  const { next } = Route.useSearch()
+  return (
+    <AuthShell title="Create your account" sub={next === 'helper' ? 'Create an account to see what was shared with you. Your account is private to you.' : 'Your information stays private to you.'}>
+      <AuthForm mode="signup" next={next} />
+    </AuthShell>
+  )
+}

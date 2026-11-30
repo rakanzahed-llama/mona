@@ -50,6 +50,20 @@ describe('lawyer summary', () => {
   })
 })
 
+describe('documents on file', () => {
+  it('lists her documents by date when she has any', () => {
+    expect(lawyerSummary(demo(), TODAY).sections.map((x) => x.heading)).not.toContain('Documents on file')
+    const r = lawyerSummary(demo(), TODAY, [
+      { title: 'Swim receipt', kind: 'receipt', document_date: '2026-11-02', created_at: '2026-11-03T10:00:00Z' },
+      { title: 'Temporary agreement', kind: 'agreement', document_date: '2026-07-01', created_at: '2026-11-01T10:00:00Z' },
+    ])
+    expect(tables(r, 'Documents on file')[0]?.rows.map((x) => x.slice(0, 3))).toEqual([
+      ['Temporary agreement', 'Agreement', '1 Jul 2026'],
+      ['Swim receipt', 'Receipt', '2 Nov 2026'],
+    ])
+  })
+})
+
 describe('PDF files', () => {
   it('renders the lawyer summary and support history as real PDFs, with the footer on every page', async () => {
     for (const report of [lawyerSummary(demo(), TODAY), supportHistoryReport(demo(), TODAY)]) {

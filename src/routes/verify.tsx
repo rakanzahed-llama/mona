@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { AuthShell } from '~/components/AuthForm'
 import { btn, inputCls } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
+import { Next, nextPath } from '~/lib/next'
 import { signOut } from '~/lib/sign-out'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
@@ -12,10 +13,11 @@ const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your authe
 
 /** The second step of sign-in, for accounts with two-step sign-in turned on. */
 export const Route = createFileRoute('/verify')({
-  beforeLoad: async () => {
+  validateSearch: Next,
+  beforeLoad: async ({ search }) => {
     const user = await getSessionUser()
-    if (!user) throw redirect({ to: '/login', replace: true })
-    if (!user.needsCode) throw redirect({ to: '/home', replace: true })
+    if (!user) throw redirect({ to: '/login', search: { next: search.next }, replace: true })
+    if (!user.needsCode) throw redirect({ to: nextPath(search.next), replace: true })
   },
   head: () => ({ meta: [{ title: 'Enter your code · Mona' }] }),
   component: Verify,
@@ -23,6 +25,7 @@ export const Route = createFileRoute('/verify')({
 
 function Verify() {
   const qc = useQueryClient()
+  const { next } = Route.useSearch()
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -48,7 +51,7 @@ function Verify() {
       return setError(err.status === 429 ? 'Too many tries. Please wait a minute and try again.' : 'That code didn’t work. Codes change every 30 seconds, so try the newest one.')
     }
     // A full page load, so the server sees the upgraded session.
-    window.location.replace('/home')
+    window.location.replace(nextPath(next))
   }
 
   return (

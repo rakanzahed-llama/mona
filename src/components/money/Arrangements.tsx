@@ -8,6 +8,7 @@ import { shortDate } from '~/lib/dates'
 import { toHousehold, useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
 import { toArrangementPayments, toArrangements } from '~/lib/household-data'
 import { markArrangementPaidOps } from '~/lib/support-actions'
+import { DocLink, useLinkedDocs } from './DocLink'
 
 type Arrangement = DbRow<'arrangements'>
 const PAYERS: [string, string][] = [
@@ -31,6 +32,7 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
   const check = (id: string) => checks.find((c) => c.id === id)
   const missing = data.arrangements.filter((a) => check(a.id)?.state === 'missing')
   const bills = data.categories.filter((c) => c.bucket === 'fixed')
+  const linked = useLinkedDocs()
 
   function edit(x: Arrangement | null) {
     const link = x?.category_id ? `cat:${x.category_id}` : x?.debt_id ? `debt:${x.debt_id}` : 'none'
@@ -132,6 +134,7 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
                     {c?.linkedName ? ` · ${c.linkedName}` : ''} · since {shortDate(a.start_date)}
                   </div>
                   {a.notes && <div className="mt-0.5 text-sm break-words text-soft italic">{a.notes}</div>}
+                  <DocLink docs={linked('arrangement_id', a.id)} />
                 </div>
                 <Amt>
                   {c?.amount != null ? `${fmt(c.amount)}/mo` : ''}

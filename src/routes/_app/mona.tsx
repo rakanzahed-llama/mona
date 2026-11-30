@@ -403,7 +403,8 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
     if (status === 'cancelled') return
     const fail = () => {
       onStatus(p.id, 'failed')
-      if (!demo && threadId) void getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' })
+      // Awaited inside, because a Supabase query only runs once it's awaited.
+      if (!demo && threadId) void (async () => await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' }))()
     }
     const category = household?.categories.find((c) => c.id === p.categoryId)
     if (!category) return fail()

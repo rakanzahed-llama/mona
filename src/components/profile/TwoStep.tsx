@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useToast } from '~/components/Toast'
 import { Card, Field, Muted, Pill, Row, btn, inputCls } from '~/components/ui'
-import { useIsDemo, useUserId } from '~/lib/household'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 /** "ABCD EFGH IJKL …": easier to read and copy by hand. Authenticator apps ignore the spaces. */
@@ -21,9 +20,7 @@ interface Setup {
  * Two-step sign-in with an authenticator app (TOTP, through Supabase). Once it's on,
  * the database itself refuses her data until the code is entered at each sign-in.
  */
-export function TwoStep() {
-  const demo = useIsDemo()
-  const userId = useUserId()
+export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo?: boolean; onDone?: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [setup, setSetup] = useState<Setup | null>(null)
@@ -84,6 +81,7 @@ export function TwoStep() {
     setCode('')
     await qc.invalidateQueries({ queryKey: key })
     toast.show('Two-step sign-in is on')
+    onDone?.()
   }
 
   async function turnOff() {

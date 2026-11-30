@@ -25,6 +25,12 @@ function Terms() {
         change them.
       </p>
 
+      <h2>Trusted helpers</h2>
+      <p>
+        If you invite a helper, they can see the sections you choose, read-only, until you remove them. You’re responsible for choosing who to invite. Helpers must keep what they see private and use two-step sign-in. If someone
+        pressures you to share, you can remove them at any time; they aren’t told.
+      </p>
+
       <h2>Your account</h2>
       <ul>
         <li>You must be 18 or over and give a real email address.</li>
@@ -41,7 +47,18 @@ function Terms() {
       <p>What you put in Mona stays yours. You give us permission to store and process it only to run Mona for you, as the privacy policy describes.</p>
 
       <h2>Mona Plus and codes</h2>
-      <p>Codes for Mona Plus are given out by us or our partners. Each one has its own length and expiry, can’t be exchanged for money, and may be withdrawn if misused. [Describe what Mona Plus includes.]</p>
+      <p>
+        Mona Plus adds: a three-month look ahead and “what if” planning; a private folder for documents, which Ask Mona can read when you ask; read-only sharing with a trusted helper you choose; live bank connections (when
+        available); and higher Ask Mona limits. Everything you need to see where you stand stays free, including all safety features.
+      </p>
+      <p>
+        When Mona Plus ends, you keep everything you made: you can still see, download and delete your documents, and helpers you added keep their access until you remove them. You just can’t add new ones. Codes for Mona Plus are
+        given out by us or our partners. Each one has its own length and expiry, can’t be exchanged for money, and may be withdrawn if misused.
+      </p>
+      <p>
+        Mona Plus costs US$4.99 a month or US$49 a year [local prices, for example in AED, to be confirmed], plus any tax that applies. It renews automatically until you cancel, and you can cancel at any time in the app; it
+        stays on until the end of the period you paid for. The charge appears on your statement under a neutral name [statement name to be confirmed], not “Mona”. [Refund terms to be confirmed.]
+      </p>
 
       <h2>Availability and changes</h2>
       <p>We work hard to keep Mona running and your information safe, but we can’t promise it will always be available or error-free. We may change or stop features, and we’ll tell you in advance about changes that matter.</p>

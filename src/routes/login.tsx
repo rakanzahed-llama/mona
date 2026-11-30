@@ -1,15 +1,22 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { AuthForm, AuthShell } from '~/components/AuthForm'
 import { getSessionUser } from '~/lib/auth.functions'
+import { Next, nextPath } from '~/lib/next'
 
 export const Route = createFileRoute('/login')({
-  beforeLoad: async () => {
-    if (await getSessionUser()) throw redirect({ to: '/home' })
+  validateSearch: Next,
+  beforeLoad: async ({ search }) => {
+    if (await getSessionUser()) throw redirect({ to: nextPath(search.next) })
   },
   head: () => ({ meta: [{ title: 'Sign in · Mona' }] }),
-  component: () => (
-    <AuthShell title="Welcome back" sub="Sign in to see where things stand.">
-      <AuthForm mode="login" />
-    </AuthShell>
-  ),
+  component: Login,
 })
+
+function Login() {
+  const { next } = Route.useSearch()
+  return (
+    <AuthShell title="Welcome back" sub={next ? 'Sign in to see what was shared with you.' : 'Sign in to see where things stand.'}>
+      <AuthForm mode="login" next={next} />
+    </AuthShell>
+  )
+}

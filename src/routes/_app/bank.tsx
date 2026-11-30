@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
+import { LiveBank } from '~/components/LiveBank'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Amt, Card, Grid, Head, Pill, Row, Sheet, Stack, btn, linkBtn } from '~/components/ui'
 import { csvProvider, ruleFor } from '~/lib/bank'
@@ -222,6 +223,7 @@ function Bank() {
     <>
       <Head title="Bank & imports" sub="Transactions land here first. Nothing counts in your budget until you include it." action={<AddSpendingButton />} />
       <Stack>
+        <LiveBank />
         <Grid>
           <Card>
             <h2>Connected banks</h2>

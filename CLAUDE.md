@@ -48,6 +48,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 
 ## Ask Mona
 - Read tools: `get_money_overview`, `list_budgets`, `list_recent_spending`, `list_bills`, `list_goals`, `list_bank_inbox`
+- Document tools (`src/lib/mona/documents.server.ts`): `list_documents`, and `ask_document` (Mona Plus), which reads one file in a separate request and returns only a short quoted answer, so files never enter the saved conversation.
 - Write tools: `add_spending`, `set_budget`. These NEVER write directly. They return a pending proposal, and the UI renders a confirmation card (amount, category, date, budget impact) with Confirm and Cancel. Data changes only when she taps Confirm.
 - Tone: calm, warm, plain words, no jargon, no judgement, short answers (about 110 words). Bold the key number. Acknowledge stress before numbers. For legal, tax or investment decisions, give general information and suggest a professional or legal aid.
 - Rate-limit per user and cap monthly AI cost per user.
@@ -66,6 +67,9 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Two-step sign-in (TOTP) is optional. Once she has a verified factor, the database refuses her data until the session is `aal2` (`public.mfa_ok()`), and server code that uses the service role must call `verifiedUserId()` from `src/lib/mfa.server.ts` first. `fetchHousehold` names `user_id` in every query so it is safe with the service role.
 - Every response gets security headers (CSP, HSTS, no framing, no caching of pages) and server functions refuse cross-site calls: `src/start.ts`.
 - Errors go to the private `error_reports` table through `logError` / `logServerError` (scrubbed by `src/lib/scrub.ts`). Never log her messages, amounts or names. There is no third-party error service.
+- Mona Plus (`src/lib/plus.ts`, `public.is_plus()`): planning (look-ahead, what-if), documents, trusted helpers, live bank connections (plumbing only, `bank-live.server.ts`), higher Ask Mona limits. Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, and existing helpers stay until she removes them. Never gate safety features or her core picture.
+- Trusted helpers (`0009_plus.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
+- Documents live in the private `documents` storage bucket under `<user id>/`. "Delete my data" deletes her files before deleting the user (storage isn't cascaded).
 - Push reminders: at most one a day, wording only from `notifications.ts`, chosen by `pickReminder` in `src/lib/reminders.ts`, sent by the `/api/cron/reminders` job (Vercel Cron, `CRON_SECRET`). Deploy steps: `docs/DEPLOY.md`.
 - Every screen with advice carries "General information, not financial or legal advice" where relevant.
 
