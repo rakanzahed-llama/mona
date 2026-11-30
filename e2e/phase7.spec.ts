@@ -160,8 +160,12 @@ test.describe('two-step sign-in', () => {
     const card = page.getByTestId('two-step')
     await card.getByRole('button', { name: 'Turn on two-step sign-in' }).click()
     await expect(card.getByRole('img', { name: /QR code/ })).toBeVisible()
-    secret = (await card.getByTestId('totp-secret').innerText()).trim()
-    await card.getByLabel('2. Enter the 6-digit code it shows').fill(totp(secret))
+    secret = (await card.getByTestId('totp-secret').innerText()).replace(/\s/g, '')
+    await card.getByLabel('3. Enter the 6-digit code your app shows').fill(totp(secret))
+    if (process.env.MONA_SHOTS) await card.screenshot({ path: `${process.env.MONA_SHOTS}/two-step-setup.png` })
+    // She has to confirm she saved her setup key before it turns on.
+    await expect(card.getByRole('button', { name: 'Turn it on' })).toBeDisabled()
+    await card.getByLabel('I’ve saved my setup key somewhere safe').check()
     await card.getByRole('button', { name: 'Turn it on' }).click()
     await expect(card.getByText('On', { exact: true })).toBeVisible()
 

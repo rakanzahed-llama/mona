@@ -6,6 +6,9 @@ import { Card, Field, Muted, Pill, Row, btn, inputCls } from '~/components/ui'
 import { useIsDemo, useUserId } from '~/lib/household'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
+/** "ABCD EFGH IJKL …": easier to read and copy by hand. Authenticator apps ignore the spaces. */
+const groupKey = (secret: string) => secret.replace(/(.{4})/g, '$1 ').trim()
+
 const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code your app shows.')
 
 interface Setup {
@@ -28,6 +31,8 @@ export function TwoStep() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmOff, setConfirmOff] = useState(false)
+  const [savedKey, setSavedKey] = useState(false)
+  const [copied, setCopied] = useState(false)
   const key = ['mfa', userId]
 
   const factors = useQuery({
@@ -50,12 +55,24 @@ export function TwoStep() {
     const { data, error: err } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}` })
     setBusy(false)
     if (err || !data) return setError('Two-step sign-in couldn’t be set up right now. Please try again.')
+    setSavedKey(false)
+    setCopied(false)
     setSetup({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret })
+  }
+
+  async function copyKey(secret: string) {
+    try {
+      await navigator.clipboard.writeText(secret)
+      setCopied(true)
+    } catch {
+      toast.show('Couldn’t copy. Select the key and copy it instead.')
+    }
   }
 
   async function confirm(e: FormEvent) {
     e.preventDefault()
     if (!setup) return
+    if (!savedKey) return setError('Please save your setup key first. It’s how you get back in on a new phone.')
     setError('')
     const parsed = Code.safeParse(code.replace(/\s/g, ''))
     if (!parsed.success) return setError(parsed.error.issues[0]!.message)
@@ -108,19 +125,39 @@ export function TwoStep() {
 
       {setup && (
         <form onSubmit={(e) => void confirm(e)} noValidate className="mt-4">
-          <p className="text-sm">1. In your authenticator app, add an account and scan this code.</p>
+          <p className="text-sm font-semibold">1. Add Mona to your authenticator app</p>
+          <p className="mt-1 text-sm text-soft">In the app, add an account and scan this code.</p>
           <img src={setup.qr} alt="QR code to add Mona to your authenticator app" width={180} height={180} className="my-3 rounded-[12px] bg-white p-2" />
-          <p className="text-sm text-soft">
-            Can’t scan? Enter this setup key instead. Keep a copy somewhere safe: it’s how you’d move to a new phone.
-          </p>
-          <code className="my-2 block rounded-[10px] bg-bg px-3 py-2 text-sm break-all select-all" data-testid="totp-secret">
-            {setup.secret}
-          </code>
-          <Field label="2. Enter the 6-digit code it shows" htmlFor="mfa-new">
-            <input id="mfa-new" className={inputCls} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />
-          </Field>
+
+          <div className="mt-2 rounded-[14px] bg-amber-bg px-4 py-3.5" data-testid="setup-key">
+            <p className="text-sm font-semibold">2. Save your setup key</p>
+            <p className="mt-1 text-sm">
+              If you lose or change your phone, this key is how you get back in: add it to an authenticator app on the new phone. <b>You’ll only see it now.</b>
+            </p>
+            <code className="my-2.5 block rounded-[10px] bg-card px-3 py-2.5 font-mono text-[15px] tracking-wide break-all select-all" data-testid="totp-secret">
+              {groupKey(setup.secret)}
+            </code>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btn('ghost', 'sm')} onClick={() => void copyKey(setup.secret)}>
+                {copied ? 'Copied' : 'Copy key'}
+              </button>
+            </div>
+            <p className="mt-2 text-[13px] text-soft">
+              Keep it somewhere only you can open, like a password manager, or write it on paper and keep it safe. Don’t save it on a shared device or send it to an email someone else can read.
+            </p>
+            <label className="mt-2.5 flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+              <input type="checkbox" className="mt-0.5 size-[20px] flex-none accent-sage" checked={savedKey} onChange={(e) => setSavedKey(e.target.checked)} />
+              I’ve saved my setup key somewhere safe
+            </label>
+          </div>
+
+          <div className="mt-4">
+            <Field label="3. Enter the 6-digit code your app shows" htmlFor="mfa-new">
+              <input id="mfa-new" className={inputCls} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />
+            </Field>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={btn('solid', 'sm')} disabled={busy}>
+            <button type="submit" className={btn('solid', 'sm')} disabled={busy || !savedKey}>
               {busy ? 'Checking…' : 'Turn it on'}
             </button>
             <button

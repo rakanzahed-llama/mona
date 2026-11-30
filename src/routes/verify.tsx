@@ -86,7 +86,7 @@ function Verify() {
       </div>
       {lost && (
         <p className="mt-2 text-sm text-soft">
-          If you saved your setup key, add it to an authenticator app on your new phone. Otherwise, contact Mona support from the email on your account and we’ll help you get back in safely. For your protection, we’ll ask some questions first.
+          If you saved your setup key when you turned this on, open an authenticator app on your new phone, choose to enter a setup key (instead of scanning), and type it in. Then enter the code it shows here. If you didn’t save it, contact Mona support from the email on your account and we’ll help you get back in safely. For your protection, we’ll ask some questions first.
         </p>
       )}
     </AuthShell>
