@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Card, Head, Stack } from '~/components/ui'
+import { GLOSSARY } from '~/lib/glossary'
 import { ALL_LESSONS, LESSON_GROUPS, readingMinutes } from '~/lib/lessons'
 
 export const Route = createFileRoute('/_app/learn/')({
@@ -12,6 +13,17 @@ function Learn() {
     <>
       <Head title="Learn" sub={`${ALL_LESSONS.length} short lessons in plain language. General information, not legal or financial advice.`} />
       <Stack>
+        <Card className="border-sage">
+          <Link to="/learn/glossary" className="flex min-h-11 items-center justify-between gap-3 text-ink no-underline">
+            <span>
+              <span className="block font-heading text-[22px]">Money words, explained</span>
+              <span className="mt-0.5 block text-sm text-soft">Liability, equity, compound interest, APR and {GLOSSARY.length - 4} more, in plain language with small examples.</span>
+            </span>
+            <span className="flex-none font-semibold text-sage" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </Card>
         {LESSON_GROUPS.map((g) => (
           <Card key={g.group}>
             <h2 className="mb-1.5">{g.group}</h2>

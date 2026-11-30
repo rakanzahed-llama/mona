@@ -29,6 +29,7 @@ import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AppLearnIndexRouteImport } from './routes/_app/learn.index'
 import { Route as AppLearnSlugRouteImport } from './routes/_app/learn.$slug'
+import { Route as AppLearnGlossaryRouteImport } from './routes/_app/learn.glossary'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -129,6 +130,11 @@ const AppLearnSlugRoute = AppLearnSlugRouteImport.update({
   path: '/learn/$slug',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLearnGlossaryRoute = AppLearnGlossaryRouteImport.update({
+  id: '/learn/glossary',
+  path: '/learn/glossary',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/learn/$slug': typeof AppLearnSlugRoute
+  '/learn/glossary': typeof AppLearnGlossaryRoute
   '/learn/': typeof AppLearnIndexRoute
 }
 export interface FileRoutesByTo {
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/learn/$slug': typeof AppLearnSlugRoute
+  '/learn/glossary': typeof AppLearnGlossaryRoute
   '/learn': typeof AppLearnIndexRoute
 }
 export interface FileRoutesById {
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/_app/learn/$slug': typeof AppLearnSlugRoute
+  '/_app/learn/glossary': typeof AppLearnGlossaryRoute
   '/_app/learn/': typeof AppLearnIndexRoute
 }
 export interface FileRouteTypes {
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/api/mona'
     | '/auth/callback'
     | '/learn/$slug'
+    | '/learn/glossary'
     | '/learn/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/api/mona'
     | '/auth/callback'
     | '/learn/$slug'
+    | '/learn/glossary'
     | '/learn'
   id:
     | '__root__'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/api/mona'
     | '/auth/callback'
     | '/_app/learn/$slug'
+    | '/_app/learn/glossary'
     | '/_app/learn/'
   fileRoutesById: FileRoutesById
 }
@@ -415,6 +427,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLearnSlugRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/learn/glossary': {
+      id: '/_app/learn/glossary'
+      path: '/learn/glossary'
+      fullPath: '/learn/glossary'
+      preLoaderRoute: typeof AppLearnGlossaryRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -430,6 +449,7 @@ interface AppRouteChildren {
   AppMoneyRoute: typeof AppMoneyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppLearnSlugRoute: typeof AppLearnSlugRoute
+  AppLearnGlossaryRoute: typeof AppLearnGlossaryRoute
   AppLearnIndexRoute: typeof AppLearnIndexRoute
 }
 
@@ -445,6 +465,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoneyRoute: AppMoneyRoute,
   AppProfileRoute: AppProfileRoute,
   AppLearnSlugRoute: AppLearnSlugRoute,
+  AppLearnGlossaryRoute: AppLearnGlossaryRoute,
   AppLearnIndexRoute: AppLearnIndexRoute,
 }
 

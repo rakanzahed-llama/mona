@@ -1,0 +1,113 @@
+import { useState } from 'react'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { Card, Disclaimer, inputCls } from '~/components/ui'
+import { GLOSSARY, searchGlossary, type GlossaryTerm } from '~/lib/glossary'
+import { findLesson } from '~/lib/lessons'
+
+export const Route = createFileRoute('/_app/learn/glossary')({
+  head: () => ({ meta: [{ title: 'Money words, explained · Mona' }] }),
+  component: Glossary,
+})
+
+function Term({ g }: { g: GlossaryTerm }) {
+  const lesson = g.lesson ? findLesson(g.lesson)?.lesson : null
+  return (
+    <div id={g.id} className="scroll-mt-24 border-t border-line py-4 first:border-t-0" data-testid="glossary-term">
+      <dt className="text-[17px] font-semibold">
+        {g.term}
+        {g.aka?.length ? <span className="ml-2 text-sm font-normal text-soft">also {g.aka.slice(0, 3).join(', ')}</span> : null}
+      </dt>
+      <dd className="m-0 mt-1">
+        <p>{g.meaning}</p>
+        {g.example && (
+          <p className="mt-2 rounded-[12px] bg-bg px-3 py-2 text-[15px]">
+            <span className="font-semibold">For example: </span>
+            {g.example}
+          </p>
+        )}
+        {g.inMona && (
+          <p className="mt-2 text-sm text-soft">
+            <span className="font-semibold text-sage">In Mona: </span>
+            {g.inMona}
+          </p>
+        )}
+        {lesson && (
+          <Link to="/learn/$slug" params={{ slug: lesson.slug }} className="mt-1.5 inline-block text-sm font-semibold text-sage">
+            Read more: {lesson.title} →
+          </Link>
+        )}
+      </dd>
+    </div>
+  )
+}
+
+function Glossary() {
+  const [q, setQ] = useState('')
+  const results = searchGlossary(q)
+  const letters = [...new Set(GLOSSARY.map((g) => g.term[0]!.toUpperCase()))]
+  const byLetter = letters.map((l) => [l, GLOSSARY.filter((g) => g.term[0]!.toUpperCase() === l)] as const)
+
+  return (
+    <article className="max-w-[72ch]">
+      <Link to="/learn" className="text-sm font-semibold text-sage">
+        ← All lessons
+      </Link>
+      <h1 className="mt-5">Money words, explained</h1>
+      <p className="mt-3 text-[17px] leading-[1.6]">
+        Money talk is full of words that make simple ideas sound complicated. You don’t need to know them all. Look one up when it comes up, in a letter from the bank, a lawyer’s email or a form.
+      </p>
+
+      <div className="sticky top-0 z-10 -mx-1 mt-5 bg-bg px-1 py-2">
+        <label htmlFor="glossary-search" className="sr-only">
+          Search money words
+        </label>
+        <input id="glossary-search" type="search" className={inputCls} placeholder={`Search ${GLOSSARY.length} words, like equity or APR`} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        {!q && (
+          <nav aria-label="Jump to letter" className="mt-2 flex flex-wrap gap-x-1 gap-y-0.5">
+            {letters.map((l) => (
+              <a key={l} href={`#letter-${l}`} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-sm font-semibold text-sage no-underline">
+                {l}
+              </a>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      {q ? (
+        <Card className="mt-3">
+          {results.length ? (
+            <dl className="m-0">
+              {results.map((g) => (
+                <Term key={g.id} g={g} />
+              ))}
+            </dl>
+          ) : (
+            <p className="text-soft">No match for “{q}”. Try a shorter word, or ask Mona what it means.</p>
+          )}
+        </Card>
+      ) : (
+        byLetter.map(([letter, terms]) => (
+          <section key={letter} id={`letter-${letter}`} className="mt-4 scroll-mt-28" aria-labelledby={`h-${letter}`}>
+            <h2 id={`h-${letter}`} className="mb-1 text-sage">
+              {letter}
+            </h2>
+            <Card>
+              <dl className="m-0">
+                {terms.map((g) => (
+                  <Term key={g.id} g={g} />
+                ))}
+              </dl>
+            </Card>
+          </section>
+        ))
+      )}
+
+      <Card className="mt-6">
+        <p>
+          Still not sure what something means? <Link to="/mona" state={{ ask: 'Can you explain a money word for me in plain language?' }} className="font-semibold text-sage">Ask Mona</Link>, in your own words.
+        </p>
+      </Card>
+      <Disclaimer />
+    </article>
+  )
+}
