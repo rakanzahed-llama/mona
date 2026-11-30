@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { notificationText, type NotificationKind } from './notifications'
 
-const KINDS: NotificationKind[] = ['bill_due', 'support_check', 'arrangement_check', 'bank_review', 'weekly_checkin']
+const KINDS: NotificationKind[] = ['bill_due', 'support_check', 'arrangement_check', 'bank_review', 'weekly_checkin', 'test']
 
 describe('notifications', () => {
   it('never show amounts, currency or details', () => {

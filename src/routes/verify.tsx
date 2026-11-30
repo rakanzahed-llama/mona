@@ -1,0 +1,94 @@
+import { useState, type FormEvent } from 'react'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import { AuthShell } from '~/components/AuthForm'
+import { btn, inputCls } from '~/components/ui'
+import { getSessionUser } from '~/lib/auth.functions'
+import { signOut } from '~/lib/sign-out'
+import { getBrowserSupabase } from '~/lib/supabase/client'
+
+const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app.')
+
+/** The second step of sign-in, for accounts with two-step sign-in turned on. */
+export const Route = createFileRoute('/verify')({
+  beforeLoad: async () => {
+    const user = await getSessionUser()
+    if (!user) throw redirect({ to: '/login', replace: true })
+    if (!user.needsCode) throw redirect({ to: '/home', replace: true })
+  },
+  head: () => ({ meta: [{ title: 'Enter your code · Mona' }] }),
+  component: Verify,
+})
+
+function Verify() {
+  const qc = useQueryClient()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [lost, setLost] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    const parsed = Code.safeParse(code.replace(/\s/g, ''))
+    if (!parsed.success) return setError(parsed.error.issues[0]!.message)
+    setBusy(true)
+    const db = getBrowserSupabase()
+    const factors = await db.auth.mfa.listFactors()
+    const totp = factors.data?.totp.find((f) => f.status === 'verified')
+    if (!totp) {
+      setBusy(false)
+      return setError('We couldn’t find your authenticator app. Please sign in again.')
+    }
+    const { error: err } = await db.auth.mfa.challengeAndVerify({ factorId: totp.id, code: parsed.data })
+    if (err) {
+      setBusy(false)
+      setCode('')
+      return setError(err.status === 429 ? 'Too many tries. Please wait a minute and try again.' : 'That code didn’t work. Codes change every 30 seconds, so try the newest one.')
+    }
+    // A full page load, so the server sees the upgraded session.
+    window.location.replace('/home')
+  }
+
+  return (
+    <AuthShell title="Enter your code" sub="Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Mona.">
+      <form onSubmit={(e) => void submit(e)} noValidate>
+        <label htmlFor="mfa-code" className="mb-1.5 block text-sm font-semibold">
+          6-digit code
+        </label>
+        <input
+          id="mfa-code"
+          className={`${inputCls} text-center text-2xl tracking-[0.3em]`}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={7}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          autoFocus
+        />
+        {error && (
+          <p role="alert" className="mt-3 rounded-[12px] bg-rose-bg px-3.5 py-2.5 text-sm text-rose">
+            {error}
+          </p>
+        )}
+        <button className={btn('solid', 'md', 'mt-4 w-full')} disabled={busy}>
+          {busy ? 'Checking…' : 'Continue'}
+        </button>
+      </form>
+      <div className="mt-4 flex flex-wrap justify-between gap-2">
+        <button type="button" className={btn('plain', 'sm')} onClick={() => setLost((x) => !x)} aria-expanded={lost}>
+          Lost your phone?
+        </button>
+        <button type="button" className={btn('plain', 'sm')} onClick={() => void signOut(qc)}>
+          Sign out
+        </button>
+      </div>
+      {lost && (
+        <p className="mt-2 text-sm text-soft">
+          If you saved your setup key, add it to an authenticator app on your new phone. Otherwise, contact Mona support from the email on your account and we’ll help you get back in safely. For your protection, we’ll ask some questions first.
+        </p>
+      )}
+    </AuthShell>
+  )
+}

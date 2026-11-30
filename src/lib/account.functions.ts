@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 import { getServiceSupabase } from '~/lib/supabase/service.server'
+import { verifiedUserId } from '~/lib/mfa.server'
 
 /**
  * "Delete my data": permanently deletes her account. Every table references her
@@ -11,9 +12,9 @@ import { getServiceSupabase } from '~/lib/supabase/service.server'
 export const deleteMyAccount = createServerFn({ method: 'POST' })
   .validator(z.object({ confirm: z.literal('DELETE') }))
   .handler(async (): Promise<{ ok: boolean }> => {
-    const claims = await getServerSupabase().auth.getClaims()
-    if (claims.error || !claims.data) return { ok: false }
-    const userId = claims.data.claims.sub
+    // Only a fully signed-in session (including any second step) can delete the account.
+    const userId = await verifiedUserId(getServerSupabase())
+    if (!userId) return { ok: false }
     const { error } = await getServiceSupabase().auth.admin.deleteUser(userId)
     if (error) {
       console.error('Delete my data failed:', error.status)

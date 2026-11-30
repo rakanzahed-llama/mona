@@ -60,22 +60,26 @@ export function check(res: { error: { message: string; code?: string } | null })
   if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code })
 }
 
+/**
+ * Every query names her user id, so this is also safe with the service role (the daily
+ * reminders job), which isn't limited by Row-Level Security.
+ */
 export async function fetchHousehold(db: Supabase, userId: string, today: IsoDate = todayIso()): Promise<HouseholdData> {
   const month = monthStart(today)
   const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments] = await Promise.all([
     db.from('profiles').select('*').eq('user_id', userId).single(),
-    db.from('income_sources').select('*').order('created_at'),
-    db.from('budget_categories').select('*').eq('archived', false).order('sort_order').order('created_at'),
-    db.from('financial_accounts').select('*').order('updated_at'),
-    db.from('debts').select('*').order('updated_at'),
-    db.from('transactions').select('*').gte('spent_on', month).lte('spent_on', monthEnd(today)).order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
-    db.from('savings_goals').select('*').order('created_at'),
-    db.from('shared_child_costs').select('*').order('incurred_on', { ascending: false }),
-    db.from('support_receipts').select('*').order('month'),
-    db.from('bank_items').select('*').or(`posted_on.gte.${month},status.eq.review`).order('posted_on', { ascending: false }).order('created_at'),
-    db.from('bank_rules').select('*').order('created_at'),
-    db.from('arrangements').select('*').order('created_at'),
-    db.from('arrangement_payments').select('*').order('month'),
+    db.from('income_sources').select('*').eq('user_id', userId).order('created_at'),
+    db.from('budget_categories').select('*').eq('user_id', userId).eq('archived', false).order('sort_order').order('created_at'),
+    db.from('financial_accounts').select('*').eq('user_id', userId).order('updated_at'),
+    db.from('debts').select('*').eq('user_id', userId).order('updated_at'),
+    db.from('transactions').select('*').eq('user_id', userId).gte('spent_on', month).lte('spent_on', monthEnd(today)).order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
+    db.from('savings_goals').select('*').eq('user_id', userId).order('created_at'),
+    db.from('shared_child_costs').select('*').eq('user_id', userId).order('incurred_on', { ascending: false }),
+    db.from('support_receipts').select('*').eq('user_id', userId).order('month'),
+    db.from('bank_items').select('*').eq('user_id', userId).or(`posted_on.gte.${month},status.eq.review`).order('posted_on', { ascending: false }).order('created_at'),
+    db.from('bank_rules').select('*').eq('user_id', userId).order('created_at'),
+    db.from('arrangements').select('*').eq('user_id', userId).order('created_at'),
+    db.from('arrangement_payments').select('*').eq('user_id', userId).order('month'),
   ])
   const items = must(bankItems)
   return {

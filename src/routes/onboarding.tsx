@@ -14,6 +14,7 @@ export const Route = createFileRoute('/onboarding')({
   beforeLoad: async () => {
     const user = await getSessionUser()
     if (!user) throw redirect({ to: '/login', replace: true })
+    if (user.needsCode) throw redirect({ to: '/verify', replace: true })
     if (user.onboarded) throw redirect({ to: '/home', replace: true })
     return { user }
   },

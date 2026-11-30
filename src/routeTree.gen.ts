@@ -13,8 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AppAffordRouteImport } from './routes/_app/afford'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
@@ -30,6 +34,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AppLearnIndexRouteImport } from './routes/_app/learn.index'
 import { Route as AppLearnSlugRouteImport } from './routes/_app/learn.$slug'
 import { Route as AppLearnGlossaryRouteImport } from './routes/_app/learn.glossary'
+import { Route as ApiCronRemindersRouteImport } from './routes/api/cron/reminders'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,14 +55,34 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
+  id: '/manifest.webmanifest',
+  path: '/manifest.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyRoute = VerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAffordRoute = AppAffordRouteImport.update({
@@ -135,13 +160,22 @@ const AppLearnGlossaryRoute = AppLearnGlossaryRouteImport.update({
   path: '/learn/glossary',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiCronRemindersRoute = ApiCronRemindersRouteImport.update({
+  id: '/api/cron/reminders',
+  path: '/api/cron/reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
+  '/verify': typeof VerifyRoute
   '/afford': typeof AppAffordRoute
   '/bank': typeof AppBankRoute
   '/budget': typeof AppBudgetRoute
@@ -156,14 +190,19 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/learn/$slug': typeof AppLearnSlugRoute
   '/learn/glossary': typeof AppLearnGlossaryRoute
+  '/api/cron/reminders': typeof ApiCronRemindersRoute
   '/learn/': typeof AppLearnIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
+  '/verify': typeof VerifyRoute
   '/afford': typeof AppAffordRoute
   '/bank': typeof AppBankRoute
   '/budget': typeof AppBudgetRoute
@@ -178,6 +217,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/learn/$slug': typeof AppLearnSlugRoute
   '/learn/glossary': typeof AppLearnGlossaryRoute
+  '/api/cron/reminders': typeof ApiCronRemindersRoute
   '/learn': typeof AppLearnIndexRoute
 }
 export interface FileRoutesById {
@@ -186,8 +226,12 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/demo': typeof DemoRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
+  '/verify': typeof VerifyRoute
   '/_app/afford': typeof AppAffordRoute
   '/_app/bank': typeof AppBankRoute
   '/_app/budget': typeof AppBudgetRoute
@@ -202,6 +246,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/_app/learn/$slug': typeof AppLearnSlugRoute
   '/_app/learn/glossary': typeof AppLearnGlossaryRoute
+  '/api/cron/reminders': typeof ApiCronRemindersRoute
   '/_app/learn/': typeof AppLearnIndexRoute
 }
 export interface FileRouteTypes {
@@ -210,8 +255,12 @@ export interface FileRouteTypes {
     | '/'
     | '/demo'
     | '/login'
+    | '/manifest.webmanifest'
     | '/onboarding'
+    | '/privacy'
     | '/signup'
+    | '/terms'
+    | '/verify'
     | '/afford'
     | '/bank'
     | '/budget'
@@ -226,14 +275,19 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/learn/$slug'
     | '/learn/glossary'
+    | '/api/cron/reminders'
     | '/learn/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/demo'
     | '/login'
+    | '/manifest.webmanifest'
     | '/onboarding'
+    | '/privacy'
     | '/signup'
+    | '/terms'
+    | '/verify'
     | '/afford'
     | '/bank'
     | '/budget'
@@ -248,6 +302,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/learn/$slug'
     | '/learn/glossary'
+    | '/api/cron/reminders'
     | '/learn'
   id:
     | '__root__'
@@ -255,8 +310,12 @@ export interface FileRouteTypes {
     | '/_app'
     | '/demo'
     | '/login'
+    | '/manifest.webmanifest'
     | '/onboarding'
+    | '/privacy'
     | '/signup'
+    | '/terms'
+    | '/verify'
     | '/_app/afford'
     | '/_app/bank'
     | '/_app/budget'
@@ -271,6 +330,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/_app/learn/$slug'
     | '/_app/learn/glossary'
+    | '/api/cron/reminders'
     | '/_app/learn/'
   fileRoutesById: FileRoutesById
 }
@@ -279,10 +339,15 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DemoRoute: typeof DemoRoute
   LoginRoute: typeof LoginRoute
+  ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   OnboardingRoute: typeof OnboardingRoute
+  PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
+  TermsRoute: typeof TermsRoute
+  VerifyRoute: typeof VerifyRoute
   ApiMonaRoute: typeof ApiMonaRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  ApiCronRemindersRoute: typeof ApiCronRemindersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -315,6 +380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manifest.webmanifest': {
+      id: '/manifest.webmanifest'
+      path: '/manifest.webmanifest'
+      fullPath: '/manifest.webmanifest'
+      preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
       id: '/onboarding'
       path: '/onboarding'
@@ -322,11 +394,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify': {
+      id: '/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof VerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/afford': {
@@ -434,6 +527,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLearnGlossaryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/cron/reminders': {
+      id: '/api/cron/reminders'
+      path: '/api/cron/reminders'
+      fullPath: '/api/cron/reminders'
+      preLoaderRoute: typeof ApiCronRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -476,20 +576,26 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DemoRoute: DemoRoute,
   LoginRoute: LoginRoute,
+  ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   OnboardingRoute: OnboardingRoute,
+  PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,
+  TermsRoute: TermsRoute,
+  VerifyRoute: VerifyRoute,
   ApiMonaRoute: ApiMonaRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  ApiCronRemindersRoute: ApiCronRemindersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

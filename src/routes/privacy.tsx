@@ -1,0 +1,105 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { LegalPage } from '~/components/LegalPage'
+
+export const Route = createFileRoute('/privacy')({
+  head: () => ({ meta: [{ title: 'Privacy policy · Mona' }] }),
+  component: Privacy,
+})
+
+function Privacy() {
+  return (
+    <LegalPage title="Privacy policy" updated="[date]">
+      <p>
+        Mona helps you run your household money on your own. What you put in Mona is personal, and some of it may be about a difficult time. This policy explains, in plain words, what Mona keeps, why, who helps us run it, and the
+        choices you have. Mona is run by [legal name of the company], [address] (“we”).
+      </p>
+
+      <h2>The short version</h2>
+      <ul>
+        <li>Your information is used only to run Mona for you. We don’t sell it, rent it or use it for advertising.</li>
+        <li>No advertising or tracking tools, and no third-party cookies.</li>
+        <li>You can download everything, and “Delete my data” permanently deletes your account and all of it.</li>
+        <li>Each person can only ever see their own information. This is enforced by the database itself.</li>
+      </ul>
+
+      <h2>What Mona keeps</h2>
+      <ul>
+        <li>
+          <b>Your account:</b> your email address, your first name, and how you sign in (password or Google). If you turn on two-step sign-in, the secret for your authenticator app.
+        </li>
+        <li>
+          <b>What you enter:</b> income, support payments, budget, spending, accounts, debts, goals, shared child costs, arrangements, checklist progress and settings.
+        </li>
+        <li>
+          <b>Bank statements you upload:</b> the transactions in the file. Mona never asks for or stores your bank password.
+        </li>
+        <li>
+          <b>Ask Mona:</b> your conversations, so you can come back to them, and a usage log (amount of text and cost, not content) for fair-use limits.
+        </li>
+        <li>
+          <b>Reminders:</b> if you turn them on, a technical address for your device so reminders can reach it.
+        </li>
+        <li>
+          <b>Error reports:</b> when something breaks, a short technical report. Amounts, emails and long numbers are removed before it’s saved, and reports are deleted after 90 days.
+        </li>
+      </ul>
+
+      <h2>Who helps us run Mona</h2>
+      <p>These companies process information on our behalf, only to provide Mona:</p>
+      <ul>
+        <li>
+          <b>Supabase</b>: our database and sign-in. Your information is stored in [region, for example Tokyo, Japan].
+        </li>
+        <li>
+          <b>Vercel</b>: hosts the app and runs it when you use it.
+        </li>
+        <li>
+          <b>Anthropic</b>: provides the AI behind Ask Mona. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. Under its commercial terms, Anthropic doesn’t use this
+          information to train its models. [Confirm current terms and data retention before launch.]
+        </li>
+        <li>
+          <b>Your device’s push service</b> (Apple, Google or Mozilla) carries reminders, if you turn them on. Reminders never contain amounts, names or details.
+        </li>
+        <li>
+          <b>Google</b>, if you choose to sign in with it.
+        </li>
+      </ul>
+
+      <h2>On your device</h2>
+      <p>
+        Mona uses a few cookies and small pieces of storage that are needed for it to work: to keep you signed in, to remember discreet mode, to remember the app lock on this device, and to remember when you’ve dismissed a
+        suggestion. PDFs you make are created on your device and aren’t uploaded.
+      </p>
+
+      <h2>How long we keep it</h2>
+      <p>
+        Until you delete it or your account. “Delete my data” on your Profile deletes your account and everything in it straight away. Copies may remain in our hosting providers’ encrypted backups for up to [number] days
+        before they’re overwritten.
+      </p>
+
+      <h2>Your choices and rights</h2>
+      <ul>
+        <li>See and correct your information at any time in the app.</li>
+        <li>Download it: Profile, Export your data (CSV, JSON or PDF).</li>
+        <li>Delete it: Profile, Delete my data.</li>
+        <li>
+          Depending on where you live, you may have other rights, such as to object or to complain to a data protection authority. [List the laws that apply, for example GDPR, UK GDPR, CCPA, or the UAE PDPL.]
+        </li>
+      </ul>
+
+      <h2>Safety</h2>
+      <p>
+        If someone may be checking your phone or controlling your money, Mona has a quick exit button, a discreet mode, a device lock and two-step sign-in. If you’re in danger, please contact local emergency services or a
+        domestic abuse helpline.
+      </p>
+
+      <h2>Children</h2>
+      <p>Mona is for adults aged 18 and over.</p>
+
+      <h2>Changes and contact</h2>
+      <p>
+        If we change this policy in a way that matters, we’ll tell you in the app before it takes effect. Questions or requests: [privacy contact email].
+      </p>
+    </LegalPage>
+  )
+}

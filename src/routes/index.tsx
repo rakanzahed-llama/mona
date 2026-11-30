@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { LegalLinks } from '~/components/LegalPage'
 import { btn } from '~/components/ui'
 import { affordCheck, monthSpending } from '~/lib/finance'
 import { SARAH_TODAY, sarah } from '~/lib/fixtures/sarah'
@@ -63,6 +64,7 @@ function Landing() {
           </div>
         ))}
       </div>
+      <LegalLinks className="mx-auto mt-12 w-full max-w-[1100px]" />
     </main>
   )
 }

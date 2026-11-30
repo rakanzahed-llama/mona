@@ -15,6 +15,7 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
     const user = await getViewer()
     if (!user) throw redirect({ to: '/login', replace: true })
+    if (user.needsCode) throw redirect({ to: '/verify', replace: true })
     if (!user.onboarded) throw redirect({ to: '/onboarding', replace: true })
     return { user }
   },

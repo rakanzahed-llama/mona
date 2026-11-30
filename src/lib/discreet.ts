@@ -30,6 +30,10 @@ export function setDiscreetCookie(on: boolean): void {
 export function applyDiscreet(on: boolean): void {
   document.documentElement.toggleAttribute('data-discreet', on)
   for (const link of document.querySelectorAll('link[rel~="icon"]')) link.setAttribute('href', on ? NEUTRAL_ICON : APP_ICON)
+  for (const link of document.querySelectorAll('link[rel="apple-touch-icon"]')) link.setAttribute('href', on ? '/icons/notes-180.png' : '/icons/mona-180.png')
+  for (const meta of document.querySelectorAll('meta[name="apple-mobile-web-app-title"]')) meta.setAttribute('content', on ? NEUTRAL_NAME : APP_NAME)
+  // A different address makes the browser fetch the manifest again (it follows the cookie).
+  for (const link of document.querySelectorAll('link[rel="manifest"]')) link.setAttribute('href', on ? '/manifest.webmanifest?d=1' : '/manifest.webmanifest')
   if (on) document.title = NEUTRAL_NAME
 }
 
@@ -47,6 +51,9 @@ export const discreetScript = `(function(){
       if(!html.hasAttribute('data-discreet'))return;
       if(document.title!==name)document.title=name;
       var ls=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<ls.length;i++)if(ls[i].getAttribute('href')!==icon)ls[i].setAttribute('href',icon);
+      var t=document.querySelectorAll('link[rel="apple-touch-icon"]');for(var j=0;j<t.length;j++)if(t[j].getAttribute('href')!=='/icons/notes-180.png')t[j].setAttribute('href','/icons/notes-180.png');
+      var m=document.querySelectorAll('meta[name="apple-mobile-web-app-title"]');for(var k=0;k<m.length;k++)if(m[k].getAttribute('content')!==name)m[k].setAttribute('content',name);
+      var f=document.querySelectorAll('link[rel="manifest"]');for(var n=0;n<f.length;n++)if(f[n].getAttribute('href')!=='/manifest.webmanifest?d=1')f[n].setAttribute('href','/manifest.webmanifest?d=1');
     }
     fix();
     new MutationObserver(fix).observe(html,{subtree:true,childList:true,characterData:true});

@@ -187,6 +187,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"error_reports": {
+                  Row: {
+                    "created_at": string,"id": number,"message": string,"release": string | null,"route": string | null,"source": string,"stack": string | null,"user_agent": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"message": string,"release"?: string | null,"route"?: string | null,"source": string,"stack"?: string | null,"user_agent"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"message"?: string,"release"?: string | null,"route"?: string | null,"source"?: string,"stack"?: string | null,"user_agent"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"financial_accounts": {
                   Row: {
                     "account_type": string,"balance": number,"id": string,"institution": string | null,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"updated_at": string,"user_id": string
@@ -259,14 +273,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "auto_include_known_vendors": boolean,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"involvement": string | null,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"user_id": string
+                    "auto_include_known_vendors": boolean,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"involvement": string | null,"notify_arrangements": boolean,"notify_bills": boolean,"notify_review": boolean,"notify_support": boolean,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"last_sent_on": string | null,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"last_sent_on"?: string | null,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"last_sent_on"?: string | null,"p256dh"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -353,6 +381,9 @@ isOneToOne: false
           Functions: {
             "complete_onboarding":
 { Args: { "p_accounts": Json,"p_categories": Json,"p_debts": Json,"p_goals": Json,"p_income": Json,"p_profile": Json }; Returns: undefined
+                           },
+"mfa_ok":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "redeem_plus_code":
 { Args: { "p_code": string }; Returns: Json

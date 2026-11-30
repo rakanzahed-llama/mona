@@ -76,6 +76,9 @@ test.describe('sign in and sign out', () => {
     await page.evaluate(() => localStorage.setItem('mona-test', 'cached'))
     await page.getByRole('button', { name: 'Sign out' }).click()
     await expect(page).toHaveURL(/\/login$/)
+    // Sign-out ends with a full page load of /login (the router may get there first on its own).
+    await page.waitForFunction(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.name.endsWith('/login'))
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' })
 
     const left = await page.evaluate(() => ({
       local: Object.keys(localStorage),

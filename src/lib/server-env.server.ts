@@ -5,8 +5,18 @@ import { z } from 'zod'
  * routes. Nothing here has a VITE_ prefix, so Vite never puts it in the browser bundle.
  */
 const ServerEnv = z.object({
-  ANTHROPIC_API_KEY: z.string().min(20, 'ANTHROPIC_API_KEY is missing'),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, 'SUPABASE_SERVICE_ROLE_KEY is missing'),
+  /** Ask Mona. Without it, Ask Mona says it isn't set up (the rest of the app works). */
+  ANTHROPIC_API_KEY: z.string().min(20).optional(),
+  /** Push reminders (web push). Without them, reminders are off. */
+  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+  VITE_VAPID_PUBLIC_KEY: z.string().min(20).optional(),
+  /** A contact for push services: your site address (https://...) or mailto:. */
+  VAPID_SUBJECT: z.string().regex(/^(https:\/\/|mailto:)/).optional(),
+  /** Vercel sends it with each scheduled run; the reminders job refuses requests without it. */
+  CRON_SECRET: z.string().min(16).optional(),
+  /** Short commit id, set by Vercel, recorded with error reports. */
+  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   /** Monthly Ask Mona spend per user, in US dollars. */
   MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(5),
   /** Messages per user per minute and per day. */
@@ -20,7 +30,7 @@ let cached: ServerEnv | null = null
 export function serverEnv(): ServerEnv {
   if (cached) return cached
   // Local runs: read .env.local if the host hasn't set the variables (deploy targets set them).
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     try {
       process.loadEnvFile('.env.local')
     } catch {

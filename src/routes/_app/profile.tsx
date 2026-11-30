@@ -5,8 +5,11 @@ import { useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { usePdfExport } from '~/components/usePdfExport'
+import { LegalLinks } from '~/components/LegalPage'
 import { MonaPlus } from '~/components/profile/MonaPlus'
 import { SafetySettings } from '~/components/profile/SafetySettings'
+import { Reminders } from '~/components/profile/Reminders'
+import { TwoStep } from '~/components/profile/TwoStep'
 import { Amt, Big, Card, Field, Grid, Head, List, Muted, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
 import { deleteMyAccount } from '~/lib/account.functions'
 import { getDemoChecklist, leaveDemo, resetDemo } from '~/lib/demo'
@@ -14,6 +17,7 @@ import { downloadFile, summaryText, transactionsCsv } from '~/lib/export'
 import { formatMoney as fmt } from '~/lib/format'
 import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
 import { SITUATIONS } from '~/lib/onboarding'
+import { turnOffReminders } from '~/lib/push-client'
 import { signOut, wipeBrowserData } from '~/lib/sign-out'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
@@ -209,7 +213,9 @@ function Profile() {
           </div>
         </Card>
 
+        <TwoStep />
         <SafetySettings data={data} />
+        <Reminders data={data} />
         <MonaPlus />
 
         <Card>
@@ -252,6 +258,7 @@ function Profile() {
             )}
           </div>
         </Card>
+        <LegalLinks />
       </Stack>
 
       <Sheet open={summary !== null} onClose={() => setSummary(null)} label="Your summary">
@@ -290,6 +297,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       return setError('That didn’t work. Nothing was deleted. Please check your connection and try again.')
     }
     // Gone on the server. Now clear everything this device kept, and leave.
+    await turnOffReminders(null).catch(() => undefined)
     await qc.cancelQueries()
     qc.clear()
     await getBrowserSupabase()

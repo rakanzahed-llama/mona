@@ -114,7 +114,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       shares_child_costs: true,
       child_cost_share_pct: 50,
       auto_include_known_vendors: false,
-      discreet_mode: false,
+      discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true,
       created_at: created,
       onboarded_at: created,
     },

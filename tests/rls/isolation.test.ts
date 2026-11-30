@@ -149,6 +149,12 @@ const TABLES: TableSpec[] = [
     forge: (a) => ({ user_id: a, title: 'Forged', payer: 'me' }),
   },
   {
+    table: 'push_subscriptions',
+    match: () => ({ id: ids.push_subscriptions! }),
+    change: { endpoint: 'https://push.example/changed' },
+    forge: (a) => ({ user_id: a, endpoint: 'https://push.example/forged', p256dh: 'x', auth: 'y' }),
+  },
+  {
     table: 'arrangement_payments',
     match: () => ({ id: ids.arrangement_payments! }),
     change: { paid_on: '2020-01-01' },
@@ -205,6 +211,7 @@ beforeAll(async () => {
   await insertAs(A, 'checklist_progress', { task_key: 'u1' })
   ids.chat_threads = await insertAs(A, 'chat_threads', { title: 'Hello' })
   ids.arrangements = await insertAs(A, 'arrangements', { title: 'He pays the phone', payer: 'former_partner', category_id: ids.budget_categories })
+  ids.push_subscriptions = await insertAs(A, 'push_subscriptions', { endpoint: 'https://push.example/a', p256dh: 'key', auth: 'secret' })
   ids.arrangement_payments = await insertAs(A, 'arrangement_payments', { arrangement_id: ids.arrangements, month: '2026-11-01', paid_on: '2026-11-20' })
 })
 

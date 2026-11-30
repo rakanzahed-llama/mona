@@ -9,6 +9,8 @@ import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom, type Li
 import { serverEnv } from '~/lib/server-env.server'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 import { getServiceSupabase } from '~/lib/supabase/service.server'
+import { verifiedUserId } from '~/lib/mfa.server'
+import { logServerError } from '~/lib/errors.server'
 import type { Json } from '~/lib/supabase/database.types'
 
 const MAX_TOOL_ROUNDS = 6
@@ -52,9 +54,9 @@ export const Route = createFileRoute('/api/mona')({
     handlers: {
       POST: async ({ request }) => {
         const db = getServerSupabase()
-        const claims = await db.auth.getClaims()
-        if (claims.error || !claims.data) return json(401, { error: 'Please sign in again.' })
-        const userId = claims.data.claims.sub
+        // Signed in, with any second step done (Ask Mona's usage log is written with the service role).
+        const userId = await verifiedUserId(db)
+        if (!userId) return json(401, { error: 'Please sign in again.' })
 
         let body: ChatRequest
         try {
@@ -69,6 +71,7 @@ export const Route = createFileRoute('/api/mona')({
         let env
         try {
           env = serverEnv()
+          if (!env.ANTHROPIC_API_KEY) throw new Error('missing key')
         } catch {
           console.error('Ask Mona: server environment is not configured')
           return json(503, { error: 'Ask Mona isn’t set up yet.' })
@@ -197,7 +200,9 @@ export const Route = createFileRoute('/api/mona')({
               send({ t: 'done' })
             } catch (err) {
               if (!request.signal.aborted) {
-                console.error('Ask Mona turn failed:', err instanceof Anthropic.APIError ? `${err.status} ${err.name}` : err instanceof Error ? err.message : 'unknown')
+                // Only the error type and status are logged: never her message or the model's reply.
+                const what = err instanceof Anthropic.APIError ? new Error(`Anthropic ${err.status} ${err.name}`) : err
+                void logServerError('/api/mona', what, userId)
                 send({ t: 'error', text: friendlyError(err) })
               }
             } finally {

@@ -123,6 +123,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             {error}
           </p>
         )}
+        {mode === 'signup' && (
+          <p className="mb-3.5 text-sm text-soft">
+            By creating an account, you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy policy</Link>.
+          </p>
+        )}
         <button className={btnCls} disabled={busy}>
           {busy ? 'One moment…' : mode === 'signup' ? 'Create account' : 'Sign in'}
         </button>
