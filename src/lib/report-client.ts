@@ -5,6 +5,8 @@ const MAX_PER_PAGE = 10
 
 /** Sends an error to the private error log. Same message once per page load; at most 10. */
 export function report(e: unknown): void {
+  // After quick exit the page is emptied on purpose, so React's complaints aren't real errors.
+  if (document.documentElement.hasAttribute('data-exited')) return
   const err = e instanceof Error ? e : new Error(typeof e === 'string' ? e : 'Non-error thrown')
   const key = `${err.name}:${err.message}`
   if (sent.has(key) || sent.size >= MAX_PER_PAGE) return

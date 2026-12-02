@@ -26,7 +26,7 @@ export const quickExitScript = `(function(){
   function toSignIn(){if(gone&&document.visibilityState!=='hidden')location.replace('/login')}
   function go(){
     if(gone)return;gone=true;
-    var h=document.documentElement;h.style.display='none';document.title='';
+    var h=document.documentElement;h.setAttribute('data-exited','');h.style.display='none';document.title='';
     try{document.body&&(document.body.innerHTML='')}catch(e){}
     signOutHere();
     try{window.dispatchEvent(new Event('mona-quick-exit'))}catch(e){}
