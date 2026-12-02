@@ -55,7 +55,7 @@ export function Reminders({ data }: { data: HouseholdData }) {
     setBusy(true)
     const r = await sendTestReminder().catch(() => null)
     setBusy(false)
-    toast.show(r?.sent ? 'Test reminder sent' : 'The test didn’t send. Please try again in a moment.')
+    toast.show(r?.sent ? 'Test reminder sent' : r && !r.configured ? 'Reminders aren’t set up on the server yet. Please try again later.' : 'The test didn’t send. Please try again in a moment.')
   }
 
   const note =

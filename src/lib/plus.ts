@@ -40,5 +40,5 @@ export const PLUS_FEATURES = [
   ['Documents', 'Keep agreements, court orders and receipts in one private place, and ask Mona about them.'],
   ['Trusted helper', 'Let a counsellor, lawyer or friend see the parts you choose, read-only.'],
   ['Live bank connections', 'Transactions arrive by themselves (coming soon).'],
-  ['More Ask Mona', '150 questions a day instead of 30.'],
+  ['More Ask Mona', '50 questions a day instead of 15.'],
 ] as const

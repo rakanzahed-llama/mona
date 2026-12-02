@@ -9,6 +9,17 @@ let client: Supabase | undefined
 
 /** Browser client. Uses the public key only; Row-Level Security limits it to her own rows. */
 export function getBrowserSupabase(): Supabase {
-  client ??= createBrowserClient<Database>(publicEnv.VITE_SUPABASE_URL, publicEnv.VITE_SUPABASE_ANON_KEY)
+  if (!client) {
+    const c = createBrowserClient<Database>(publicEnv.VITE_SUPABASE_URL, publicEnv.VITE_SUPABASE_ANON_KEY)
+    // Quick exit removes the sign-in cookies; make sure this client doesn't put them back.
+    if (typeof window !== "undefined") window.addEventListener(QUICK_EXIT_EVENT, () => {
+      void c.auth.stopAutoRefresh()
+      void c.auth.signOut({ scope: 'local' }).catch(() => undefined)
+    })
+    client = c
+  }
   return client
 }
+
+/** Sent by the quick exit script (QuickExit.tsx). */
+export const QUICK_EXIT_EVENT = 'mona-quick-exit'

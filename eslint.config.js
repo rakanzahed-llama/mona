@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['node_modules', '.output', 'dist', 'src/routeTree.gen.ts', 'src/lib/supabase/database.types.ts', 'prototype', 'playwright-report', 'test-results'] },
+  { ignores: ['node_modules', '.output', '.vercel', 'dist', 'src/routeTree.gen.ts', 'src/lib/supabase/database.types.ts', 'prototype', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

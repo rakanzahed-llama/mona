@@ -1,5 +1,6 @@
 import { sendNotification, type PushSubscription } from 'web-push'
 import { notificationText, type NotificationKind } from './notifications'
+import { logServerError } from './errors.server'
 import { serverEnv } from './server-env.server'
 
 export interface StoredSubscription {
@@ -38,6 +39,15 @@ export async function sendReminder(sub: StoredSubscription, kind: NotificationKi
     return 'sent'
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
-    return status === 404 || status === 410 ? 'gone' : 'failed'
+    if (status === 404 || status === 410) return 'gone'
+    // Only the push service's host and status code: never her subscription or wording.
+    let host = 'unknown'
+    try {
+      host = new URL(sub.endpoint).host
+    } catch {
+      /* not a URL */
+    }
+    await logServerError('push', new Error(`Push to ${host} failed with status ${status ?? 'none'}`))
+    return 'failed'
   }
 }

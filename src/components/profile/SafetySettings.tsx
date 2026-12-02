@@ -4,7 +4,8 @@ import { useToast } from '~/components/Toast'
 import { Card, Muted, btn } from '~/components/ui'
 import { disableLock, enableLock, lockEnabled, lockSupported } from '~/lib/app-lock'
 import { NEUTRAL_NAME, appName, setDiscreetCookie } from '~/lib/discreet'
-import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
+import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
+import { getBrowserSupabase } from '~/lib/supabase/client'
 
 function Toggle({ id, label, sub, on, disabled, onChange }: { id: string; label: string; sub: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -18,11 +19,13 @@ function Toggle({ id, label, sub, on, disabled, onChange }: { id: string; label:
   )
 }
 
+const NOTE_KEY = 'mona-safety-note'
+
 /** Quick exit, discreet mode, the device lock and the credit report check. */
 export function SafetySettings({ data }: { data: HouseholdData }) {
   const demo = useIsDemo()
   const toast = useToast()
-  const { change } = useChange()
+  const userId = useUserId()
   const [supported, setSupported] = useState<boolean | null>(null)
   const [locked, setLocked] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -40,9 +43,45 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
     }
   }, [])
 
-  function setDiscreet(on: boolean) {
+  // After the reload below, say what changed.
+  useEffect(() => {
+    try {
+      const note = sessionStorage.getItem(NOTE_KEY)
+      if (note) {
+        sessionStorage.removeItem(NOTE_KEY)
+        toast.show(note)
+      }
+    } catch {
+      /* storage blocked */
+    }
+  }, [toast])
+
+  /**
+   * Saves it, then reloads the page: phone browsers (Chrome on iPhone especially)
+   * only pick up a new tab name and icon when a page loads.
+   */
+  async function setDiscreet(on: boolean) {
+    setBusy(true)
+    const { error } = await getBrowserSupabase().from('profiles').update({ discreet_mode: on }).eq('user_id', userId)
+    if (error) {
+      setBusy(false)
+      return toast.show('That didn’t save. Please try again.')
+    }
     setDiscreetCookie(on)
-    change([{ kind: 'profile', patch: { discreet_mode: on } }], { message: on ? `Discreet mode on. Mona now shows as “${NEUTRAL_NAME}”.` : 'Discreet mode off' })
+    const homeScreen = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+    const note = on
+      ? homeScreen
+        ? `Discreet mode is on. To change the name under the icon on your home screen too, delete the app from your home screen and add it again. It will be called “${NEUTRAL_NAME}”.`
+        : `Discreet mode is on. Mona now shows as “${NEUTRAL_NAME}”.`
+      : homeScreen
+        ? 'Discreet mode is off. To change the name on your home screen back, delete the app from your home screen and add it again.'
+        : 'Discreet mode is off.'
+    try {
+      sessionStorage.setItem(NOTE_KEY, note)
+    } catch {
+      /* the change still happened */
+    }
+    window.location.reload()
   }
 
   async function setLock(on: boolean) {
@@ -63,16 +102,16 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
     <Card>
       <h2>Safety and privacy</h2>
       <Muted className="mt-1.5">
-        <b className="font-semibold text-ink">Quick exit</b> is at the top of every screen. It hides Mona straight away and opens a weather search. On a keyboard, press Esc twice.
+        <b className="font-semibold text-ink">Quick exit</b> is at the top of every screen. It hides Mona straight away, opens a weather search and signs you out on this phone, so going back doesn’t open Mona. On a keyboard, press Esc twice.
       </Muted>
       <div className="mt-2">
         <Toggle
           id="discreet"
           label="Discreet mode"
-          sub={`Shows “${NEUTRAL_NAME}” and a plain icon instead of Mona, in the browser tab and in the app. Notifications never show amounts, and in discreet mode they don’t mention money at all.`}
+          sub={`Shows “${NEUTRAL_NAME}” and a plain icon instead of Mona, in the browser tab and in the app. Notifications never show amounts, and in discreet mode they don’t mention money at all. If Mona is already on your home screen, delete it and add it again to change the name there.`}
           on={discreet}
-          disabled={demo}
-          onChange={setDiscreet}
+          disabled={demo || busy}
+          onChange={(on) => void setDiscreet(on)}
         />
         <Toggle
           id="lock"

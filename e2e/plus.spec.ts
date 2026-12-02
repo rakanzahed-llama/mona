@@ -185,7 +185,7 @@ test.describe('Mona Plus with real accounts', () => {
     await two.getByRole('button', { name: 'Turn on two-step sign-in' }).click()
     const secret = (await two.getByTestId('totp-secret').innerText()).replace(/\s/g, '')
     await two.getByLabel('I’ve saved my setup key somewhere safe').check()
-    await two.getByLabel('3. Enter the 6-digit code your app shows').fill(totp(secret))
+    await two.getByLabel(/6-digit code the app shows/).fill(totp(secret))
     await two.getByRole('button', { name: 'Turn it on' }).click()
     await helperPage.getByRole('button', { name: 'Accept and view' }).click()
     await expect(helperPage.getByRole('heading', { level: 1 })).toHaveText('Shared by Olive')

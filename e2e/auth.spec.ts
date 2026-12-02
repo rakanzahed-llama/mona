@@ -23,6 +23,7 @@ test.describe('quick exit', () => {
     await expect(page).not.toHaveURL(/localhost:3100\/login/)
   })
 
+
   test('pressing Escape twice leaves too', async ({ page }) => {
     await go(page, '/login')
     await page.keyboard.press('Escape')
@@ -54,6 +55,23 @@ test.describe('sign in and sign out', () => {
 
   test.afterAll(async () => {
     if (userId) await admin.auth.admin.deleteUser(userId)
+  })
+
+  test('quick exit signs her out on this device, so going back to Mona needs her password', async ({ page }) => {
+    await go(page, '/login')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page).not.toHaveURL(/\/login$/)
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+    await page.getByRole('link', { name: 'Quick exit' }).click()
+    await expect(page).toHaveURL(/google\.com/)
+    const cookies = await page.context().cookies('http://localhost:3100')
+    expect(cookies.filter((c) => c.name.startsWith('sb-'))).toEqual([])
+    // Opening Mona again (in a new tab: the iPhone test browser can't leave the stand-in weather page).
+    const again = await page.context().newPage()
+    await go(again, '/home')
+    await expect(again).toHaveURL(/\/login$/)
   })
 
   test('wrong password shows a gentle message', async ({ page }) => {
@@ -88,8 +106,10 @@ test.describe('sign in and sign out', () => {
     }))
     expect(left).toEqual({ local: [], session: 0, authCookies: 0 })
 
-    await go(page, '/home')
-    await expect(page).toHaveURL(/\/login$/)
+    // Opening Mona again (in a new tab: the iPhone test browser can't leave the stand-in weather page).
+    const again = await page.context().newPage()
+    await go(again, '/home')
+    await expect(again).toHaveURL(/\/login$/)
   })
 })
 

@@ -11,8 +11,17 @@ const ServerEnv = z.object({
   /** Push reminders (web push). Without them, reminders are off. */
   VAPID_PRIVATE_KEY: z.string().min(20).optional(),
   VITE_VAPID_PUBLIC_KEY: z.string().min(20).optional(),
-  /** A contact for push services: your site address (https://...) or mailto:. */
-  VAPID_SUBJECT: z.string().regex(/^(https:\/\/|mailto:)/).optional(),
+  /**
+   * A contact for push services: your site address (https://...) or mailto:. Apple
+   * refuses localhost, so on the live site (Vercel) it's treated as not set and
+   * reminders say they aren't set up. Fine on your computer.
+   */
+  VAPID_SUBJECT: z
+    .string()
+    .regex(/^(https:\/\/|mailto:)/)
+    .optional()
+    .catch(undefined)
+    .transform((v) => (v && process.env.VERCEL && /^https:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/.test(v) ? undefined : v)),
   /** Vercel sends it with each scheduled run; the reminders job refuses requests without it. */
   CRON_SECRET: z.string().min(16).optional(),
   /** Short commit id, set by Vercel, recorded with error reports. */
@@ -22,8 +31,8 @@ const ServerEnv = z.object({
   MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(5),
   /** Messages per user per minute, and per day (free, and with Mona Plus). */
   MONA_AI_PER_MINUTE: z.coerce.number().int().positive().default(6),
-  MONA_AI_PER_DAY: z.coerce.number().int().positive().default(30),
-  MONA_PLUS_PER_DAY: z.coerce.number().int().positive().default(150),
+  MONA_AI_PER_DAY: z.coerce.number().int().positive().default(15),
+  MONA_PLUS_PER_DAY: z.coerce.number().int().positive().default(50),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
 

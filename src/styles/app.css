@@ -61,5 +61,35 @@
   :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
 }
 
+/* Phones: iOS can't size date and time fields like other inputs, so they overflowed
+   the form. Make them behave like a normal full-width text box. */
+input[type='date'], input[type='time'], input[type='month'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
+
+/* Added to the home screen (iOS 26): the phone blurs the top edge of the page under
+   the clock. Start the page below that band, and keep a solid strip there so nothing
+   scrolls through it looking smeared. */
+@media (display-mode: standalone) {
+  :root { --top-band: calc(env(safe-area-inset-top) + 18px); }
+  body { padding-top: var(--top-band); }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: var(--top-band);
+    background: var(--bg);
+    z-index: 55;
+    pointer-events: none;
+  }
+  [data-quick-exit] { top: calc(var(--top-band) + 4px) !important; }
+}
+
 /* App lock: hide everything but quick exit and the unlock screen until she unlocks. */
 html[data-locked] body > :not([data-quick-exit]):not(#app-lock):not(script) { visibility: hidden !important; }
