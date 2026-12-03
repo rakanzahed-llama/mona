@@ -12,6 +12,7 @@ import { useChecklist } from '~/components/useChecklist'
 import { SteadyScreen } from '~/components/SteadyScreen'
 import { goalsSummary } from '~/lib/goals'
 import { pathFor } from '~/lib/path'
+import { showCheckinCard, weekView } from '~/lib/week'
 
 export const Route = createFileRoute('/_app/home')({
   head: () => ({ meta: [{ title: 'Home · Mona' }] }),
@@ -216,6 +217,8 @@ function Home() {
           </Link>
         </Card>
 
+        <CheckinCard view={view} />
+
         <ProgressCard view={view} done={checklist.loaded ? checklist.done : null} />
 
         {notes.length > 0 && (
@@ -289,5 +292,56 @@ function ProgressCard({ view, done }: { view: NonNullable<ReturnType<typeof useM
       </Link>
       {j.steadyDone && !data.profile.steady_seen_at && <SteadyScreen onSeen={() => change([{ kind: 'profile', patch: { steady_seen_at: new Date().toISOString() } }])} />}
     </>
+  )
+}
+
+/** This device remembers the day it first showed the check-in card for a week (no money details). */
+const CHECKIN_SEEN_KEY = 'mona:checkin-seen'
+const noSubscribe = () => () => {}
+function readSeen(): string | null {
+  try {
+    return localStorage.getItem(CHECKIN_SEEN_KEY)
+  } catch {
+    return null // storage blocked: show it as a first visit
+  }
+}
+function writeSeen(v: string) {
+  try {
+    localStorage.setItem(CHECKIN_SEEN_KEY, v)
+  } catch {
+    // storage blocked: nothing to remember
+  }
+}
+
+/** The Sunday check-in card: on Sunday, or the day she first opens Mona in a new week (DESIGN.md 4.4). */
+function CheckinCard({ view }: { view: NonNullable<ReturnType<typeof useMoney>['view']> }) {
+  const { data, today } = view
+  const w = weekView(data, today)
+  const due = !!w && !w.done
+  const weekStart = w?.checkin.weekStart ?? ''
+  // Read on the device only (the server can't know what this device has shown).
+  const show = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      const r = showCheckinCard(today, weekStart, due, readSeen())
+      if (r.remember) writeSeen(r.remember)
+      return r.show
+    },
+    () => false,
+  )
+  if (!w || !show) return null
+  return (
+    <Link to="/week" className="flex items-center gap-3.5 rounded-[22px] bg-peach px-4 py-3.5 text-ink no-underline" data-testid="checkin-card">
+      <span className="grid size-11 flex-none place-items-center rounded-full bg-card text-amber" aria-hidden="true">
+        <Icon name="sun" size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-[light-dark(#4a3326,var(--ink))]">{w.thisWeek ? 'Your Sunday check-in is ready' : 'Your check-in for last week is ready'}</span>
+        <span className="block text-[15px] text-amber">{w.hasLeftover ? `You have ${fmt(w.checkin.leftover)} left over. It takes a minute.` : 'See how your week went. It takes a minute.'}</span>
+      </span>
+      <span className="text-amber">
+        <Icon name="chevron" size={16} strokeWidth={2} />
+      </span>
+    </Link>
   )
 }

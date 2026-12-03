@@ -126,7 +126,8 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
     const date = addDays(thisMonday, -7 * w + 4)
     contributions.push({ id: id(70 + w), user_id: U, goal_id: id(31), amount: 25, contributed_on: date, source: 'plan', created_at: `${date}T12:00:00.000Z` })
   }
-  contributions.push({ id: id(76), user_id: U, goal_id: id(32), amount: 30, contributed_on: addDays(thisMonday, -1), source: 'sunday_leftover', created_at: `${addDays(thisMonday, -1)}T18:00:00.000Z` })
+  // She started "Weekend by the sea" with $30 last Friday. Last week's Sunday check-in is still waiting.
+  contributions.push({ id: id(76), user_id: U, goal_id: id(32), amount: 30, contributed_on: addDays(thisMonday, -3), source: 'manual', created_at: `${addDays(thisMonday, -3)}T18:00:00.000Z` })
   const started = `${monthsAgo(4)}T00:00:00.000Z`
 
   return {
@@ -145,6 +146,8 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       no_debts: false,
       // She has seen "You're steady" already, so the example opens on Home, in Growing.
       steady_seen_at: started,
+      checkin_week: null,
+      notify_checkin: false,
     },
     income: [
       { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: created },

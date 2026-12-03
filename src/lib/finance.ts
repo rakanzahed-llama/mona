@@ -1233,6 +1233,12 @@ export function goalMilestones(current: number, target: number): Milestone[] {
     .map(([key, cents]) => ({ key, amount: fromCents(cents), reached: toCents(current) >= cents }))
 }
 
+/** Flexible charges across every month in `h.transactions`. Overspill is worked out within each month. */
+function allFlexibleCharges(h: Household): FlexibleCharge[] {
+  const months = [...new Set(h.transactions.map((t) => monthStart(t.spentOn)))]
+  return months.flatMap((m) => flexibleCharges(h.categories, monthTransactions(h.transactions, m)))
+}
+
 export interface WeekLeftover {
   /** Monday. */
   weekStart: IsoDate
@@ -1250,9 +1256,7 @@ export interface WeekLeftover {
  */
 export function recentWeeks(h: Household, today: IsoDate, since: IsoDate, weeks = 4): WeekLeftover[] {
   const weekly = weeklyBudget(plan(h).flexibleAllowance)
-  // Overspill is worked out within each month, so build the charges month by month.
-  const months = [...new Set(h.transactions.map((t) => monthStart(t.spentOn)))]
-  const charges = months.flatMap((m) => flexibleCharges(h.categories, monthTransactions(h.transactions, m)))
+  const charges = allFlexibleCharges(h)
   const out: WeekLeftover[] = []
   for (let i = 1; i <= weeks; i++) {
     const start = addDays(mondayOf(today), -7 * i)
@@ -1380,4 +1384,55 @@ export function suggestedWeekly(target: number, weekly?: number): number {
 export function monthsCovered(current: number, essentials: number): number {
   if (toCents(essentials) <= 0) return 0
   return Math.floor(toCents(current) / toCents(essentials))
+}
+
+// ---------------------------------------------------------------- Sunday check-in (DESIGN.md 4.4)
+
+const isSunday = (iso: IsoDate) => utc(iso).getUTCDay() === 0
+
+/**
+ * The week a check-in looks at: on Sunday, this week (Monday to today); on any
+ * other day, last week. Returns its Monday.
+ */
+export function checkinWeekStart(today: IsoDate): IsoDate {
+  const monday = mondayOf(today)
+  return isSunday(today) ? monday : addDays(monday, -7)
+}
+
+export interface WeekCheckin {
+  /** Monday. */
+  weekStart: IsoDate
+  /** Sunday. */
+  weekEnd: IsoDate
+  /** The weekly flexible budget (rule 6). */
+  budget: number
+  /** Flexible spending that week, with variable overspill (rule 7). */
+  spent: number
+  /** How far past the budget she went, or 0. */
+  overBy: number
+  /**
+   * What she could put toward a goal: what was left of the week's budget, never
+   * more than what is left of the month's flexible money (so it never makes the month short).
+   */
+  leftover: number
+}
+
+/**
+ * Last week's spending, weekly budget and leftover, for the Sunday check-in.
+ * Null when the week started before she began using Mona (`since`), as nothing was
+ * recorded for all of it. `h.transactions` must cover the week, across months if needed.
+ */
+export function weekCheckin(h: Household, today: IsoDate, since: IsoDate): WeekCheckin | null {
+  const start = checkinWeekStart(today)
+  if (start < since) return null
+  const end = addDays(start, 6)
+  const upTo = end < today ? end : today
+  const budget = weeklyBudget(plan(h).flexibleAllowance)
+  const spent = sumBy(
+    allFlexibleCharges(h).filter((c) => c.date >= start && c.date <= upTo),
+    (c) => c.amount,
+  )
+  const left = Math.max(0, sumMoney([budget, -spent]))
+  const monthLeft = Math.max(0, monthSpending(h, upTo).leftThisMonth)
+  return { weekStart: start, weekEnd: end, budget, spent, overBy: Math.max(0, sumMoney([spent, -budget])), leftover: Math.min(left, monthLeft) }
 }

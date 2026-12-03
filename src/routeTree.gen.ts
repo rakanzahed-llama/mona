@@ -35,6 +35,7 @@ import { Route as AppPathRouteImport } from './routes/_app/path'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSupportRouteImport } from './routes/_app/support'
+import { Route as AppWeekRouteImport } from './routes/_app/week'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as SharedIndexRouteImport } from './routes/shared.index'
@@ -176,6 +177,11 @@ const AppSupportRoute = AppSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWeekRoute = AppWeekRouteImport.update({
+  id: '/week',
+  path: '/week',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiMonaRoute = ApiMonaRouteImport.update({
   id: '/api/mona',
   path: '/api/mona',
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/support': typeof AppSupportRoute
+  '/week': typeof AppWeekRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -296,6 +303,7 @@ export interface FileRoutesByTo {
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/support': typeof AppSupportRoute
+  '/week': typeof AppWeekRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -336,6 +344,7 @@ export interface FileRoutesById {
   '/_app/plan': typeof AppPlanRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/support': typeof AppSupportRoute
+  '/_app/week': typeof AppWeekRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -376,6 +385,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/profile'
     | '/support'
+    | '/week'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -414,6 +424,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/profile'
     | '/support'
+    | '/week'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -453,6 +464,7 @@ export interface FileRouteTypes {
     | '/_app/plan'
     | '/_app/profile'
     | '/_app/support'
+    | '/_app/week'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -669,6 +681,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSupportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/week': {
+      id: '/_app/week'
+      path: '/week'
+      fullPath: '/week'
+      preLoaderRoute: typeof AppWeekRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/mona': {
       id: '/api/mona'
       path: '/api/mona'
@@ -765,6 +784,7 @@ interface AppRouteChildren {
   AppPlanRoute: typeof AppPlanRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSupportRoute: typeof AppSupportRoute
+  AppWeekRoute: typeof AppWeekRoute
   AppGoalsIdRoute: typeof AppGoalsIdRoute
   AppGoalsNewRoute: typeof AppGoalsNewRoute
   AppLearnSlugRoute: typeof AppLearnSlugRoute
@@ -789,6 +809,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPlanRoute: AppPlanRoute,
   AppProfileRoute: AppProfileRoute,
   AppSupportRoute: AppSupportRoute,
+  AppWeekRoute: AppWeekRoute,
   AppGoalsIdRoute: AppGoalsIdRoute,
   AppGoalsNewRoute: AppGoalsNewRoute,
   AppLearnSlugRoute: AppLearnSlugRoute,

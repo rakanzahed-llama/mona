@@ -11,6 +11,7 @@ const KINDS = [
   ['notify_arrangements', 'A bill your former partner agreed to pay shows no payment'],
   ['notify_bills', 'One of your bills is due today or tomorrow'],
   ['notify_review', 'Bank items are waiting for review (Mondays)'],
+  ['notify_checkin', 'Your Sunday check-in is ready'],
 ] as const
 
 /** Phone reminders: at most one a day, never with amounts or details. */

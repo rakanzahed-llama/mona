@@ -3,8 +3,8 @@ import { buildDemoHousehold } from './fixtures/demo'
 import type { HouseholdData } from './household-data'
 import { pickReminder, type ReminderPrefs } from './reminders'
 
-const ALL: ReminderPrefs = { bills: true, support: true, arrangements: true, review: true }
-const NONE: ReminderPrefs = { bills: false, support: false, arrangements: false, review: false }
+const ALL: ReminderPrefs = { bills: true, support: true, arrangements: true, review: true, checkin: true }
+const NONE: ReminderPrefs = { bills: false, support: false, arrangements: false, review: false, checkin: false }
 
 /** Sarah's demo household on a given day, without the demo's ready-made arrangements. */
 function sarah(today: string, edit: (d: HouseholdData) => void = () => {}): HouseholdData {
@@ -61,5 +61,16 @@ describe('daily reminders', () => {
   it('one at a time, most important first, and only the kinds she chose', () => {
     expect(pickReminder(sarah('2026-11-06', (x) => void (x.reviewCount = 2)), '2026-11-06', ALL)).toBe('support_check')
     expect(pickReminder(sarah('2026-11-06'), '2026-11-06', NONE)).toBeNull()
+  })
+
+  it('the Sunday check-in: only on Sunday, only if she turned it on, and not once it’s done', () => {
+    const on = { ...NONE, checkin: true }
+    expect(pickReminder(sarah('2026-11-29'), '2026-11-29', on)).toBe('weekly_checkin')
+    expect(pickReminder(sarah('2026-11-29'), '2026-11-29', NONE)).toBeNull()
+    expect(pickReminder(sarah('2026-11-30'), '2026-11-30', on)).toBeNull() // Monday
+    const done = sarah('2026-11-29', (x) => {
+      x.profile.checkin_week = '2026-11-23'
+    })
+    expect(pickReminder(done, '2026-11-29', on)).toBeNull()
   })
 })

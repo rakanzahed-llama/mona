@@ -10,6 +10,7 @@ import { shortDate } from '~/lib/dates'
 import { HELP } from '~/lib/field-help'
 import { GOAL_KINDS, MILESTONE_LABEL, goalsSummary, kindInfo, monthLabel, planWords, roughly, type GoalView } from '~/lib/goals'
 import { useChange, type Op } from '~/lib/household'
+import { putAsideOps } from '~/lib/goal-actions'
 
 export const Route = createFileRoute('/_app/goals/$id')({
   head: () => ({ meta: [{ title: 'Goal · Mona' }] }),
@@ -84,19 +85,9 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
         if (!(amount > 0)) return 'Enter how much you put aside.'
         if (amount > MAX) return 'That amount looks too large.'
         const date = typeof f.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date <= today ? f.date : today
-        const ops: Op[] = []
-        let goalId = v?.id ?? ''
-        if (isCushion) {
-          const c = cushionRow()
-          goalId = c.id
-          ops.push(...c.ops)
-          const acct = savings.find((a) => a.id === f.account)
-          if (acct) ops.push({ kind: 'update', list: 'accounts', id: acct.id, patch: { balance: sumMoney([acct.balance, amount]) } })
-          else ops.push({ kind: 'insert', list: 'accounts', row: { id: crypto.randomUUID(), name: 'Savings', account_type: 'savings', balance: amount, owner: 'mine' } })
-        } else if (v) {
-          ops.push({ kind: 'update', list: 'goals', id: v.id, patch: { current_amount: sumMoney([v.row.current_amount, amount]) } })
-        }
-        ops.push({ kind: 'insert', list: 'contributions', row: { id: crypto.randomUUID(), goal_id: goalId, amount, contributed_on: date, source: 'manual' } })
+        const c = isCushion ? cushionRow() : null
+        const goalId = c?.id ?? v?.id ?? ''
+        const ops: Op[] = [...(c?.ops ?? []), ...putAsideOps(data, { goalId, isCushion, amount, date, source: 'manual', accountId: isCushion ? String(f.account ?? 'new') : undefined })]
         change(ops, { message: `Added ${fmt(amount)} to ${title}` })
       },
     })

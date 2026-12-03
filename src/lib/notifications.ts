@@ -14,7 +14,7 @@ const PLAIN: Record<NotificationKind, string> = {
   support_check: 'Time to check a payment you’re expecting.',
   arrangement_check: 'Something in your arrangements may need a look.',
   bank_review: 'New items are waiting for your review.',
-  weekly_checkin: 'Your weekly check-in is ready.',
+  weekly_checkin: 'Your Sunday check-in is ready. It takes about a minute.',
   test: 'Reminders are on. They’ll never show amounts or details.',
 }
 

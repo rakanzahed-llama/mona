@@ -6,20 +6,24 @@
 import { arrangementChecks, daysBetween, monthStart, monthTransactions, supportState, upcoming, type IsoDate } from './finance'
 import { toArrangementPayments, toArrangements, toHousehold, type HouseholdData } from './household-data'
 import type { NotificationKind } from './notifications'
+import { checkinDue } from './week'
 
 export interface ReminderPrefs {
   bills: boolean
   support: boolean
   arrangements: boolean
   review: boolean
+  /** The Sunday check-in. Off until she turns it on. */
+  checkin: boolean
 }
 
-export const prefsFrom = (p: HouseholdData['profile']): ReminderPrefs => ({ bills: p.notify_bills, support: p.notify_support, arrangements: p.notify_arrangements, review: p.notify_review })
+export const prefsFrom = (p: HouseholdData['profile']): ReminderPrefs => ({ bills: p.notify_bills, support: p.notify_support, arrangements: p.notify_arrangements, review: p.notify_review, checkin: p.notify_checkin })
 
 /** Nudges about something late come the day after, and once more three days later. Never every day. */
 const NUDGE_DAYS = new Set([1, 4])
 const dayOf = (iso: IsoDate) => Number(iso.slice(8, 10))
 const isMonday = (iso: IsoDate) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 1
+const isSunday = (iso: IsoDate) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0
 
 export function pickReminder(d: HouseholdData, today: IsoDate, prefs: ReminderPrefs): NotificationKind | null {
   const h = toHousehold(d)
@@ -49,7 +53,10 @@ export function pickReminder(d: HouseholdData, today: IsoDate, prefs: ReminderPr
     if (due.some((b) => !tx.some((t) => t.categoryId === b.id))) return 'bill_due'
   }
 
-  // 4. Bank items waiting for review: Mondays only.
+  // 4. The Sunday check-in, if she hasn't done it yet: Sundays only.
+  if (prefs.checkin && isSunday(today) && checkinDue(d, today)) return 'weekly_checkin'
+
+  // 5. Bank items waiting for review: Mondays only.
   if (prefs.review && d.reviewCount > 0 && isMonday(today)) return 'bank_review'
 
   return null
