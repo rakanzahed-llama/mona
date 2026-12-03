@@ -40,8 +40,8 @@ export function usePlus(): PlusStatus {
 export const PLUS_PRICES = { monthly: '$4.99', yearly: '$49', yearlySaving: '18%' } as const
 
 /** Ask Mona questions a month, free and with Plus (the server's limits default to these). */
-export const FREE_QUESTIONS = 15
-export const PLUS_QUESTIONS = 50
+export const FREE_QUESTIONS = 30
+export const PLUS_QUESTIONS = 100
 
 export interface PlusFeature {
   title: string

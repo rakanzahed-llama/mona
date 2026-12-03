@@ -48,8 +48,8 @@ function Terms() {
 
       <h2>Mona Plus and codes</h2>
       <p>
-        Everything you need to get steady and reach your goals is free, including planning ahead, trusted helpers and all safety features. Mona Plus adds the extras that cost us to run: 50 Ask Mona questions a month
-        instead of 15; a private folder for documents, which Ask Mona can read when you ask; and, when they are available, a live bank connection and Mona on WhatsApp.
+        Everything you need to get steady and reach your goals is free, including planning ahead, trusted helpers and all safety features. Mona Plus adds the extras that cost us to run: 100 Ask Mona questions a month
+        instead of 30; a private folder for documents, which Ask Mona can read when you ask; and, when they are available, a live bank connection and Mona on WhatsApp.
       </p>
       <p>
         When Mona Plus ends, you keep everything you made: you can still see, download and delete your documents. You just can’t add new ones. Codes for Mona Plus are

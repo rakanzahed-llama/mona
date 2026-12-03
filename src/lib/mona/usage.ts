@@ -50,7 +50,7 @@ export function monthStartUtc(now: Date): string {
 /** Questions she has left this month, never below 0. */
 export const questionsLeft = (used: number, limit: number) => Math.max(0, limit - used)
 
-/** The line under the Ask Mona input: "12 of 15 free questions left this month". */
+/** The line under the Ask Mona input: "27 of 30 free questions left this month". */
 export function allowanceLine(used: number, limit: number, plus: boolean): string {
   const left = questionsLeft(used, limit)
   if (left === 0) return plus ? 'No questions left this month. They start again on the 1st.' : 'No free questions left this month. They start again on the 1st.'

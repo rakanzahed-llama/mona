@@ -27,12 +27,12 @@ const ServerEnv = z.object({
   /** Short commit id, set by Vercel, recorded with error reports. */
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   /** Monthly Ask Mona spend per user, in US dollars: free, and with Mona Plus. */
-  MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(2),
-  MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(5),
+  MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(1.5),
+  MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(4),
   /** Questions per user per minute, and per calendar month (free, and with Mona Plus). */
   MONA_AI_PER_MINUTE: z.coerce.number().int().positive().default(6),
-  MONA_AI_PER_MONTH: z.coerce.number().int().positive().default(15),
-  MONA_PLUS_PER_MONTH: z.coerce.number().int().positive().default(50),
+  MONA_AI_PER_MONTH: z.coerce.number().int().positive().default(30),
+  MONA_PLUS_PER_MONTH: z.coerce.number().int().positive().default(100),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
 

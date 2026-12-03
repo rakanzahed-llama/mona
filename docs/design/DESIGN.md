@@ -132,12 +132,12 @@ Rule: **Plus only includes things that cost us money to run.** Everything needed
 
 | Free | Plus ($4.99 a month or $49 a year) |
 |---|---|
-| 15 Ask Mona questions a month | 50 Ask Mona questions a month |
+| 30 Ask Mona questions a month | 100 Ask Mona questions a month |
 | Unlimited goals, goal plans, Sunday check-in, streaks | Documents, and asking Mona about them |
 | Plan ahead and What if | Live bank connection (coming soon) |
 | Trusted helpers | Mona on WhatsApp (coming soon) |
 | Bank file import, support record, shared costs, PDFs, Learn, credit check, all safety features | |
 
-- Ask Mona limits are **per calendar month**, counting only questions she sends (not Confirm/Cancel taps). Show "12 of 15 free questions left this month" under the Ask Mona input.
+- Ask Mona limits are **per calendar month**, counting only questions she sends (not Confirm/Cancel taps). Show "27 of 30 free questions left this month" under the Ask Mona input.
 - Payment isn't built yet: show the prices and keep Plus codes working. Store payments come with the app-store build.
 - Keep the existing rule: when Plus ends she keeps seeing, downloading and deleting what she made.

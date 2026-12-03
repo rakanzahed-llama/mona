@@ -124,23 +124,23 @@ test.describe('Mona Plus with real accounts', () => {
     await expect(page.getByTestId('helpers').getByRole('button', { name: 'Invite a helper' })).toBeEnabled()
     // The Mona Plus section shows the prices; paying isn't built yet.
     const plus = page.getByTestId('mona-plus')
-    await expect(plus).toContainText('50 Ask Mona questions a month')
+    await expect(plus).toContainText('100 Ask Mona questions a month')
     await expect(plus).toContainText('$4.99')
     await expect(plus).toContainText('$49')
     await expect(plus).toContainText('You can’t pay for Plus in Mona yet')
     await page.goto('/bank')
     await expect(page.getByTestId('live-bank')).toContainText('Coming soon')
 
-    // Ask Mona: 15 free questions a calendar month, counted under the input.
+    // Ask Mona: 30 free questions a calendar month, counted under the input.
     const at = new Date().toISOString()
     const asked = (n: number, status = 'done') => Array.from({ length: n }, () => ({ user_id: free!.id, status, created_at: at }))
     await admin.from('ai_usage').insert([...asked(3), ...asked(2, 'failed')])
     await page.goto('/mona')
-    await expect(page.getByTestId('mona-allowance')).toHaveText('12 of 15 free questions left this month')
-    await admin.from('ai_usage').insert(asked(12))
+    await expect(page.getByTestId('mona-allowance')).toHaveText('27 of 30 free questions left this month')
+    await admin.from('ai_usage').insert(asked(27))
     await page.reload()
     await expect(page.getByTestId('mona-allowance')).toHaveCount(0)
-    await expect(page.getByTestId('mona-used-up')).toContainText('You’ve used your 15 free questions for this month.')
+    await expect(page.getByTestId('mona-used-up')).toContainText('You’ve used your 30 free questions for this month.')
     await expect(page.getByLabel('Message Mona')).toBeDisabled()
   })
 

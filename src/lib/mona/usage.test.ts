@@ -15,8 +15,8 @@ describe('Ask Mona monthly limit', () => {
   })
 
   it('says how many are left under the input', () => {
-    expect(allowanceLine(3, 15, false)).toBe('12 of 15 free questions left this month')
-    expect(allowanceLine(0, 50, true)).toBe('50 of 50 questions left this month')
+    expect(allowanceLine(3, 30, false)).toBe('27 of 30 free questions left this month')
+    expect(allowanceLine(0, 100, true)).toBe('100 of 100 questions left this month')
     expect(allowanceLine(15, 15, false)).toBe('No free questions left this month. They start again on the 1st.')
     expect(allowanceLine(50, 50, true)).toBe('No questions left this month. They start again on the 1st.')
   })
