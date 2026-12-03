@@ -1,5 +1,5 @@
 import { useSheets, type FormValues } from '~/components/Sheets'
-import { Amt, Card, List, Muted, Row, btn, smallLink } from '~/components/ui'
+import { Card, ItemRow, Pill, btn } from '~/components/ui'
 import { childCostLedger, roundMoney, type IsoDate } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
@@ -10,7 +10,7 @@ import { DocLink, useLinkedDocs } from './DocLink'
 
 type ChildCost = DbRow<'shared_child_costs'>
 
-const owedText = (n: number) => (n > 0 ? `They owe you ${fmt(n)}` : n < 0 ? `You owe ${fmt(-n)}` : 'You’re square')
+const owedLabel = (n: number) => (n > 0 ? 'Your former partner owes you' : n < 0 ? 'You owe your former partner' : 'Shared costs')
 const isDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v))
 
 /** Shared child costs and payments between them, with a running "owed to you / you owe" balance. */
@@ -101,49 +101,47 @@ export function ChildCosts({ data, today }: { data: HouseholdData; today: IsoDat
 
   return (
     <Card data-testid="child-costs">
-      <h3>Shared child costs</h3>
-      <div className={`mt-1 text-[22px] font-semibold tabular-nums ${ledger.net < 0 ? 'text-amber' : ''}`} data-testid="owed-balance">
-        {owedText(ledger.net)}
-      </div>
-      <Muted>Running balance of shared costs and payments between you. Settled items don’t count.</Muted>
-      <List>
+      <p className="text-base text-soft">{owedLabel(ledger.net)}</p>
+      <p className={`soft text-[44px] leading-[1.1] ${ledger.net < 0 ? 'text-amber' : ''}`} data-testid="owed-balance">
+        {ledger.net === 0 ? 'You’re square' : fmt(Math.abs(ledger.net))}
+      </p>
+      <p className="mt-1 text-sm text-soft">A running balance of what you’ve shared and paid each other. Settled items don’t count.</p>
+      <div className="mt-2 [&>*+*]:border-t [&>*+*]:border-line">
         {newestFirst.length ? (
-          newestFirst.map(({ item, change: effect, running }) => {
+          newestFirst.map(({ item, change: effect }) => {
             const row = data.childCosts.find((c) => c.id === item.id)!
             const repay = item.kind === 'repayment'
+            const docs = linked('child_cost_id', item.id)
+            const theirs = 100 - item.herSharePct
             return (
-              <li key={item.id}>
-                <div className="min-w-0">
-                  <div>{repay ? (item.paidBy === 'me' ? 'You paid them' : 'They paid you') : item.name}</div>
-                  <div className="text-sm text-soft">
-                    {shortDate(item.date)}
-                    {repay ? (item.name ? ` · ${item.name}` : '') : ` · ${item.paidBy === 'me' ? 'you paid' : 'they paid'} · your share ${item.herSharePct}%`}
-                    {item.settled ? ' · settled' : effect !== 0 ? ` · balance ${running >= 0 ? '+' : '−'}${fmt(Math.abs(running))}` : ''}
-                    <DocLink docs={linked('child_cost_id', item.id)} />
-                  </div>
-                </div>
-                <Amt>
-                  {fmt(item.amount)}
-                  <br />
-                  <button type="button" className={smallLink} onClick={() => (repay ? editPayment(row) : editCost(row))} aria-label={`Edit ${repay ? 'payment' : item.name}`}>
-                    Edit
-                  </button>
-                </Amt>
-              </li>
+              <ItemRow
+                key={item.id}
+                onClick={() => (repay ? editPayment(row) : editCost(row))}
+                label={`Edit ${repay ? 'payment' : item.name}`}
+                title={repay ? (item.paidBy === 'me' ? 'You paid them' : 'They paid you') : item.name}
+                sub={
+                  repay
+                    ? `${fmt(item.amount)} · ${shortDate(item.date)}${item.name ? ` · ${item.name}` : ''}`
+                    : `${fmt(item.amount)} · ${item.paidBy === 'me' ? 'you paid' : 'they paid'} · ${item.herSharePct === 50 ? 'split 50/50' : item.paidBy === 'me' ? `they pay ${theirs}%` : `you pay ${item.herSharePct}%`} · ${shortDate(item.date)}`
+                }
+                right={item.settled ? <Pill tone="quiet">Settled</Pill> : <span className="font-normal">{effect > 0 ? '+' : effect < 0 ? '−' : ''}{fmt(Math.abs(effect))}</span>}
+              >
+                {docs.length > 0 && <DocLink docs={docs} />}
+              </ItemRow>
             )
           })
         ) : (
-          <li className="text-sm text-soft">Nothing added.</li>
+          <p className="py-3 text-[15px] text-soft">Nothing added yet. Add something you paid for the children, like a school trip or the dentist.</p>
         )}
-      </List>
-      <Row className="mt-2.5 justify-start">
-        <button type="button" className={btn('ghost', 'sm')} onClick={() => editCost(null)}>
-          Add a shared cost
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button type="button" className={btn('ghost', 'sm', 'px-2')} onClick={() => editCost(null)}>
+          Add a cost
         </button>
-        <button type="button" className={btn('plain', 'sm')} onClick={() => editPayment(null)}>
-          Record a payment between you
+        <button type="button" className={btn('ghost', 'sm', 'px-2')} onClick={() => editPayment(null)}>
+          {ledger.net < 0 ? 'I paid them' : 'They paid me'}
         </button>
-      </Row>
+      </div>
     </Card>
   )
 }

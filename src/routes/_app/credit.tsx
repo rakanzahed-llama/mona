@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useChecklist } from '~/components/useChecklist'
-import { Alert, Bar, Card, Disclaimer, Head, Row, Stack, btn } from '~/components/ui'
+import { Icon } from '~/components/Icon'
+import { Alert, Bar, Disclaimer, Head, Stack } from '~/components/ui'
 import { CREDIT_GROUPS, CREDIT_KEYS } from '~/lib/credit'
 
 export const Route = createFileRoute('/_app/credit')({
@@ -15,45 +16,70 @@ function Credit() {
 
   return (
     <>
-      <Link to="/checklist" className="mb-2 inline-block text-sm text-soft">
-        ← Action checklist
-      </Link>
-      <Head title="Credit report check" sub={loaded ? `${n} of ${total} done. Your credit report shows what’s in your name, including things you may not know about.` : 'Your credit report shows what’s in your name, including things you may not know about.'} />
+      <Head title="Credit report check" sub="What’s in your name" back={{ to: '/more' }} />
       <Stack>
         {error && (
           <Alert>
             <p>We couldn’t load your progress. Please refresh.</p>
           </Alert>
         )}
-        <Card aria-hidden="true">
-          <Bar spent={n} limit={total} height={12} />
-        </Card>
+        <div>
+          <p className="text-base text-soft">A guided look, about 15 minutes. Your credit report shows what’s in your name, including things you may not know about. Worth doing every few months.</p>
+          {loaded && (
+            <div className="mt-3 flex items-center gap-3" aria-hidden="true">
+              <div className="flex-1">
+                <Bar spent={n} limit={total} height={8} />
+              </div>
+            </div>
+          )}
+          {loaded && <p className="mt-1 text-sm text-soft">{n === total ? `All ${total} done. You did that.` : `${n} of ${total} done`}</p>}
+        </div>
         {CREDIT_GROUPS.map((g) => (
-          <Card key={g.title}>
-            <Row>
-              <h2>{g.title}</h2>
+          <section key={g.title} aria-label={g.title}>
+            <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+              <h2 className="text-[13px] font-bold tracking-[0.03em] text-soft uppercase [font-family:inherit]">{g.title}</h2>
               <span className="text-sm text-soft">
-                {g.steps.filter((s) => done.has(s.key)).length}/{g.steps.length}
+                {g.steps.filter((s) => done.has(s.key)).length} of {g.steps.length}
               </span>
-            </Row>
-            <p className="mt-1 mb-2 text-sm text-soft">{g.sub}</p>
-            {g.steps.map((s) => {
-              const on = done.has(s.key)
-              return (
-                <label key={s.key} className="flex cursor-pointer items-start gap-3 border-t border-line py-3 first-of-type:border-t-0">
-                  <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={on} disabled={!loaded} onChange={(e) => toggle(s.key, e.target.checked)} aria-label={s.title} />
-                  <span>
-                    <span className={`block font-semibold ${on ? 'text-soft line-through' : ''}`}>{s.title}</span>
-                    <span className="mt-0.5 block text-sm text-soft">{s.detail}</span>
-                  </span>
-                </label>
-              )
-            })}
-          </Card>
+            </div>
+            <div className="rounded-[26px] bg-card px-5 py-1 shadow-card">
+              <p className="pt-3 text-[15px] text-soft">{g.sub}</p>
+              {g.steps.map((s) => {
+                const on = done.has(s.key)
+                return (
+                  <label key={s.key} className="flex cursor-pointer items-start gap-3 border-t border-line py-3 first-of-type:border-t-0">
+                    <span className="relative mt-px grid size-[26px] flex-none place-items-center">
+                      <input
+                        type="checkbox"
+                        className="peer size-[26px] cursor-pointer appearance-none rounded-full border-[2.5px] border-peach-bar checked:border-sage checked:bg-sage disabled:opacity-60"
+                        checked={on}
+                        disabled={!loaded}
+                        onChange={(e) => toggle(s.key, e.target.checked)}
+                        aria-label={s.title}
+                      />
+                      <span className="pointer-events-none absolute hidden text-on-sage peer-checked:block">
+                        <Icon name="check" size={14} strokeWidth={2.5} />
+                      </span>
+                    </span>
+                    <span>
+                      <span className={`block text-base ${on ? '' : 'font-semibold'}`}>{s.title}</span>
+                      <span className="mt-0.5 block text-[15px] text-soft">{on ? 'Done' : s.detail}</span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </section>
         ))}
-        <Alert tone="info" actions={<Link to="/money" className={btn('ghost', 'sm')}>My financial life</Link>}>
-          <p>Found an account you didn’t know about? Add it to My financial life and mark whose it is, so your numbers stay right.</p>
-        </Alert>
+        <div className="rounded-[20px] bg-sage-bg px-[18px] py-3.5">
+          <p className="text-[15px] text-sage-dark">
+            Found an account you didn’t know about? Add it to{' '}
+            <Link to="/money" className="font-semibold text-sage-dark">
+              What’s mine
+            </Link>{' '}
+            and mark whose it is, so your numbers stay right.
+          </p>
+        </div>
         <p className="text-sm text-soft">
           If you think someone is using your details without permission, or controlling your money, you’re not alone. A domestic abuse helpline or legal aid service can help you plan next steps safely.
         </p>

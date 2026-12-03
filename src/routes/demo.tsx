@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { DEMO_COOKIE } from '~/lib/demo'
 
-/** "Look around with example data": turns on demo mode for this browser session, then opens Home. */
+/** "See an example first": turns on demo mode for this browser session, then opens Home. */
 export const Route = createFileRoute('/demo')({
   server: {
     handlers: {

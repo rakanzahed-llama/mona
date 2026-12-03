@@ -48,21 +48,21 @@ test.describe('demo mode', () => {
 
     await page.goto('/')
     await ready(page)
-    await page.getByRole('link', { name: 'Look around with example data' }).click()
+    await page.getByRole('link', { name: 'See an example first' }).click()
     await expect(page).toHaveURL(/\/home$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good to see you, Sarah')
+    await expect(page.getByTestId('home-greeting')).toContainText('Sarah')
     await expect(page.getByRole('note')).toContainText('example data')
     await ready(page)
-    const left = page.locator('text=Left to spend this month').locator('xpath=following-sibling::div[1]')
+    const left = page.getByTestId('left-month')
     const before = await left.innerText()
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-demo-home.png`, fullPage: true })
     await noSideScroll(page)
 
     // Changes work, in memory.
-    await page.getByRole('button', { name: 'Add spending' }).first().click()
-    await page.getByLabel('Amount').fill('10')
-    await page.getByLabel('Category').selectOption({ label: 'Dining out' })
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'I spent something' }).first().click()
+    await page.getByLabel('How much?').fill('10')
+    await page.getByRole('radio', { name: 'Dining out' }).check()
+    await page.getByRole('button', { name: 'Add it' }).click()
     await expect(left).not.toHaveText(before)
 
     // Ask Mona answers from the example, with a card for spending.
@@ -83,11 +83,11 @@ test.describe('demo mode', () => {
     await expect(page.getByText('5 of 22 done.')).toBeVisible()
     await noSideScroll(page)
     await openPage(page, mobile, 'Learn')
-    await page.getByRole('link', { name: /Your first solo budget/ }).click()
+    await page.getByRole('link', { name: /^Your first solo budget/ }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your first solo budget')
     await expect(page.getByText(/Here is the whole method/)).toBeVisible()
     await noSideScroll(page)
-    await page.getByRole('link', { name: 'Fixed versus variable costs →' }).click()
+    await page.getByRole('link', { name: /Fixed versus variable costs/ }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fixed versus variable costs')
     await openPage(page, mobile, 'Profile, details & export')
     await expect(page.getByText('Example household')).toBeVisible()
@@ -100,7 +100,7 @@ test.describe('demo mode', () => {
     if (mobile) await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
     await page.getByRole('button', { name: 'Leave example' }).click()
     await expect(page).toHaveURL(/localhost:3100\/$/)
-    await expect(page.getByRole('heading', { name: 'Know what you can spend. Feel steady again.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Money, calmly. On your own terms.' })).toBeVisible()
     await ready(page)
     await page.goto('/home')
     await expect(page).toHaveURL(/\/login$/)
@@ -153,7 +153,7 @@ test.describe('checklist, profile and delete my data', () => {
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
   }
 
   test('checklist progress is saved to her account', async ({ page }, info) => {

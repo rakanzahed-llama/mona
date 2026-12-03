@@ -61,7 +61,7 @@ test.describe('bank inbox', () => {
     // On phones it's under More in the bottom tab bar.
     if (info.project.name === 'mobile') await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
     await page.getByRole('link', { name: 'Check new payments' }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank & imports')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('New payments')
 
     await page.getByLabel('Choose CSV file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
     await expect(page.getByRole('status')).toContainText('6 transactions added')
@@ -96,19 +96,20 @@ test.describe('bank inbox', () => {
 
     // Accept all, then undo.
     await page.getByRole('tab', { name: /To review/ }).click()
-    await page.getByRole('button', { name: 'Accept all suggestions' }).click()
+    await page.getByRole('button', { name: /Accept Mona’s suggestions/ }).click()
     await expect(page.getByRole('tab', { name: 'To review (0)' })).toBeVisible()
     await expect(page.getByText('All caught up.')).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(page.getByRole('tab', { name: 'To review (4)' })).toBeVisible()
 
-    // The spending she included shows on Home, marked as from the bank.
+    // Home says what's waiting; the spending she included shows on My month, marked as from the bank.
     await saved(page)
     await page.reload()
     await expect(page.getByRole('tab', { name: 'To review (4)' })).toBeVisible()
     await page.getByRole('link', { name: 'Home', exact: true }).click()
-    await expect(page.getByText(/Dining out · .* · from bank/)).toBeVisible()
-    await expect(page.getByText('4 bank transactions to review.')).toBeVisible()
+    await expect(page.getByText('4 new payments to check.')).toBeVisible()
+    await page.getByRole('link', { name: 'My month', exact: true }).click()
+    await expect(page.getByTestId('recent-spending').getByText(/Dining out · .* · from bank/)).toBeVisible()
   })
 
   test('auto-include, manual rules, and files Mona can’t read', async ({ page }) => {

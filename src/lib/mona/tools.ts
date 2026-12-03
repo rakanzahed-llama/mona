@@ -34,7 +34,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_money_overview',
     description:
-      'Her month at a glance: income, essentials, savings, flexible allowance, flexible spent and left this month, weekly budget and left this week, her own net position (joint and former-partner items shown separately), emergency fund, support payment status, and any monthly shortfall.',
+      'Her month at a glance: income, essentials, savings, flexible allowance, flexible spent and left this month, weekly budget and left this week, her own net position (joint and former-partner items shown separately), safety cushion (emergency fund), support payment status, and any monthly shortfall.',
     input_schema: noInput,
   },
   {
@@ -59,7 +59,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'list_goals',
-    description: 'Savings goals, including the emergency fund (its target is 3 x monthly essentials unless she set her own target on the Goals page).',
+    description: 'Savings goals, including the safety cushion, also called the emergency fund (its target is 3 x monthly essentials unless she set her own target on the Goals page).',
     input_schema: noInput,
   },
   {

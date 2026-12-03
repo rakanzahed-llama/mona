@@ -4,7 +4,7 @@ import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
 import { LiveBank } from '~/components/LiveBank'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Amt, Card, Grid, Head, Pill, Row, Sheet, Stack, btn, linkBtn } from '~/components/ui'
+import { Amt, Card, Head, Pill, Row, Sheet, Stack, btn, linkBtn } from '~/components/ui'
 import { csvProvider, ruleFor } from '~/lib/bank'
 import { acceptAllOps, addRuleOps, alwaysSkipOps, importOps, includeOps, includeThisOneOps, reopenOps, setCategoryOps, skipOps, toRules } from '~/lib/bank-actions'
 import { monthStart } from '~/lib/finance'
@@ -14,7 +14,7 @@ import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/househol
 import { recordMatchOps, supportMatches } from '~/lib/support-actions'
 
 export const Route = createFileRoute('/_app/bank')({
-  head: () => ({ meta: [{ title: 'Bank & imports · Mona' }] }),
+  head: () => ({ meta: [{ title: 'New payments · Mona' }] }),
   component: Bank,
 })
 
@@ -161,7 +161,7 @@ function Bank() {
         <>
           <select
             aria-label={`Category for ${it.description}`}
-            className="min-h-[38px] max-w-full rounded-[10px] border border-line bg-bg px-2.5 py-1.5 text-[15px]"
+            className="min-h-11 w-full rounded-[14px] border border-line bg-bg px-3 py-2 text-[15px]"
             value={it.suggested_category_id ?? ''}
             onChange={(e) => change(setCategoryOps(it, e.target.value))}
           >
@@ -172,10 +172,10 @@ function Bank() {
               </option>
             ))}
           </select>
-          <button type="button" className={btn(it.suggest_skip ? 'ghost' : 'solid', 'sm')} onClick={() => include(it)} aria-label={`Include ${it.description}`}>
+          <button type="button" className={btn(it.suggest_skip ? 'ghost' : 'solid', 'sm', 'flex-1')} onClick={() => include(it)} aria-label={`Include ${it.description}`}>
             Include
           </button>
-          <button type="button" className={btn(it.suggest_skip ? 'solid' : 'plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Skipped. It won’t count.' })} aria-label={`Skip ${it.description}`}>
+          <button type="button" className={btn(it.suggest_skip ? 'solid' : 'ghost', 'sm', 'flex-1')} onClick={() => change(skipOps(it), { message: 'Skipped. It won’t count.' })} aria-label={`Skip ${it.description}`}>
             Skip
           </button>
           {!hasSkipRule && (
@@ -221,31 +221,93 @@ function Bank() {
 
   return (
     <>
-      <Head title="Bank & imports" sub="Transactions land here first. Nothing counts in your budget until you include it." action={<AddSpendingButton />} />
+      <Head title="New payments" sub="Nothing counts until you say so." back={{ to: '/more' }} action={<AddSpendingButton />} />
       <Stack>
-        <LiveBank />
-        <Grid>
-          <Card>
-            <h2>Connected banks</h2>
-            <p className="mt-1.5 text-sm text-soft">No bank connected yet. Live bank connections are coming. For now, upload a statement from your bank’s website.</p>
-          </Card>
-          <Card>
-            <h2>Upload a statement</h2>
-            <p className="mt-1.5 mb-3.5 text-sm text-soft">Export a CSV file from your bank’s website. Only {month} transactions are read, and each one waits here for you.</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={btn('ghost', 'sm')} onClick={() => fileRef.current?.click()}>
-                Choose CSV file
+        <div role="tablist" aria-label="Bank transactions" className="grid grid-cols-3 gap-1 rounded-full bg-card p-1 shadow-card">
+          {TABS.map(([t, label]) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`min-h-11 rounded-full px-2 text-[15px] font-semibold whitespace-nowrap ${tab === t ? 'bg-sage-bg text-sage-dark' : 'text-soft'}`}
+            >
+              {label} ({count(t)})
+            </button>
+          ))}
+        </div>
+
+        {tab === 'review' && (sugIn > 0 || sugSkip > 0) && (
+          <div className="grid gap-1.5">
+            <button
+              type="button"
+              className={btn('ghost', 'md', 'w-full')}
+              onClick={() => {
+                const r = acceptAllOps(data)
+                change(r.ops, { message: `Suggestions applied: ${r.included} included, ${r.skipped} skipped` })
+              }}
+            >
+              Accept Mona’s suggestions ({sugIn + sugSkip})
+            </button>
+            <p className="text-center text-sm text-soft">
+              {sugIn} to include, {sugSkip} suggested to skip
+            </p>
+          </div>
+        )}
+
+        <div role="tabpanel" className="grid gap-3.5">
+          {items.map((it) => {
+            const sup = it.status === 'review' ? supportLabel(it) : null
+            return (
+              <div key={it.id} className="rounded-[26px] bg-card px-[18px] py-4 shadow-card" data-testid="bank-item">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 text-[17px] font-semibold break-words">{it.description}</p>
+                  <Amt className={`text-base font-semibold ${it.amount < 0 ? 'text-sage' : ''}`}>
+                    {it.amount < 0 ? '+' : ''}
+                    {fmt(Math.abs(it.amount))}
+                  </Amt>
+                </div>
+                <p className="mt-0.5 text-sm text-soft">
+                  {shortDate(it.posted_on)}
+                  {it.account_name ? ` · ${it.account_name}` : ''}
+                  {it.auto_included ? ' · added automatically' : ''}
+                </p>
+                {sup ? (
+                  <p className="mt-0.5 text-sm font-semibold text-sage-dark">{sup.text}</p>
+                ) : (
+                  it.reason && it.status === 'review' && <p className="mt-0.5 text-sm text-amber">Suggested skip: {it.reason.charAt(0).toLowerCase() + it.reason.slice(1)}</p>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-2">{actions(it)}</div>
+              </div>
+            )
+          })}
+          {items.length === 0 && (
+            <p className="rounded-[22px] bg-card px-5 py-4 text-soft shadow-card">{tab === 'review' ? (data.bankItems.length ? 'All caught up.' : 'Nothing to check yet. Tap Choose CSV file below to bring in a bank statement.') : 'Nothing here yet.'}</p>
+          )}
+          {tab === 'review' && ruleSkipped > 0 && (
+            <p className="px-1 text-sm text-soft">
+              {ruleSkipped} from vendors you always skip went straight to Skipped.{' '}
+              <button type="button" className={linkBtn} onClick={() => setTab('skipped')}>
+                See them
               </button>
-              <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose CSV file" onChange={(e) => void onFile(e)} />
-              <button type="button" className={btn('plain', 'sm')} onClick={() => void importText(sampleCsv(today), 'sample-statement.csv', data)}>
-                Try a sample file
-              </button>
-            </div>
-          </Card>
-        </Grid>
+            </p>
+          )}
+        </div>
 
         <Card>
-          <label className="flex cursor-pointer items-center gap-3">
+          <h2>Import a bank file</h2>
+          <p className="mt-1.5 mb-3.5 text-[15px] text-soft">On your bank’s website, download this month’s statement as a CSV file. Then tap Choose CSV file. Only {month} payments are read, and each one waits here for you.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn('solid', 'sm')} onClick={() => fileRef.current?.click()}>
+              Choose CSV file
+            </button>
+            <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose CSV file" onChange={(e) => void onFile(e)} />
+            <button type="button" className={btn('ghost', 'sm')} onClick={() => void importText(sampleCsv(today), 'sample-statement.csv', data)}>
+              Try a sample file
+            </button>
+          </div>
+          <label className="mt-4 flex cursor-pointer items-center gap-3 border-t border-line pt-4">
             <input
               type="checkbox"
               role="switch"
@@ -256,88 +318,21 @@ function Bank() {
                   undoable: false,
                 })
               }
-              className="relative h-7 w-[46px] flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors checked:bg-sage after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:transition-[left] checked:after:left-[21px] motion-reduce:after:transition-none"
+              className="relative h-7 w-[46px] flex-none cursor-pointer appearance-none rounded-full bg-track transition-colors checked:bg-sage after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:transition-[left] checked:after:left-[21px] motion-reduce:after:transition-none"
             />
             <span>
-              <b>Add automatically from vendors I’ve included before</b>
+              <b className="font-semibold">Add automatically from vendors I’ve included before</b>
               <br />
               <span className="text-sm text-soft">Everything else still waits for you here. You can undo any of them.</span>
             </span>
           </label>
         </Card>
 
-        <Card>
-          <div role="tablist" aria-label="Bank transactions" className="flex gap-1.5 overflow-x-auto border-b border-line">
-            {TABS.map(([t, label]) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`min-h-11 border-b-[2.5px] px-3 py-2.5 font-semibold whitespace-nowrap ${tab === t ? 'border-sage text-ink' : 'border-transparent text-soft'}`}
-              >
-                {label} ({count(t)})
-              </button>
-            ))}
-          </div>
-          {tab === 'review' && (sugIn > 0 || sugSkip > 0) && (
-            <Row className="pt-3 pb-1">
-              <span className="text-sm text-soft">
-                {sugIn} to include, {sugSkip} suggested to skip
-              </span>
-              <button
-                type="button"
-                className={btn('solid', 'sm')}
-                onClick={() => {
-                  const r = acceptAllOps(data)
-                  change(r.ops, { message: `Suggestions applied: ${r.included} included, ${r.skipped} skipped` })
-                }}
-              >
-                Accept all suggestions
-              </button>
-            </Row>
-          )}
-          <div role="tabpanel">
-            {items.map((it) => (
-              <div key={it.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-line py-3.5 first:border-t-0" data-testid="bank-item">
-                <div>
-                  <div>{it.description}</div>
-                  <div className="text-sm text-soft">
-                    {shortDate(it.posted_on)}
-                    {it.account_name ? ` · ${it.account_name}` : ''}
-                    {it.auto_included ? ' · added automatically' : ''}
-                  </div>
-                  {it.status === 'review' && supportLabel(it) ? (
-                    <div className="text-[13px] font-semibold text-sage">{supportLabel(it)!.text}</div>
-                  ) : (
-                    it.reason && it.status === 'review' && <div className="text-[13px] text-amber">{it.reason}</div>
-                  )}
-                </div>
-                <Amt className={it.amount < 0 ? 'text-sage' : ''}>
-                  {it.amount < 0 ? '+' : ''}
-                  {fmt(Math.abs(it.amount))}
-                </Amt>
-                <div className="col-span-full flex flex-wrap items-center gap-2">{actions(it)}</div>
-              </div>
-            ))}
-            {items.length === 0 && (
-              <p className="py-4 text-sm text-soft">{tab === 'review' ? (data.bankItems.length ? 'All caught up.' : 'Upload a statement to start.') : 'Nothing here yet.'}</p>
-            )}
-          </div>
-          {tab === 'review' && ruleSkipped > 0 && (
-            <p className="border-t border-line pt-3 text-sm text-soft">
-              {ruleSkipped} from vendors you always skip went straight to Skipped.{' '}
-              <button type="button" className={linkBtn} onClick={() => setTab('skipped')}>
-                See them
-              </button>
-            </p>
-          )}
-        </Card>
+        <LiveBank />
 
         <Card>
           <Row>
-            <h2>Your Rules</h2>
+            <h2>Your Rules ({data.bankRules.length})</h2>
             <button type="button" className={btn('ghost', 'sm')} onClick={addRule}>
               Add a rule
             </button>
@@ -349,14 +344,14 @@ function Bank() {
                   <span>
                     {r.action === 'skip' ? (
                       <>
-                        Always skip <b>{r.display_name}</b>
+                        Always skip <b className="font-semibold">{r.display_name}</b>
                       </>
                     ) : (
                       <>
-                        <b>{r.display_name}</b> goes to {catName(r.category_id) ?? 'a removed category'}
+                        <b className="font-semibold">{r.display_name}</b> goes to {catName(r.category_id) ?? 'a removed category'}
                       </>
                     )}
-                    {r.learned && <span className="block text-xs text-soft">Learned from what you did</span>}
+                    {r.learned && <span className="block text-[13px] text-soft">Learned from what you did</span>}
                   </span>
                   <button type="button" className={linkBtn} aria-label={`Remove rule for ${r.display_name}`} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [r.id] }], { message: 'Rule removed' })}>
                     Remove

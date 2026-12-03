@@ -67,7 +67,7 @@ export interface SavingsGoal {
   id: string
   title: string
   isEmergencyFund: boolean
-  /** Null for the emergency fund: its target is computed (rule 9). */
+  /** Null for the safety cushion (emergency fund): its target is computed (rule 9). */
   targetAmount: number | null
   currentAmount: number
   monthlyContribution: number
@@ -152,6 +152,15 @@ export function weekStart(today: IsoDate): IsoDate {
   const monday = mondayOf(today)
   const first = monthStart(today)
   return monday < first ? first : monday
+}
+
+/** Last day of "this week" for budgeting: Sunday, or the end of the month if that comes first. */
+export function weekEnd(today: IsoDate): IsoDate {
+  const date = utc(mondayOf(today))
+  date.setUTCDate(date.getUTCDate() + 6)
+  const sunday = date.toISOString().slice(0, 10)
+  const last = monthEnd(today)
+  return sunday > last ? last : sunday
 }
 
 /** Days left in the month, counting today. */
@@ -344,6 +353,17 @@ export function monthSpending(h: Household, today: IsoDate): MonthSpending {
 
 export type PaceStatus = 'ok' | 'ahead' | 'over'
 
+/**
+ * How this week is going, for Home's headline. over: she has spent more than this
+ * week's share. tight: under 20% of the week's share is left. Otherwise on_track.
+ */
+export type WeekMood = 'on_track' | 'tight' | 'over'
+export function weekMood(s: Pick<MonthSpending, 'weekly' | 'weekSpent' | 'leftThisWeek'>): WeekMood {
+  if (toCents(s.weekSpent) > toCents(s.weekly)) return 'over'
+  if (toCents(s.leftThisWeek) * 5 < toCents(s.weekly) || s.leftThisWeek <= 0) return 'tight'
+  return 'on_track'
+}
+
 /** Where even spending would be today, as a share of the month (0-1). */
 export function evenPace(today: IsoDate): number {
   return parseIso(today).d / daysInMonth(today)
@@ -510,7 +530,7 @@ export interface AffordResult {
   month: BeforeAfter
   category: BeforeAfter
   /**
-   * How many weeks later the emergency fund would be reached.
+   * How many weeks later the safety cushion would be reached.
    * 0 = no change. null = it would use savings, but there's no monthly amount to measure a delay against.
    */
   emergencyDelayWeeks: number | null

@@ -15,7 +15,7 @@ export const Route = createFileRoute('/signup')({
 function Signup() {
   const { next } = Route.useSearch()
   return (
-    <AuthShell title="Create your account" sub={next === 'helper' ? 'Create an account to see what was shared with you. Your account is private to you.' : 'Your information stays private to you.'}>
+    <AuthShell title="Create your account" sub={next === 'helper' ? 'Create an account to see what was shared with you. Your account is private to you.' : 'It’s private. Only you can see what you add.'}>
       <AuthForm mode="signup" next={next} />
     </AuthShell>
   )

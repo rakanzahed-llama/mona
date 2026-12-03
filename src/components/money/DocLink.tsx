@@ -12,7 +12,7 @@ export function useLinkedDocs() {
 export function DocLink({ docs }: { docs: Doc[] }) {
   if (!docs.length) return null
   return (
-    <Link to="/documents" className="ml-1.5 text-[13px] font-semibold text-sage" title={docs.map((d) => d.title).join(', ')}>
+    <Link to="/documents" className="text-[13px] font-semibold text-sage" title={docs.map((d) => d.title).join(', ')}>
       {docs.length === 1 ? '1 document' : `${docs.length} documents`}
     </Link>
   )

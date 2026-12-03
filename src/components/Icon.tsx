@@ -18,6 +18,10 @@ const PATHS = {
   plus: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   chevron: 'M9 5l7 7-7 7',
+  back: 'M15 5l-7 7 7 7',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  plusSign: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
 } as const
 export type IconName = keyof typeof PATHS

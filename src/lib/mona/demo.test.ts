@@ -33,7 +33,7 @@ describe('demo Mona', () => {
     const left = monthSpending(toHousehold(d), TODAY).leftThisMonth
     expect(ask('How much can I spend this week?').text).toContain(`**$${left}**`)
     expect(ask('Why is joint savings not in my net worth?').text).toContain('**$7,200**')
-    expect(ask('How is my emergency fund doing?').text).toContain('of $6,150')
+    expect(ask('How is my safety cushion doing?').text).toContain('of $6,150')
   })
 
   it('makes a card for spending instead of logging it', () => {

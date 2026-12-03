@@ -11,10 +11,10 @@ Women taking control of household finances on their own after separation, divorc
 | `/onboarding` | 9 steps (below), then a "Here's your starting point" summary |
 | `/home` | Left to spend this month; weekly flexible budget; groceries progress with an even-pace marker; financial position; upcoming bills and incoming support (next 30 days); recent spending; alerts (support not received, plan short, bank items to review) |
 | `/budget` | Income split bar (fixed, variable, savings, flexible) and the formula in words. Three groups. Edit limits inline. Add, rename or remove categories; fixed bills have a due day. Warn when flexible categories exceed the allowance. |
-| `/afford` | Amount and category. Verdict (fits / more than this week's share / past category plan / would dip into savings) plus before→after for the week, the month, the category and the emergency-fund delay |
+| `/afford` | Amount and category. Verdict (fits / more than this week's share / past category plan / would dip into savings) plus before→after for the week, the month, the category and the safety-cushion delay |
 | `/mona` | Chat with suggested prompts above the input; confirmation cards |
 | `/bank` | Connected banks, CSV upload, auto-include toggle, tabs To review / Included / Skipped, "Accept all suggestions", Your Rules (add/remove) |
-| `/goals` | Emergency fund (monthly amount editable; target automatic at 3 months of essentials, or her own if she sets one) and custom goals (add/edit/delete: name, total, saved so far, monthly) |
+| `/goals` | Safety cushion (monthly amount editable; target automatic at 3 months of essentials, or her own if she sets one) and custom goals (add/edit/delete: name, total, saved so far, monthly) |
 | `/money` | My financial life: Yours (net position), money coming in, what you own, what you owe, shared child costs, Joint (tracked separately), Former partner's (reference). Edit and Add everywhere. |
 | `/checklist` | 22 tasks in 4 phases: Understand, Untangle, Stability, Protect. Copy is in the prototype. |
 | `/learn` | 18 lessons in 4 groups. Copy is in the prototype, to be reviewed by a family lawyer and a financial counsellor. |
@@ -31,7 +31,7 @@ A demo mode ("Sarah") runs fully in memory with the same UI and shows a banner: 
 6. Variable essentials: groceries, transport
 7. Accounts: name, type, balance, Mine/Joint
 8. Debts: name, balance, rate, minimum, Mine/Joint/Former partner. Minimums on debts that are hers become the fixed bill "Minimum debt payments".
-9. Goals: emergency fund monthly amount ("a monthly amount, not the total"; show the automatic target and time to reach it), optional custom goal. Live preview of flexible money and of any shortfall.
+9. Goals: safety cushion monthly amount ("a monthly amount, not the total"; show the automatic target and time to reach it), optional custom goal. Live preview of flexible money and of any shortfall.
 
 Flexible categories are created from the allowance: Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%, Gifts & other the remainder.
 

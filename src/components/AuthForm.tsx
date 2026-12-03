@@ -10,16 +10,16 @@ const Password = z.string().min(10, 'Please use at least 10 characters.').max(72
 const FirstName = z.string().trim().min(1, 'Please tell us what to call you.').max(80)
 
 const inputCls =
-  'min-h-[46px] w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-sage'
+  'min-h-[52px] w-full rounded-[18px] border-0 bg-card px-4 py-2.5 text-[17px] shadow-card focus-visible:outline-2 focus-visible:outline-sage'
 const btnCls =
-  'inline-flex min-h-11 w-full items-center justify-center rounded-full border border-sage bg-sage px-5 py-2.5 font-semibold text-on-sage disabled:opacity-45'
+  'inline-flex min-h-14 w-full items-center justify-center rounded-full bg-sage px-5 py-2.5 text-[17px] font-semibold text-on-sage disabled:opacity-45'
 const ghostCls =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line bg-transparent px-5 py-2.5 font-semibold text-ink disabled:opacity-45'
+  'inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-card px-5 py-2.5 text-[17px] font-semibold text-ink shadow-card disabled:opacity-45'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="mb-3.5 grid gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="text-base font-semibold">{label}</span>
       {children}
     </label>
   )
@@ -27,14 +27,21 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export function AuthShell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <main className="grid min-h-screen justify-items-center px-4 pt-16 pb-16">
-      <div className="w-full max-w-[440px]">
-        <Link to="/" className="font-heading text-[28px] font-semibold text-sage no-underline">
-          Mona
-        </Link>
-        <h1 className="mt-6 mb-2">{title}</h1>
-        <p className="mb-6 text-soft">{sub}</p>
-        <div className="rounded-[18px] border border-line bg-card p-5">{children}</div>
+    <main className="grid min-h-screen justify-items-center px-5 pt-[calc(30px+env(safe-area-inset-top))] pb-10 md:pt-16">
+      <div className="flex w-full max-w-[440px] flex-col">
+        <div className="flex items-center gap-3">
+          <Link to="/" aria-label="Back" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+          <h1 className="text-[27px]">{title}</h1>
+        </div>
+        <p className="mt-3.5 mb-5 text-[17px] text-soft">{sub}</p>
+        {children}
+        <div className="mt-6 rounded-[20px] bg-sage-bg px-[18px] py-3.5">
+          <p className="text-[15px] text-sage-dark">We never sell your data. You can delete everything, for good, at any time.</p>
+        </div>
       </div>
     </main>
   )
@@ -133,11 +140,15 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
           {busy ? 'One moment…' : mode === 'signup' ? 'Create account' : 'Sign in'}
         </button>
       </form>
-      <div className="my-4 text-center text-sm text-soft">or</div>
+      <div className="my-4 flex items-center gap-3 text-sm text-soft">
+        <span className="h-px flex-1 bg-sand" />
+        or
+        <span className="h-px flex-1 bg-sand" />
+      </div>
       <button type="button" className={ghostCls} onClick={google}>
         Continue with Google
       </button>
-      <p className="mt-5 text-center text-sm text-soft">
+      <p className="mt-5 text-center text-[15px] text-soft">
         {mode === 'signup' ? (
           <>
             Already have an account? <Link to="/login" search={{ next }}>Sign in</Link>

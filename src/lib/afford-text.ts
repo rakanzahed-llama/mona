@@ -12,7 +12,7 @@ export function verdictText(r: AffordResult, name: string, limit: number, variab
       return {
         tone: 'over',
         title: 'This would dip into savings',
-        body: `Your flexible money only covers ${fmt(Math.max(r.month.before, 0))} of it. The other ${fmt(r.fromSavings)} would come from savings${d ? `, which pushes your emergency fund back about ${d} week${d > 1 ? 's' : ''}` : ''}.`,
+        body: `Your flexible money only covers ${fmt(Math.max(r.month.before, 0))} of it. The other ${fmt(r.fromSavings)} would come from savings${d ? `, which pushes your safety cushion back about ${d} week${d > 1 ? 's' : ''}` : ''}.`,
       }
     }
     case 'over_week':
@@ -28,7 +28,7 @@ export function verdictText(r: AffordResult, name: string, limit: number, variab
         body: `${name} would be ${fmt(-r.category.after)} over its ${fmt(limit)} limit${variable ? ', so the extra comes out of flexible money' : ''}. Your flexible money still covers it.`,
       }
     case 'fits':
-      return { tone: 'ok', title: 'Yes, this fits comfortably', body: `You’d still have ${fmt(r.week.after)} left this week and ${fmt(r.month.after)} for the month.` }
+      return { tone: 'ok', title: 'Yes, you can.', body: `You’d still have ${fmt(r.week.after)} to spend this week, and ${fmt(r.month.after)} for the rest of the month.` }
   }
 }
 

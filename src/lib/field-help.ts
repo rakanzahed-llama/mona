@@ -13,7 +13,7 @@ export const HELP = {
 
   // Accounts
   institution: 'The bank or company that holds it. Optional, but it makes the account easy to recognise later.',
-  accountType: 'Checking is for everyday spending. Savings marked Mine count toward your emergency fund. Retirement is a pension or similar. Property is a home or land you own.',
+  accountType: 'Checking is for everyday spending. Savings marked Mine count toward your safety cushion. Retirement is a pension or similar. Property is a home or land you own.',
   accountBalance: 'How much is in the account today. For a home, car or property, what it’s roughly worth now. A rough figure is fine; you can update it anytime.',
 
   // Debts

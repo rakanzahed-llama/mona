@@ -164,25 +164,24 @@ function Onboarding() {
   if (done)
     return (
       <Solo>
-        <Brand />
-        <h1 className="mt-5 mb-2">Here’s your starting point{name ? `, ${name}` : ''}</h1>
-        <p className="mb-[22px] text-soft">You can change any of this from the Budget page.</p>
-        <Card>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 text-[15px]">
-            <span>Monthly income</span>
-            <b className="text-right">{fmt(P.income)}</b>
-            <span>Essentials</span>
-            <b className="text-right">{fmt(P.essentials)}</b>
-            <span>Savings</span>
-            <b className="text-right">{fmt(P.savings)}</b>
-            <span>
-              <b>Flexible to spend</b>
-            </span>
-            <b className="text-right">{fmt(P.flexibleAllowance)}</b>
-            <span>Per week</span>
-            <b className="text-right">{fmt(P.weekly)}</b>
-            <span>Emergency fund target</span>
-            <b className="text-right">{fmt(P.emergencyTarget)}</b>
+        <h1 className="text-[32px] leading-tight">Here’s your starting point{name ? `, ${name}` : ''}</h1>
+        <Card className="mt-3.5 rounded-[28px] px-[22px] py-5">
+          <p className="text-base text-soft">Each month you have</p>
+          <p className="soft text-[52px] leading-[1.05]" data-testid="start-flexible">
+            {fmt(P.flexibleAllowance)}
+          </p>
+          <p className="text-base text-soft">
+            to spend freely. That’s about <b className="font-semibold text-ink">{fmt(P.weekly)} a week</b>.
+          </p>
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[15px]">
+            <span className="text-soft">Money coming in</span>
+            <span className="text-right tabular-nums">{fmt(P.income)}</span>
+            <span className="text-soft">Bills and essentials</span>
+            <span className="text-right tabular-nums">− {fmt(P.essentials)}</span>
+            <span className="text-soft">Saving</span>
+            <span className="text-right tabular-nums">− {fmt(P.savings)}</span>
+            <span className="text-soft">Safety cushion target</span>
+            <span className="text-right tabular-nums">{fmt(P.emergencyTarget)}</span>
           </div>
         </Card>
         {P.shortfall > 0 && (
@@ -190,15 +189,20 @@ function Onboarding() {
             <PreviewAlert p={P} />
           </div>
         )}
+        <div className="mt-3.5 rounded-[26px] bg-sage-bg px-5 py-[18px] text-sage-dark">
+          <p className="text-[13px] font-bold tracking-[0.03em] uppercase">Your first stage · Steady</p>
+          <p className="mt-2 text-base">You’ve already taken a big step just by setting up. Next: put your first month of bills aside, and record each support payment as it arrives.</p>
+        </div>
+        <p className="mt-3.5 text-center text-[13px] text-soft">General information, not financial or legal advice. You can change any of this later.</p>
         <p className="mt-2.5 text-[13px] text-amber" role="alert">
           {err}
         </p>
-        <div className="mt-[26px] flex justify-between gap-3">
-          <button type="button" className={btn('plain')} onClick={() => go(STEPS.length - 1)} disabled={busy}>
-            Back
+        <div className="mt-4 grid gap-2.5">
+          <button type="button" className={btn('solid', 'md', 'min-h-14 text-[17px]')} onClick={() => void finish()} disabled={busy}>
+            {busy ? 'Setting up…' : 'Go to my home'}
           </button>
-          <button type="button" className={btn()} onClick={() => void finish()} disabled={busy}>
-            {busy ? 'Setting up…' : 'Go to my dashboard'}
+          <button type="button" className={btn('ghost', 'md')} onClick={() => go(STEPS.length - 1)} disabled={busy}>
+            Back
           </button>
         </div>
       </Solo>
@@ -388,7 +392,7 @@ function Onboarding() {
       <>
         <MoneyRow
           id="efMonthly"
-          label="How much to put into your emergency fund each month"
+          label="How much can you put into your safety cushion each month?"
           hint={`A monthly amount, not the total. Mona sets the total for you: 3 months of essentials, which is ${fmt(P.emergencyTarget)}. You can change it later on Goals.`}
           value={d.efMonthly}
           onChange={(v) => set({ efMonthly: v })}
@@ -409,36 +413,29 @@ function Onboarding() {
 
   return (
     <Solo>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Brand />
-        <span className="text-sm text-soft">
+      <div className="flex items-center gap-2" aria-hidden="true">
+        <span className="flex-none text-sm font-semibold text-soft">
           Step {step + 1} of {STEPS.length}
         </span>
+        <div className="flex flex-1 gap-1">
+          {STEPS.map((s, i) => (
+            <i key={s} className={`h-1.5 flex-1 rounded-[9px] ${i <= step ? 'bg-sage' : 'bg-track'}`} />
+          ))}
+        </div>
       </div>
-      <div className="mt-[18px] mb-[26px] flex gap-1" aria-hidden="true">
-        {STEPS.map((s, i) => (
-          <i key={s} className={`h-[5px] flex-1 rounded-full ${i <= step ? 'bg-sage' : 'bg-line'}`} />
-        ))}
-      </div>
-      <h1 className="mb-2">{title}</h1>
-      <p className="mb-[22px] text-soft">{sub}</p>
+      <p className="sr-only">
+        Step {step + 1} of {STEPS.length}
+      </p>
+      <h1 className="mt-6 text-[30px] leading-tight">{title}</h1>
+      <p className="mt-2 mb-[22px] text-[17px] text-soft">{sub}</p>
       {body}
       <p className="mt-2.5 text-[13px] text-amber" role="alert">
         {err}
       </p>
-      <div className="mt-[26px] flex justify-between gap-3">
-        {step === 0 ? (
-          <Link to="/" className={btn('plain')}>
-            Cancel
-          </Link>
-        ) : (
-          <button type="button" className={btn('plain')} onClick={() => go(step - 1)}>
-            Back
-          </button>
-        )}
+      <div className="mt-6 grid gap-2.5">
         <button
           type="button"
-          className={btn()}
+          className={btn('solid', 'md', 'min-h-14 text-[17px]')}
           onClick={() => {
             const e = validate()
             if (e) setErr(e)
@@ -447,13 +444,22 @@ function Onboarding() {
         >
           {step === STEPS.length - 1 ? 'See my plan' : 'Continue'}
         </button>
+        {step === 0 ? (
+          <Link to="/" className={btn('ghost', 'md')}>
+            Cancel
+          </Link>
+        ) : (
+          <button type="button" className={btn('ghost', 'md')} onClick={() => go(step - 1)}>
+            Back
+          </button>
+        )}
       </div>
     </Solo>
   )
 }
 
 function PreviewAlert({ p }: { p: OnboardingPreview }) {
-  const ef = p.emergencyReached ? 'Your savings already cover your emergency fund.' : p.emergencyMonths ? `At this rate you’d reach your ${fmt(p.emergencyTarget)} emergency fund in about ${duration(p.emergencyMonths)}.` : ''
+  const ef = p.emergencyReached ? 'Your savings already cover your safety cushion.' : p.emergencyMonths ? `At this rate you’d reach your ${fmt(p.emergencyTarget)} safety cushion in about ${duration(p.emergencyMonths)}.` : ''
   if (p.shortfall > 0)
     return (
       <Alert tone="warn">
@@ -471,13 +477,13 @@ function PreviewAlert({ p }: { p: OnboardingPreview }) {
   )
 }
 
-const edCls = 'min-h-[42px] w-full rounded-[10px] border border-line bg-bg px-2.5 py-2 text-base'
-const chipCls = (on: boolean) => `min-h-10 rounded-full border px-3.5 py-2 text-sm ${on ? 'border-sage bg-sage-bg font-semibold text-sage' : 'border-line bg-card'}`
+const edCls = 'min-h-11 w-full rounded-[14px] border border-line bg-card px-3 py-2 text-base'
+const chipCls = (on: boolean) => `min-h-11 rounded-full px-3.5 py-2 text-[15px] font-semibold ${on ? 'border-2 border-sage-bar bg-sage-bg text-sage-dark' : 'bg-card shadow-card'}`
 
 function Solo({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   return (
-    <main className="grid min-h-screen content-start justify-items-center px-4 pt-[60px] pb-[60px] sm:px-[5vw]">
+    <main className="grid min-h-screen content-start justify-items-center px-5 pt-[calc(30px+env(safe-area-inset-top))] pb-10 sm:px-[5vw] md:pt-[60px]">
       <div className="w-full max-w-[560px]">
         <SharedBanner />
         {children}
@@ -499,7 +505,7 @@ function SharedBanner() {
   const shares = useQuery({ queryKey: ['shares', user.id], queryFn: () => listShares(getBrowserSupabase(), user.id) })
   if (!shares.data?.length) return null
   return (
-    <div className="mb-6 rounded-[14px] bg-slate-bg px-4 py-3 text-sm text-slate">
+    <div className="mb-6 rounded-[20px] bg-slate-bg px-4 py-3 text-sm text-slate">
       <p>
         <b className="text-ink">Someone shared parts of their Mona with you.</b> You don’t need to set up your own to see it.
       </p>
@@ -510,11 +516,6 @@ function SharedBanner() {
   )
 }
 
-const Brand = () => (
-  <Link to="/" className="font-heading text-[28px] font-semibold text-sage no-underline">
-    Mona
-  </Link>
-)
 
 function Choice<V extends string>({ value, onPick, options }: { value: string; onPick: (v: V) => void; options: [V, string, string][] }) {
   return (
@@ -526,10 +527,13 @@ function Choice<V extends string>({ value, onPick, options }: { value: string; o
           role="radio"
           aria-checked={value === v}
           onClick={() => onPick(v)}
-          className={`min-h-14 rounded-[14px] border-[1.5px] px-4 py-3.5 text-left ${value === v ? 'border-sage bg-sage-bg' : 'border-line bg-card'}`}
+          className={`flex min-h-16 items-center gap-3.5 rounded-[22px] px-[18px] py-3.5 text-left ${value === v ? 'border-2 border-peach-bar bg-peach' : 'border-2 border-transparent bg-card shadow-card'}`}
         >
-          <b className="block font-semibold">{label}</b>
-          {hint && <span className="text-sm text-soft">{hint}</span>}
+          <span className={`size-[22px] flex-none rounded-full border-2 ${value === v ? 'border-amber bg-amber shadow-[inset_0_0_0_3px_var(--peach)]' : 'border-sand'}`} />
+          <span className="min-w-0">
+            <b className="block text-[17px] font-semibold">{label}</b>
+            {hint && <span className="block text-sm text-soft">{hint}</span>}
+          </span>
         </button>
       ))}
     </div>

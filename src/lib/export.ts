@@ -46,7 +46,7 @@ export function summaryText(d: HouseholdData, today: IsoDate): string {
     `Left to spend this month: ${fmt(s.leftThisMonth)}`,
     `Net position (mine only): ${fmt(pos.net)}`,
     `Joint, tracked separately: ${fmt(pos.jointAssets)} assets, ${fmt(pos.jointDebts)} debts`,
-    `Emergency fund: ${fmt(ef.current)} of ${fmt(ef.target)}`,
+    `Safety cushion: ${fmt(ef.current)} of ${fmt(ef.target)}`,
   ].join('\n')
 }
 

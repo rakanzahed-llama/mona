@@ -159,5 +159,5 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/home$/)
   // Wait for Home to finish loading, so the next navigation isn't cut short by the sign-in redirect.
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+  await expect(page.getByTestId('home-greeting')).toBeVisible()
 }

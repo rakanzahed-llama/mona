@@ -20,6 +20,8 @@ import {
   position,
   shortfallWarning,
   sumMoney,
+  weekEnd,
+  weekMood,
   weekStart,
   weeklyBudget,
   type Household,
@@ -447,5 +449,23 @@ describe('shared child costs', () => {
         { amount: 40, herSharePct: 50, paidBy: 'former_partner', settled: false },
       ]),
     ).toBe(22.5)
+  })
+})
+
+describe('this week, for Home', () => {
+  it('ends on Sunday, or at the end of the month if that comes first', () => {
+    expect(weekEnd('2026-12-03')).toBe('2026-12-06')
+    expect(weekEnd('2026-12-06')).toBe('2026-12-06')
+    expect(weekEnd('2026-12-29')).toBe('2026-12-31')
+    expect(weekEnd('2026-11-30')).toBe('2026-11-30')
+  })
+
+  it('is on track, tight (under 20% left) or over', () => {
+    expect(weekMood({ weekly: 161.54, weekSpent: 50, leftThisWeek: 111.54 })).toBe('on_track')
+    expect(weekMood({ weekly: 161.54, weekSpent: 130, leftThisWeek: 31.54 })).toBe('tight')
+    expect(weekMood({ weekly: 161.54, weekSpent: 161.54, leftThisWeek: 0 })).toBe('tight')
+    expect(weekMood({ weekly: 161.54, weekSpent: 170, leftThisWeek: 0 })).toBe('over')
+    // The month's remainder can cap the week: little left counts as tight.
+    expect(weekMood({ weekly: 161.54, weekSpent: 10, leftThisWeek: 20 })).toBe('tight')
   })
 })

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { AddSpendingButton, useSheets } from '~/components/Sheets'
+import { useSheets } from '~/components/Sheets'
+import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Card, Disclaimer, Field, Grid, Head, Label, Muted, btn, inputCls, parseAmount } from '~/components/ui'
+import { Card, Head, Stack, btn, parseAmount } from '~/components/ui'
 import { affordCheck } from '~/lib/finance'
 import { verdictText } from '~/lib/afford-text'
 import { formatMoney as fmt } from '~/lib/format'
@@ -18,18 +19,19 @@ function Afford() {
   const { view, error } = useMoney()
   const { openAddSpending } = useSheets()
   const [amountText, setAmountText] = useState('')
+  const [what, setWhat] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   if (!view) return <PageLoading error={error} />
-  const { data, h, today, spending } = view
+  const { data, h, today } = view
 
   const options = data.categories.filter((c) => c.bucket !== 'fixed')
-  const head = <Head title="Can I afford this?" sub="See the effect before you spend." action={<AddSpendingButton />} />
+  const head = <Head title="Can I afford it?" back={{ to: '/home' }} />
   if (!options.length)
     return (
       <>
         {head}
         <Card>
-          <p className="text-soft">Add a spending category on the Budget page first.</p>
+          <p className="text-soft">Add a spending category first. Open My month and tap Add an essential.</p>
         </Card>
       </>
     )
@@ -38,96 +40,105 @@ function Afford() {
   const amount = parseAmount(amountText)
   const r = affordCheck(h, today, amount, cat.id)
   const v = verdictText(r, cat.name, cat.monthly_limit, cat.bucket === 'variable')
-  const used = Math.min(Math.max(r.month.before, 0), r.flexibleHit)
   const rows: [string, number, number][] = [
-    ['This week’s flexible', r.week.before, r.week.after],
-    ['Flexible for the month', r.month.before, r.month.after],
+    ['This week', r.week.before, r.week.after],
+    ['This month', r.month.before, r.month.after],
     [`${cat.name} left`, r.category.before, r.category.after],
   ]
-  const toneBg = { ok: 'bg-sage-bg', warn: 'bg-amber-bg', over: 'bg-rose-bg' }[v.tone]
+  const panel = { ok: 'bg-sage-bg text-[light-dark(#2f4d3d,var(--sage-dark))]', warn: 'bg-peach text-[light-dark(#4a3326,var(--ink))]', over: 'bg-rose-bg text-rose' }[v.tone]
+  const dot = { ok: 'bg-sage text-on-sage', warn: 'bg-amber text-on-amber', over: 'bg-rose text-[light-dark(#fff,#2a1512)]' }[v.tone]
 
   return (
     <>
       {head}
-      <Grid>
-        <Card>
-          <Field label="How much?" htmlFor="affAmt">
-            <input id="affAmt" className={inputCls} type="number" inputMode="decimal" min={0} step={1} placeholder="0" value={amountText} onChange={(e) => setAmountText(e.target.value)} />
-          </Field>
-          <div className="-mt-1 mb-4 flex flex-wrap gap-2">
+      <Stack className="max-w-[640px]">
+        <div className="grid gap-1.5">
+          <label htmlFor="affAmt" className="text-base font-semibold">
+            How much is it?
+          </label>
+          <div className="flex min-h-16 items-center rounded-[18px] bg-card px-4 shadow-card focus-within:outline-2 focus-within:outline-sage">
+            <span className="text-[28px] text-soft" aria-hidden="true">
+              $
+            </span>
+            <input id="affAmt" aria-label="How much?" className="min-w-0 flex-1 bg-transparent px-1 text-[28px] outline-none" type="number" inputMode="decimal" min={0} step={1} placeholder="0" value={amountText} onChange={(e) => setAmountText(e.target.value)} />
+          </div>
+          <div className="mt-1 flex flex-wrap gap-2">
             {CHIPS.map((n) => (
               <button
                 key={n}
                 type="button"
                 aria-pressed={amount === n}
                 onClick={() => setAmountText(String(n))}
-                className={`min-h-10 rounded-full border px-3.5 py-2 text-sm ${amount === n ? 'border-sage bg-sage-bg font-semibold text-sage' : 'border-line bg-card'}`}
+                className={`min-h-11 rounded-full px-4 text-[15px] font-semibold ${amount === n ? 'bg-sage text-on-sage' : 'bg-card text-ink shadow-card'}`}
               >
                 {fmt(n)}
               </button>
             ))}
           </div>
-          {/* Tappable choices rather than a dropdown: the iPhone picker could reopen after a choice. */}
-          <fieldset className="mb-3.5">
-            <legend className="mb-1.5 text-sm font-semibold">What’s it for?</legend>
-            {(['variable', 'flexible'] as const).map((bucket) => {
-              const list = options.filter((c) => c.bucket === bucket)
-              if (!list.length) return null
+        </div>
+
+        <div className="grid gap-1.5">
+          <label htmlFor="affWhat" className="text-base font-semibold">
+            What is it? (optional)
+          </label>
+          <input id="affWhat" className="min-h-[52px] w-full rounded-[18px] bg-card px-4 text-[17px] shadow-card" maxLength={80} placeholder="e.g. Pizza night with the kids" value={what} onChange={(e) => setWhat(e.target.value)} />
+        </div>
+
+        {/* Tappable choices rather than a dropdown: the iPhone picker could reopen after a choice. */}
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-base font-semibold">What part of your plan is it from?</legend>
+          <div className="flex flex-wrap gap-2">
+            {options.map((c) => {
+              const on = c.id === cat.id
               return (
-                <div key={bucket} className="mb-2.5">
-                  <div className="mb-1 text-[13px] text-soft">{bucket === 'variable' ? 'Essentials' : 'Flexible spending'}</div>
-                  <div className="flex flex-wrap gap-2">
-                    {list.map((c) => {
-                      const on = c.id === cat.id
-                      return (
-                        <label key={c.id} className={`relative inline-flex min-h-10 cursor-pointer items-center rounded-full border px-3.5 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sage ${on ? 'border-sage bg-sage-bg font-semibold text-sage' : 'border-line bg-card'}`}>
-                          <input type="radio" name="affCat" value={c.id} checked={on} onChange={() => setPicked(c.id)} className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-full opacity-0" />
-                          {c.name}
-                        </label>
-                      )
-                    })}
-                  </div>
-                </div>
+                <label key={c.id} className={`relative grid min-h-[42px] cursor-pointer place-items-center rounded-full px-4 text-[15px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sage ${on ? 'bg-sage text-on-sage' : 'bg-card text-ink shadow-card'}`}>
+                  <input type="radio" name="affCat" value={c.id} checked={on} onChange={() => setPicked(c.id)} className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-full opacity-0" />
+                  {c.name}
+                </label>
               )
             })}
-          </fieldset>
-          <Muted>Groceries and transport come from essentials first. Anything past their limit comes out of flexible money.</Muted>
-        </Card>
+          </div>
+          <p className="text-sm text-soft">Groceries and transport come from their own part of the plan first. Anything past their limit comes out of your free-to-spend money.</p>
+        </fieldset>
 
-        <Card aria-live="polite">
-          <div className={`mt-1 mb-4 rounded-[14px] px-[18px] py-4 ${toneBg}`}>
-            <h2 className="mb-1.5 text-2xl">{v.title}</h2>
-            <p>{v.body}</p>
+        <div aria-live="polite" className={`rounded-[26px] px-[22px] py-5 ${panel}`}>
+          <div className="flex items-center gap-3">
+            <span className={`grid size-[26px] flex-none place-items-center rounded-full ${dot}`} aria-hidden="true">
+              <Icon name={v.tone === 'ok' ? 'check' : 'close'} size={15} strokeWidth={2.6} />
+            </span>
+            <h2 className="text-[30px] leading-[1.1]">{v.title}</h2>
           </div>
-          <Label>Flexible money left this month</Label>
-          <div className="mt-2 mb-3.5 flex h-4 overflow-hidden rounded-full bg-line" aria-hidden="true">
-            <div className="bg-sage" style={{ flex: Math.max(0, r.month.before - used) }} />
-            <div className={r.verdict === 'dips_into_savings' ? 'bg-rose' : 'bg-amber'} style={{ flex: used }} />
-            <div style={{ flex: Math.max(0, spending.flexibleSpent) }} />
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 text-[15px]">
-            <span className="text-soft">Effect</span>
-            <b className="text-right text-soft">Before → after</b>
-            {rows.map(([label, before, after]) => (
-              <Row2 key={label} label={label}>
-                {fmt(before)} → <span className={after < 0 ? 'text-rose' : ''}>{fmt(after)}</span>
-              </Row2>
-            ))}
-            <Row2 label="Emergency fund">{r.emergencyDelayWeeks === null ? 'Uses savings' : r.emergencyDelayWeeks > 0 ? `~${r.emergencyDelayWeeks} wk later` : 'No change'}</Row2>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={btn('solid', 'sm')} disabled={!(amount > 0)} onClick={() => openAddSpending({ amount, categoryId: cat.id })}>
-              Log it as spent
-            </button>
-            {amount > 0 && (
-              <Link to="/mona" state={{ ask: `I’m thinking of spending ${fmt(amount)} on ${cat.name.toLowerCase()}. Is that wise right now?` }} className={btn('ghost', 'sm')}>
-                Ask Mona
-              </Link>
-            )}
-          </div>
-        </Card>
-      </Grid>
-      <Disclaimer />
+          <p className="mt-2 text-[17px]">{v.body}</p>
+        </div>
+
+        {amount > 0 && (
+          <Card className="rounded-[22px] py-4">
+            <p className="text-base text-soft">What changes</p>
+            <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[15px]">
+              {rows.map(([label, before, after]) => (
+                <Row2 key={label} label={label}>
+                  {fmt(before)} → <span className={after < 0 ? 'text-rose' : ''}>{fmt(after)}</span>
+                </Row2>
+              ))}
+              <Row2 label="Safety cushion">{r.emergencyDelayWeeks === null ? 'Uses savings' : r.emergencyDelayWeeks > 0 ? `About ${r.emergencyDelayWeeks} week${r.emergencyDelayWeeks === 1 ? '' : 's'} later` : 'No change'}</Row2>
+            </div>
+          </Card>
+        )}
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" className={btn('solid', 'md', 'px-2')} disabled={!(amount > 0)} onClick={() => openAddSpending({ amount, categoryId: cat.id, note: what })}>
+            I bought it
+          </button>
+          <Link
+            to="/mona"
+            state={amount > 0 ? { ask: `I’m thinking of spending ${fmt(amount)} on ${what.trim() ? what.trim() : cat.name.toLowerCase()}. Is that wise right now?` } : undefined}
+            className={btn('plain', 'md', 'px-2')}
+          >
+            Ask Mona
+          </Link>
+        </div>
+        <p className="text-center text-[13px] text-soft">General information, not financial advice.</p>
+      </Stack>
     </>
   )
 }
@@ -135,8 +146,8 @@ function Afford() {
 function Row2({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span>{label}</span>
-      <b className="text-right whitespace-nowrap">{children}</b>
+      <span className="text-soft">{label}</span>
+      <b className="text-right font-semibold whitespace-nowrap">{children}</b>
     </>
   )
 }

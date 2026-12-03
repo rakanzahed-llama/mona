@@ -1,12 +1,9 @@
-import type { ReactNode } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets, type FormValues } from '~/components/Sheets'
-import { Arrangements } from '~/components/money/Arrangements'
-import { ChildCosts } from '~/components/money/ChildCosts'
-import { SupportRecord } from '~/components/money/SupportRecord'
+import { MoreCard } from '~/components/nav'
 import { usePdfExport } from '~/components/usePdfExport'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Amt, Big, Card, Disclaimer, Grid, Head, List, Muted, OwnerPill, Row, Stack, btn, smallLink } from '~/components/ui'
+import { Card, Disclaimer, GroupLabel, Head, ItemRow, ListCard, Pill, Stack, btn } from '~/components/ui'
 import { roundMoney, type Owner } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
@@ -14,7 +11,7 @@ import { ordinal } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/money')({
-  head: () => ({ meta: [{ title: 'My financial life · Mona' }] }),
+  head: () => ({ meta: [{ title: 'What’s mine · Mona' }] }),
   component: Money,
 })
 
@@ -79,7 +76,7 @@ function Money() {
   function editAccount(x: Account | null, owner: Owner = 'mine') {
     openForm({
       title: x ? 'Edit account' : 'Add an account',
-      sub: 'Only accounts marked Mine count in your net position. Savings accounts marked Mine count toward your emergency fund.',
+      sub: 'Only accounts marked Mine count in your net position. Savings accounts marked Mine count toward your safety cushion.',
       fields: [
         { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Everyday checking' },
         { key: 'inst', label: 'Bank (optional)', value: x?.institution, info: HELP.institution },
@@ -124,169 +121,142 @@ function Money() {
     })
   }
 
-  const edit = (on: () => void, label: string) => (
-    <button type="button" className={smallLink} onClick={on} aria-label={label}>
-      Edit
-    </button>
+  const typeLabel = (a: Account) => (a.account_type === 'checking' ? 'Current account' : cap(a.account_type))
+  const accountRow = (a: Account) => (
+    <ItemRow
+      key={a.id}
+      onClick={() => editAccount(a)}
+      label={`Edit ${a.name}`}
+      title={a.name}
+      sub={a.owner === 'mine' && a.account_type === 'savings' ? 'Counts toward your safety cushion' : [a.institution, typeLabel(a)].filter(Boolean).join(' · ')}
+      right={fmt(a.balance)}
+    />
   )
-  const none = <li className="text-sm text-soft">Nothing added.</li>
-  const add = (label: string, on: () => void) => (
-    <button type="button" className={btn('ghost', 'sm', 'mt-2.5')} onClick={on}>
-      {label}
-    </button>
+  const debtRow = (d: Debt) => (
+    <ItemRow
+      key={d.id}
+      onClick={() => editDebt(d)}
+      label={`Edit ${d.name}`}
+      title={d.name}
+      sub={[d.lender, d.interest_rate ? `${d.interest_rate}%` : null, `Minimum ${fmt(d.minimum_payment)} a month`, d.note].filter(Boolean).join(' · ')}
+      right={`−${fmt(d.balance)}`}
+    />
   )
-  const accountLi = (a: Account) => (
-    <li key={a.id}>
-      <div>
-        <div>{a.name}</div>
-        <div className="text-sm text-soft">{a.institution ? `${a.institution} · ${cap(a.account_type)}` : cap(a.account_type)}</div>
-      </div>
-      <Amt>
-        {fmt(a.balance)}
-        <br />
-        {edit(() => editAccount(a), `Edit ${a.name}`)}
-      </Amt>
-    </li>
+  const addBtns = (owner: Owner, labels: [string, string]) => (
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" className={btn('ghost', 'sm', 'px-2')} onClick={() => editAccount(null, owner)}>
+        {labels[0]}
+      </button>
+      <button type="button" className={btn('ghost', 'sm', 'px-2')} onClick={() => editDebt(null, owner)}>
+        {labels[1]}
+      </button>
+    </div>
   )
-  const debtLi = (d: Debt) => (
-    <li key={d.id}>
-      <div>
-        <div>{d.name}</div>
-        <div className="text-sm text-soft">
-          {d.lender || 'Debt'}
-          {d.interest_rate ? ` · ${d.interest_rate}%` : ''} · min {fmt(d.minimum_payment)}/mo{d.note ? ` · ${d.note}` : ''}
-        </div>
-      </div>
-      <Amt>
-        {fmt(d.balance)}
-        <br />
-        {edit(() => editDebt(d), `Edit ${d.name}`)}
-      </Amt>
-    </li>
-  )
-  const list = (items: ReactNode[]) => <List>{items.length ? items : none}</List>
 
+  const yours = [...mine(data.accounts, 'mine').map(accountRow), ...mine(data.debts, 'mine').map(debtRow)]
   const jointAccounts = mine(data.accounts, 'joint')
   const jointDebts = mine(data.debts, 'joint')
   const exAccounts = mine(data.accounts, 'former_partner')
   const exDebts = mine(data.debts, 'former_partner')
-  const showChild = data.profile.shares_child_costs || data.childCosts.length > 0
+  const hasSupport = data.income.some((i) => i.is_support)
+  const showChild = data.profile.shares_child_costs || data.childCosts.length > 0 || data.arrangements.length > 0
 
   return (
     <>
-      <Head title="My financial life" sub="Everything in one place, split by who owns it. Tap Edit to change anything you entered when you signed up." action={<AddSpendingButton />} />
-      <Stack>
+      <Head title="What’s mine" sub="Only what’s yours counts." back={{ to: '/more' }} action={<AddSpendingButton />} />
+      <Stack className="max-w-[640px]">
         <Card>
-          <Row>
-            <h2>Yours</h2>
-            <OwnerPill owner="mine" />
-          </Row>
-          <Big>{fmt(pos.net)}</Big>
-          <Muted>
-            Your net position: {fmt(pos.assets)} you own minus {fmt(pos.debts)} you owe. Only items marked Mine count here.
-          </Muted>
+          <p className="text-base text-soft">Your net position</p>
+          <p className="soft text-[48px] leading-[1.1]" data-testid="net-position">
+            {fmt(pos.net)}
+          </p>
+          <p className="mt-1 flex flex-wrap gap-x-4 text-[15px] text-soft">
+            <span>
+              You own <b className="font-semibold text-ink">{fmt(pos.assets)}</b>
+            </span>
+            <span>
+              You owe <b className="font-semibold text-ink">{fmt(pos.debts)}</b>
+            </span>
+          </p>
         </Card>
 
-        <Grid>
-          <Card>
-            <h3>Money coming in</h3>
-            {list(
-              data.income.map((i) => {
-                const received = data.receipts.some((r) => r.income_source_id === i.id && r.month === data.month && r.status !== 'missed')
-                return (
-                  <li key={i.id}>
-                    <div>
-                      <div>
-                        {i.name} {i.owner !== 'mine' && <OwnerPill owner={i.owner} />}
-                      </div>
-                      <div className="text-sm text-soft">
-                        Monthly · {ordinal(i.pay_day)}
-                        {i.is_support ? (received ? ' · received' : ' · not received yet') : ''}
-                      </div>
-                    </div>
-                    <Amt>
-                      {fmt(i.amount)}
-                      <br />
-                      {edit(() => editIncome(i), `Edit ${i.name}`)}
-                    </Amt>
-                  </li>
-                )
-              }),
-            )}
-            {add('Add income', () => editIncome(null))}
-          </Card>
-          <Card>
-            <h3>What you own</h3>
-            {list(mine(data.accounts, 'mine').map(accountLi))}
-            {add('Add an account', () => editAccount(null))}
-          </Card>
-        </Grid>
+        <GroupLabel>Yours</GroupLabel>
+        <ListCard>{yours.length ? yours : <p className="py-3.5 text-[15px] text-soft">Nothing added yet. Add your bank account first.</p>}</ListCard>
+        {addBtns('mine', ['Add an account', 'Add a debt'])}
 
-        <Grid>
-          <Card>
-            <h3>What you owe</h3>
-            {list(mine(data.debts, 'mine').map(debtLi))}
-            {add('Add a debt', () => editDebt(null))}
-          </Card>
-          {showChild ? (
-            <div id="shared" className="scroll-mt-20">
-              <ChildCosts data={data} today={today} />
-            </div>
-          ) : (
-            <div />
-          )}
-        </Grid>
+        <GroupLabel>Money coming in</GroupLabel>
+        <ListCard>
+          {data.income.map((i) => {
+            const received = data.receipts.some((r) => r.income_source_id === i.id && r.month === data.month && r.status !== 'missed')
+            return (
+              <ItemRow
+                key={i.id}
+                onClick={() => editIncome(i)}
+                label={`Edit ${i.name}`}
+                title={i.name}
+                sub={`Each month on the ${ordinal(i.pay_day)}${i.is_support ? (received ? ' · arrived this month' : ' · not arrived yet') : ''}`}
+                right={fmt(i.amount)}
+              />
+            )
+          })}
+          {data.income.length === 0 && <p className="py-3.5 text-[15px] text-soft">Nothing added yet.</p>}
+        </ListCard>
+        <button type="button" className={btn('ghost', 'sm', 'justify-self-start')} onClick={() => editIncome(null)}>
+          Add income
+        </button>
 
-        <div id="support" className="grid scroll-mt-20 gap-3.5">
-          <SupportRecord data={data} today={today} />
-        </div>
-        <div id={showChild ? undefined : 'shared'} className="scroll-mt-20">
-          <Arrangements data={data} today={today} />
-        </div>
-
-        <Card className="border-slate">
-          <Row>
-            <h2>Joint, tracked separately</h2>
-            <OwnerPill owner="joint" />
-          </Row>
-          <p className="mt-1.5 mb-1 text-sm text-soft">Not counted in your {fmt(pos.net)}. How joint items are divided is settled in your separation agreement, not here.</p>
-          <Grid className="mt-2">
-            <div>
-              <h3>Joint assets · {fmt(pos.jointAssets)}</h3>
-              {list(jointAccounts.map(accountLi))}
-              {add('Add joint account', () => editAccount(null, 'joint'))}
-            </div>
-            <div>
-              <h3>Joint debts · {fmt(pos.jointDebts)}</h3>
-              {list(jointDebts.map(debtLi))}
-              {add('Add joint debt', () => editDebt(null, 'joint'))}
-            </div>
-          </Grid>
-        </Card>
-
-        {(exAccounts.length > 0 || exDebts.length > 0) && (
-          <Card>
-            <Row>
-              <h2>Former partner’s</h2>
-              <OwnerPill owner="former_partner" />
-            </Row>
-            <p className="mt-1.5 mb-1 text-sm text-soft">For your records only. Not counted anywhere.</p>
-            <List>
-              {exAccounts.map(accountLi)}
-              {exDebts.map(debtLi)}
-            </List>
-          </Card>
+        {(hasSupport || showChild) && (
+          <MoreCard
+            items={[
+              ...(hasSupport ? [{ to: '/support' as const, icon: 'support' as const, label: 'Child support record' }] : []),
+              ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: 'Shared costs & agreements' }] : []),
+            ]}
+            review={0}
+            discreet={false}
+          />
         )}
 
-        <Card>
-          <h2>For your lawyer or mediator</h2>
-          <Muted className="mt-1.5">
-            One PDF with your income, monthly expenses, what you own and owe (yours, joint and your former partner’s), support payments, shared child costs and arrangements. It’s made on this device; nothing is uploaded.
-          </Muted>
-          <button type="button" className={btn('solid', 'sm', 'mt-3')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
-            {pdf.busy === 'summary' ? 'Making PDF…' : 'Lawyer summary (PDF)'}
-          </button>
-        </Card>
+        <div className="rounded-[22px] bg-slate-bg px-[18px] py-3.5 text-slate" data-testid="joint">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-sans text-base font-semibold">Joint, kept separate</h2>
+            <Pill tone="white">Not counted</Pill>
+          </div>
+          <p className="mt-1 text-[15px]">Not counted in your {fmt(pos.net)}. How joint things are divided is settled in your separation agreement, not here.</p>
+          <div className="mt-2 rounded-[18px] bg-card px-4 py-0.5 [&>*+*]:border-t [&>*+*]:border-line">
+            {jointAccounts.map(accountRow)}
+            {jointDebts.map(debtRow)}
+            {jointAccounts.length + jointDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing joint added.</p>}
+          </div>
+          <p className="mt-2 text-[15px]">
+            Joint assets {fmt(pos.jointAssets)} · Joint debts {fmt(pos.jointDebts)}
+          </p>
+          <div className="mt-2.5">{addBtns('joint', ['Add joint account', 'Add joint debt'])}</div>
+        </div>
+
+        <details className="group rounded-[22px] bg-card px-[18px] shadow-card">
+          <summary className="flex min-h-[64px] cursor-pointer list-none items-center gap-3.5 [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">
+              <span className="block text-base font-semibold">Former partner’s</span>
+              <span className="block text-sm text-soft">For your records only. Not counted anywhere.</span>
+            </span>
+            <span className="text-dashed transition-transform group-open:rotate-90">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </span>
+          </summary>
+          <div className="border-t border-line [&>*+*]:border-t [&>*+*]:border-line">
+            {exAccounts.map(accountRow)}
+            {exDebts.map(debtRow)}
+            {exAccounts.length + exDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing added.</p>}
+          </div>
+          <div className="pb-3.5">{addBtns('former_partner', ['Add their account', 'Add their debt'])}</div>
+        </details>
+
+        <button type="button" className={btn('plain', 'md', 'w-full')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
+          {pdf.busy === 'summary' ? 'Making PDF…' : 'Summary for my lawyer (PDF)'}
+        </button>
+        <p className="text-center text-[13px] text-soft">One PDF with your income, bills, what you own and owe, support payments and agreements. It’s made on this phone or computer; nothing is uploaded.</p>
       </Stack>
       <Disclaimer />
     </>

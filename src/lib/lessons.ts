@@ -191,7 +191,7 @@ Be careful about moving large amounts out of a joint account yourself, even if i
 
 A lawyer or legal aid can explain your rights where you live.
 
-**In Mona:** joint accounts are tracked separately, and your own savings count toward your emergency fund.`,
+**In Mona:** joint accounts are tracked separately, and your own savings count toward your safety cushion.`,
       },
       {
         slug: 'tracking-support-payments',
@@ -428,9 +428,9 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
       },
       {
         slug: 'your-emergency-fund-explained',
-        title: 'Your emergency fund, explained',
+        title: 'Your safety cushion, explained',
         summary: 'Three months of essentials is a cushion, so a surprise bill doesn’t become new debt.',
-        article: `An emergency fund is money set aside for the unexpected: a car repair, a dental bill, a gap between jobs, or a support payment that doesn’t arrive. Without one, surprises often land on a credit card.
+        article: `A safety cushion (some people call it an emergency fund) is money set aside for the unexpected: a car repair, a dental bill, a gap between jobs, or a support payment that doesn’t arrive. Without one, surprises often land on a credit card.
 
 **How much?** A common guide is **three months of essentials**: your rent, bills, groceries and transport. If your essentials are $2,050 a month, that’s **$6,150**. Some people want more, especially with irregular income or children. Others start with a smaller first target, like one month, and build from there.
 
@@ -446,7 +446,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 **If you use it, that’s what it’s for.** Then rebuild it, without guilt.
 
-**In Mona:** Goals tracks your emergency fund using savings accounts marked Mine. The target is three months of essentials unless you set your own.`,
+**In Mona:** Goals tracks your safety cushion using savings accounts marked Mine. The target is three months of essentials unless you set your own.`,
       },
     ],
   },

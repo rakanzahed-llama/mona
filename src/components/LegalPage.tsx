@@ -24,7 +24,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
 /** Small links for the bottom of public pages. */
 export function LegalLinks({ className = '' }: { className?: string }) {
   return (
-    <p className={`text-sm text-soft ${className}`}>
+    <p className={`flex flex-wrap gap-1 text-sm text-soft ${className}`}>
       <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link>
     </p>
   )

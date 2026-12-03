@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '~/components/Icon'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Card, Disclaimer, inputCls } from '~/components/ui'
 import { GLOSSARY, searchGlossary, type GlossaryTerm } from '~/lib/glossary'
@@ -49,10 +50,12 @@ function Glossary() {
 
   return (
     <article className="max-w-[72ch]">
-      <Link to="/learn" className="text-sm font-semibold text-sage">
-        ← All lessons
-      </Link>
-      <h1 className="mt-5">Money words, explained</h1>
+      <div className="flex items-center gap-3 pr-[76px] md:pr-0">
+        <Link to="/learn" aria-label="All lessons" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
+          <Icon name="back" size={20} strokeWidth={2} />
+        </Link>
+        <h1 className="text-[27px]">Money words, explained</h1>
+      </div>
       <p className="mt-3 text-[17px] leading-[1.6]">
         Money talk is full of words that make simple ideas sound complicated. You don’t need to know them all. Look one up when it comes up, in a letter from the bank, a lawyer’s email or a form.
       </p>

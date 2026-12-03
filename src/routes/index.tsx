@@ -1,70 +1,42 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { LegalLinks } from '~/components/LegalPage'
 import { btn } from '~/components/ui'
-import { affordCheck, monthSpending } from '~/lib/finance'
-import { SARAH_TODAY, sarah } from '~/lib/fixtures/sarah'
-import { formatMoney as fmt } from '~/lib/format'
 
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [{ title: 'Mona · Know what you can spend' }] }),
+  head: () => ({ meta: [{ title: 'Mona · Money, calmly' }] }),
   component: Landing,
 })
 
-// The preview card shows the example household, worked out by finance.ts.
-const example = sarah()
-const s = monthSpending(example, SARAH_TODAY)
-const meal = affordCheck(example, SARAH_TODAY, 45, 'dine')
-
-const FEATURES: [string, string][] = [
-  ['One honest number', 'Your flexible spending, worked out after essentials and savings, so you never count the same dollar twice.'],
-  ['You choose what counts', 'Connect your bank and every transaction waits for you. Include it, or leave it out. Joint items never sneak into your own numbers.'],
-  ['Ask Mona', 'Ask in plain words. Mona checks your real numbers, and nothing changes until you tap Confirm.'],
-]
-
+/** Welcome (M-Welcome): a sunrise over soft hills, then three plain choices. */
 function Landing() {
   return (
-    <main className="grid min-h-screen content-center px-[max(5vw,16px)] py-16">
-      <div className="mx-auto grid w-full max-w-[1100px] items-center gap-[clamp(24px,5vw,64px)] sm:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
-        <div>
-          <div className="pb-[22px] font-heading text-[28px] font-semibold text-sage">Mona</div>
-          <h1 className="text-[clamp(36px,5.4vw,58px)] leading-[1.04]">Know what you can spend. Feel steady again.</h1>
-          <p className="mt-[18px] mb-[26px] max-w-[46ch] text-lg text-soft">
-            A calm money companion for women running the household on their own after separation, divorce, loss or any big change. Bills, support payments, and what’s yours versus what’s joint, all in one place.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/signup" className={btn()}>
-              Create account
-            </Link>
-            {/* A full page load: /demo turns on demo mode on the server, then opens Home. */}
-            <a href="/demo" className={btn('ghost')}>
-              Look around with example data
-            </a>
-          </div>
-          <p className="mt-4 text-sm text-soft">
-            Already have an account? <Link to="/login">Sign in</Link>
-          </p>
-        </div>
-        <div className="rounded-[24px] border border-line bg-card p-6 shadow-[0_24px_60px_-30px_rgb(60_50_30/.35)]" aria-hidden="true">
-          <div className="text-sm font-medium text-soft">Left to spend this month</div>
-          <div className="mt-1.5 mb-1 font-heading text-[40px] leading-[1.05] font-medium sm:text-[52px]">{fmt(s.leftThisMonth)}</div>
-          <div className="relative mt-2.5 mb-1.5 h-2.5 rounded-full bg-line">
-            <i className="absolute inset-y-0 left-0 rounded-full bg-sage" style={{ width: `${Math.min(100, (s.flexibleSpent / s.plan.flexibleAllowance) * 100)}%` }} />
-          </div>
-          <p className="mb-[18px] text-sm text-soft">Bills, groceries, transport and savings already set aside</p>
-          <div className="rounded-[18px] rounded-bl-md border border-line bg-card px-4 py-3">
-            Yes, dinner out tonight fits. A $45 meal leaves you <b>{fmt(meal.week.after)}</b> for the rest of this week.
-          </div>
-        </div>
+    <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-bg">
+      <div className="relative h-[clamp(260px,42vh,400px)] flex-none overflow-hidden md:mt-8 md:rounded-t-[32px]" aria-hidden="true">
+        <svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full">
+          <rect width="390" height="400" fill="var(--peach)" />
+          <circle cx="195" cy="250" r="130" fill="var(--peach-2)" />
+          <circle cx="195" cy="250" r="88" fill="var(--peach-bar)" />
+          <path d="M0 300 Q195 230 390 300 L390 400 L0 400 Z" fill="light-dark(#B9D3C0, #2f4a3b)" />
+          <path d="M0 345 Q195 290 390 345 L390 400 L0 400 Z" fill="var(--sage-bar)" />
+        </svg>
       </div>
-      <div className="mx-auto mt-12 grid w-full max-w-[1100px] gap-[18px] sm:grid-cols-3">
-        {FEATURES.map(([t, d]) => (
-          <div key={t}>
-            <h3 className="mb-1">{t}</h3>
-            <p className="text-sm text-soft">{d}</p>
-          </div>
-        ))}
+      <div className="relative -mt-8 flex flex-1 flex-col gap-3.5 rounded-t-[32px] bg-bg px-6 pt-8 pb-[calc(34px+env(safe-area-inset-bottom))]">
+        <p className="soft text-[22px] text-sage">Mona</p>
+        <h1 className="text-[38px] leading-[1.08]">Money, calmly. On your own terms.</h1>
+        <p className="text-[17px] leading-[1.45] text-soft">For women managing money on their own after a big change. One small step at a time.</p>
+        <div className="min-h-4 flex-1" />
+        <Link to="/signup" className={btn('solid', 'md', 'min-h-14 text-[17px]')}>
+          Get started
+        </Link>
+        {/* A full page load: /demo turns on demo mode on the server, then opens Home. */}
+        <a href="/demo" className={btn('plain', 'md', 'min-h-14 text-[17px]')}>
+          See an example first
+        </a>
+        <Link to="/login" className="inline-flex min-h-11 items-center self-center text-base font-semibold">
+          I already have an account
+        </Link>
+        <LegalLinks className="mt-2 justify-center" />
       </div>
-      <LegalLinks className="mx-auto mt-12 w-full max-w-[1100px]" />
     </main>
   )
 }

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { usePdfExport } from '~/components/usePdfExport'
-import { Alert, Amt, Card, List, Muted, Pill, Row, btn, smallLink } from '~/components/ui'
-import { monthStart, roundMoney, supportSummary, type IsoDate, type SupportEntry, type SupportEntryStatus, type SupportMatch, type SupportStatus } from '~/lib/finance'
+import { Card, ItemRow, ListCard, Pill, btn, smallLink } from '~/components/ui'
+import { daysBetween, monthStart, roundMoney, supportSummary, type IsoDate, type SupportEntry, type SupportEntryStatus, type SupportMatch, type SupportStatus } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { ordinal, shortDate } from '~/lib/dates'
@@ -13,8 +13,17 @@ import { SUPPORT_STATUS_LABEL } from '~/lib/reports'
 import { recordMatchOps, recordSupportOps, supportMatches } from '~/lib/support-actions'
 import { DocLink, useLinkedDocs } from './DocLink'
 
-const TONE: Record<SupportEntryStatus, 'ok' | 'warn' | 'over' | 'joint'> = { received: 'ok', late: 'warn', partial: 'warn', missed: 'over', unmarked: 'joint', due: 'joint' }
+/** The pill on each month (M-Support). */
+const PILL: Record<SupportEntryStatus, [string, 'ok' | 'warn' | 'over' | 'quiet']> = {
+  received: ['Received', 'ok'],
+  partial: ['Part paid', 'warn'],
+  late: ['Late', 'quiet'],
+  missed: ['Missed', 'over'],
+  unmarked: ['Not recorded', 'quiet'],
+  due: ['Due soon', 'quiet'],
+}
 const monthLong = (iso: IsoDate) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+const monthOnly = (iso: IsoDate, today: IsoDate) => (iso.slice(0, 4) === today.slice(0, 4) ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'long' }) : monthLong(iso))
 const STATUSES: [SupportStatus, string][] = [
   ['received', 'Received in full, on time'],
   ['late', 'Received in full, but late'],
@@ -97,6 +106,19 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
     })
   }
 
+  /** The quiet line under each month. */
+  function detail(e: SupportEntry): string {
+    if (e.status === 'partial') return `${fmt(e.received)} of ${fmt(e.expected)}${e.receivedOn ? `, on ${shortDate(e.receivedOn)}` : ''}`
+    if (e.status === 'late' && e.receivedOn) {
+      const days = daysBetween(e.dueDate, e.receivedOn)
+      return `Paid ${days} day${days === 1 ? '' : 's'} late`
+    }
+    if (e.status === 'received' && e.receivedOn) return e.receivedOn === e.dueDate ? `Paid on the ${ordinal(Number(e.dueDate.slice(8)))}` : `Paid on ${shortDate(e.receivedOn)}`
+    if (e.status === 'missed') return 'Nothing arrived'
+    if (e.status === 'unmarked') return `${fmt(e.expected)} was due ${shortDate(e.dueDate)}. Tap to record it.`
+    return `${fmt(e.expected)} due ${shortDate(e.dueDate)}`
+  }
+
   return (
     <>
       {sources.map((s) => {
@@ -105,97 +127,78 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
         const shown = showAll ? newestFirst : newestFirst.slice(0, 6)
         const mine = matches.filter((m) => m.incomeSourceId === s.id)
         return (
-          <Card key={s.id} data-testid="support-record">
-            <Row>
-              <h2>{s.name}</h2>
-              <Pill tone="ex">From former partner</Pill>
-            </Row>
-            <Muted className="mt-1">
-              {fmt(s.amount)} a month, due on the {ordinal(s.payDay)}. Since {monthLong(sum.entries[0]!.month)}.{' '}
-              <button type="button" className={smallLink} onClick={() => editSince(s.id, sum.entries[0]!.month)}>
-                Change
-              </button>
-            </Muted>
-
-            <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div>
-                <div className="text-sm text-soft">Unpaid to date</div>
-                <div className={`text-[26px] font-semibold tabular-nums ${sum.arrears > 0 ? 'text-rose' : ''}`} data-testid="arrears">
-                  {fmt(sum.arrears)}
-                </div>
-              </div>
-              <div>
-                <div className="text-sm text-soft">Received</div>
-                <div className="text-[26px] font-semibold tabular-nums">{fmt(sum.received)}</div>
-              </div>
-            </div>
-            <Muted className="mt-1">
-              From the months you’ve recorded.
-              {sum.unmarked > 0 && ` ${sum.unmarked} past month${sum.unmarked === 1 ? ' isn’t' : 's aren’t'} recorded yet, so ${sum.unmarked === 1 ? 'it isn’t' : 'they aren’t'} counted.`}
-            </Muted>
-
-            {mine.map((m) => (
-              <div key={m.depositId} className="mt-3">
-                <Alert
-                  tone="info"
-                  actions={
-                    <button type="button" className={btn('solid', 'sm')} onClick={() => recordMatch(m)}>
-                      Record it
-                    </button>
-                  }
-                  more={
-                    <button type="button" className={btn('plain', 'sm')} onClick={() => dismiss(m)}>
-                      Not this one
-                    </button>
-                  }
-                >
-                  <p>
-                    <b>A deposit of {fmt(m.amount)} on {shortDate(m.postedOn)}</b> looks like the {monthLong(m.month)} payment
-                    {m.status === 'partial' ? `, ${fmt(roundMoney(m.expected - m.amount))} short` : m.status === 'late' ? ', a little late' : ''}.
-                  </p>
-                </Alert>
-              </div>
-            ))}
-
-            <List>
-              {shown.map((e) => (
-                <li key={e.month}>
-                  <div>
-                    <div>
-                      {monthLong(e.month)}
-                      <DocLink docs={linked('support_receipt_id', data.receipts.find((r) => r.income_source_id === s.id && r.month === e.month)?.id)} />
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-soft">
-                      <Pill tone={TONE[e.status]}>{SUPPORT_STATUS_LABEL[e.status]}</Pill>
-                      {e.receivedOn ? `arrived ${shortDate(e.receivedOn)}` : `due ${shortDate(e.dueDate)}`}
-                    </div>
-                  </div>
-                  <Amt>
-                    {e.status === 'due' || e.status === 'unmarked' ? fmt(e.expected) : `${fmt(e.received)} of ${fmt(e.expected)}`}
-                    <br />
-                    <button type="button" className={smallLink} onClick={() => record(s.id, e)} aria-label={`Record ${monthLong(e.month)}`}>
-                      {e.status === 'due' || e.status === 'unmarked' ? 'Record' : 'Edit'}
-                    </button>
-                  </Amt>
-                </li>
-              ))}
-            </List>
-            {sum.entries.length > 6 && (
-              <button type="button" className={btn('plain', 'sm', 'mt-1')} onClick={() => setShowAll((x) => !x)}>
-                {showAll ? 'Show recent months' : `Show all ${sum.entries.length} months`}
-              </button>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className={btn('ghost', 'sm')} onClick={() => void pdf.run('support', data, today)} disabled={pdf.busy !== null}>
-                {pdf.busy === 'support' ? 'Making PDF…' : 'Support history (PDF)'}
-              </button>
+          <section key={s.id} data-testid="support-record" aria-label={s.name} className="grid gap-3.5">
+            {sources.length > 1 && <h2>{s.name}</h2>}
+            <Card>
+              <p className="text-base text-soft">Still owed to you</p>
+              <p className={`soft text-[44px] leading-[1.1] ${sum.arrears > 0 ? 'text-rose' : ''}`} data-testid="arrears">
+                {fmt(sum.arrears)}
+              </p>
+              <p className="mt-1 text-[15px] text-sage-dark">
+                {sum.unmarked > 0
+                  ? `${sum.unmarked} past month${sum.unmarked === 1 ? ' isn’t' : 's aren’t'} recorded yet, so ${sum.unmarked === 1 ? 'it isn’t' : 'they aren’t'} counted. Tap ${sum.unmarked === 1 ? 'it' : 'one'} below to record it.`
+                  : 'You’ve kept a clear record. That matters.'}
+              </p>
+              <p className="mt-2 text-sm text-soft">
+                {fmt(sum.received)} received since {monthLong(sum.entries[0]!.month)}.{' '}
+                <button type="button" className={smallLink} onClick={() => editSince(s.id, sum.entries[0]!.month)}>
+                  Change the start
+                </button>
+              </p>
               {sum.arrears > 0 && (
-                <Link to="/mona" state={{ ask: 'My support payments are behind. What are my options?' }} className={btn('plain', 'sm')}>
+                <Link to="/mona" state={{ ask: 'My support payments are behind. What are my options?' }} className={btn('ghost', 'sm', 'mt-3')}>
                   What can I do?
                 </Link>
               )}
-            </div>
-          </Card>
+            </Card>
+
+            {mine.map((m) => (
+              <div key={m.depositId} className="rounded-[22px] bg-peach px-4 py-3.5">
+                <p className="text-[15px] text-[light-dark(#5a3a26,var(--ink))]">
+                  <b>
+                    {fmt(m.amount)} arrived on {shortDate(m.postedOn)}.
+                  </b>{' '}
+                  Is this {monthOnly(m.month, today)}’s payment?
+                  {m.status === 'partial' ? ` It’s ${fmt(roundMoney(m.expected - m.amount))} short.` : m.status === 'late' ? ' It came a little late.' : ''}
+                </p>
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  <button type="button" className={btn('solid', 'sm')} onClick={() => recordMatch(m)}>
+                    Yes, record it
+                  </button>
+                  <button type="button" className={btn('plain', 'sm', '!text-amber shadow-none')} onClick={() => dismiss(m)}>
+                    No
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <ListCard>
+              {shown.map((e) => {
+                const [label, tone] = PILL[e.status]
+                const docs = linked('support_receipt_id', data.receipts.find((r) => r.income_source_id === s.id && r.month === e.month)?.id)
+                return (
+                  <ItemRow
+                    key={e.month}
+                    onClick={() => record(s.id, e)}
+                    label={`Record ${monthLong(e.month)}`}
+                    title={monthOnly(e.month, today)}
+                    sub={detail(e)}
+                    right={<Pill tone={tone}>{label}</Pill>}
+                  >
+                    {docs.length > 0 && <DocLink docs={docs} />}
+                  </ItemRow>
+                )
+              })}
+            </ListCard>
+            {sum.entries.length > 6 && (
+              <button type="button" className={btn('plain', 'sm', 'justify-self-start')} onClick={() => setShowAll((x) => !x)}>
+                {showAll ? 'Show recent months' : `Show all ${sum.entries.length} months`}
+              </button>
+            )}
+            <button type="button" className={btn('plain', 'md', 'w-full')} onClick={() => void pdf.run('support', data, today)} disabled={pdf.busy !== null}>
+              {pdf.busy === 'support' ? 'Making PDF…' : 'Payment history (PDF)'}
+            </button>
+          </section>
         )
       })}
     </>

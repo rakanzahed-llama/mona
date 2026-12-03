@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { Link, createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { renderMarkdown } from '~/components/Markdown'
-import { Disclaimer, Head, Panel, Sheet, btn, linkBtn } from '~/components/ui'
+import { Disclaimer, Panel, Sheet, btn, linkBtn } from '~/components/ui'
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate, todayIso } from '~/lib/dates'
 import { useChange, useHousehold, useIsDemo, useUserId } from '~/lib/household'
@@ -242,25 +242,30 @@ function AskMona() {
   return (
     <>
       {/* Stays at the top while the conversation scrolls underneath. */}
-      <div data-testid="mona-header" className="sticky top-0 z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-px md:-mt-16 md:pt-10 [&>div]:mb-4">
-        <Head
-          title="Ask Mona"
-          sub="Mona reads your numbers and never changes anything without your OK."
-          action={
-            <div className="flex flex-wrap gap-2">
-              {!demo && (
-                <button type="button" className={btn('plain', 'sm')} onClick={() => setHistoryOpen(true)} disabled={busy}>
-                  Past conversations
-                </button>
-              )}
-              {items.length > 0 && (
-                <button type="button" className={btn('plain', 'sm')} onClick={startOver} disabled={busy}>
-                  New conversation
-                </button>
-              )}
-            </div>
-          }
-        />
+      <div data-testid="mona-header" className="sticky top-0 z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-3 md:-mt-16 md:pt-10">
+        <div className="flex items-center gap-3 pr-[76px] md:pr-0">
+          <span aria-hidden="true" className="soft grid size-11 flex-none place-items-center rounded-full bg-peach-2 text-xl text-amber">
+            M
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-[26px] leading-tight">Ask Mona</h1>
+            <p className="text-sm text-soft">Changes only happen when you say yes.</p>
+          </div>
+        </div>
+        {(!demo || items.length > 0) && (
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {!demo && (
+              <button type="button" className={btn('ghost', 'sm', 'text-[14px]')} onClick={() => setHistoryOpen(true)} disabled={busy}>
+                Past conversations
+              </button>
+            )}
+            {items.length > 0 && (
+              <button type="button" className={btn('ghost', 'sm', 'text-[14px]')} onClick={startOver} disabled={busy}>
+                New conversation
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} label="Past conversations">
         <History
@@ -297,7 +302,7 @@ function AskMona() {
         {t && !busy && !usedUp && items.length < 4 && (
           <div role="group" className="flex flex-wrap gap-2 pt-1" aria-label="Ideas to ask">
             {SUGGESTED_PROMPTS.map((s) => (
-              <button key={s} type="button" onClick={() => void ask(s)} className="min-h-10 rounded-full border border-line bg-card px-3.5 py-2 text-left text-sm">
+              <button key={s} type="button" onClick={() => void ask(s)} className="min-h-11 rounded-full bg-sage-bg px-4 py-2 text-left text-[15px] font-semibold text-sage-dark">
                 {s}
               </button>
             ))}
@@ -323,7 +328,7 @@ function AskMona() {
             </p>
           </Panel>
         )}
-        <form onSubmit={submit} className="flex gap-2 rounded-full border border-line bg-card p-2">
+        <form onSubmit={submit} className="flex items-center gap-2 rounded-full bg-card p-1.5 pl-2 shadow-card">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -339,8 +344,10 @@ function AskMona() {
               Stop
             </button>
           ) : (
-            <button type="submit" className={btn('solid', 'sm')} disabled={!draft.trim() || !t || usedUp}>
-              Send
+            <button type="submit" aria-label="Send" className="grid size-11 flex-none place-items-center rounded-full bg-sage text-on-sage disabled:opacity-50" disabled={!draft.trim() || !t || usedUp}>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
+                <path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
           )}
         </form>
@@ -439,9 +446,9 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
 
 function Bubble({ role, typing, children }: { role: 'user' | 'assistant'; typing?: boolean; children: ReactNode }) {
   return role === 'user' ? (
-    <div className="max-w-[min(620px,88%)] self-end rounded-[18px] rounded-br-md bg-sage px-4 py-3 text-[light-dark(#fff,#13201a)]">{children}</div>
+    <div className="max-w-[min(620px,85%)] self-end rounded-[22px] rounded-br-[6px] bg-sage px-4 py-3 text-base text-on-sage">{children}</div>
   ) : (
-    <div data-testid="mona-reply" className={`max-w-[min(620px,88%)] self-start rounded-[18px] rounded-bl-md border border-line bg-card px-4 py-3 ${typing ? 'text-soft' : ''}`}>
+    <div data-testid="mona-reply" className={`max-w-[min(620px,88%)] self-start rounded-[22px] rounded-bl-[6px] bg-card px-4 py-3 text-base shadow-card ${typing ? 'text-soft' : ''}`}>
       {children}
     </div>
   )
@@ -482,9 +489,10 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
 
   const decided = p.status !== 'pending'
   return (
-    <div className={`w-[min(440px,100%)] self-start rounded-[16px] border-[1.5px] bg-card p-4 ${decided ? 'border-line opacity-85' : 'border-sage'}`} data-testid="confirm-card">
-      <h3>{p.kind === 'add_spending' ? 'Log this spending?' : 'Change this budget?'}</h3>
-      <div className="mt-2.5 mb-3.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm">
+    <div className={`w-[min(440px,100%)] self-start rounded-[22px] border-2 bg-card p-[18px] shadow-card ${decided ? 'border-line opacity-85' : 'border-sage-bg'}`} data-testid="confirm-card">
+      <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">{p.kind === 'add_spending' ? 'Add spending' : 'Change your plan'}</p>
+      <h3 className="mt-1 text-[17px] font-semibold">{p.kind === 'add_spending' ? 'Log this spending?' : 'Change this budget?'}</h3>
+      <div className="mt-2.5 mb-3.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[15px] [&>span]:text-soft">
         {p.kind === 'add_spending' ? (
           <>
             <span>Amount</span>
@@ -524,11 +532,11 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
       {decided ? (
         <p className="text-sm font-semibold text-soft">{p.status === 'confirmed' ? 'Confirmed' : p.status === 'cancelled' ? 'Cancelled. Nothing changed.' : 'Couldn’t save this. Nothing changed.'}</p>
       ) : (
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button type="button" className={btn('solid', 'sm')} disabled={working} onClick={() => void decide('confirmed')}>
             Confirm
           </button>
-          <button type="button" className={btn('plain', 'sm')} disabled={working} onClick={() => void decide('cancelled')}>
+          <button type="button" className={btn('ghost', 'sm')} disabled={working} onClick={() => void decide('cancelled')}>
             Cancel
           </button>
         </div>

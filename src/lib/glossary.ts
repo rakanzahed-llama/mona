@@ -129,7 +129,7 @@ const TERMS: GlossaryTerm[] = [
   t('Diversification', 'Spreading money across different kinds of investments so one going down doesn’t sink everything. “Not all your eggs in one basket.”', {
     aka: ['diversify'],
   }),
-  t('Emergency fund', 'Savings kept for surprises, like a car repair or a gap in income, so you don’t need a credit card when something goes wrong.', {
+  t('Safety cushion', 'Savings kept for surprises (sometimes called an emergency fund), like a car repair or a gap in income, so you don’t need a credit card when something goes wrong.', {
     aka: ['rainy day fund', 'safety net'],
     inMona: 'Goals tracks it. Mona suggests three months of essentials, and you can set your own target.',
     lesson: 'your-emergency-fund-explained',

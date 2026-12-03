@@ -89,27 +89,29 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
   }
 
   test('arrangements flag a missing payment, and support deposits are matched', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'One run is enough for saved data')
     await signIn(page)
-    await page.goto('/money')
+    await page.goto('/agreements')
     await ready(page)
 
-    // The bill he agreed to pay was due on the 1st and shows no payment.
+    // The bill the former partner agreed to pay was due on the 1st and shows no payment.
     const arrangements = page.getByTestId('arrangements')
     await expect(arrangements).toContainText('No payment shows for Mortgage this month')
     await expect(arrangements).toContainText('Agreed at mediation')
 
     // Support: last month unrecorded, this month due today; today's 580 deposit matches.
+    await page.goto('/support')
+    await ready(page)
     const support = page.getByTestId('support-record')
-    await expect(support).toContainText('A deposit of $580')
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-money-separation.png`, fullPage: true })
-    await support.getByRole('button', { name: 'Record it' }).click()
+    await expect(support).toContainText('$580 arrived on')
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-support.png`, fullPage: true })
+    await support.getByRole('button', { name: 'Yes, record it' }).click()
     await expect(support.getByTestId('arrears')).toHaveText('$20')
-    await expect(support).not.toContainText('A deposit of')
+    await expect(support).not.toContainText('$580 arrived on')
 
     // Last month: nothing arrived.
     await support.getByRole('button', { name: `Record ${LAST_MONTH_NAME}` }).click()
@@ -117,7 +119,10 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await sheet.getByLabel('What happened').selectOption('missed')
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect(support.getByTestId('arrears')).toHaveText('$620')
+    await saved(page)
 
+    await page.goto('/agreements')
+    await ready(page)
     await arrangements.getByRole('button', { name: 'It’s paid' }).click()
     await expect(arrangements).not.toContainText('No payment shows for Mortgage')
     await expect(arrangements).toContainText('Paid this month')
@@ -135,33 +140,34 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
   test('shared child costs keep a running balance', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'One run is enough for saved data')
     await signIn(page)
-    await page.goto('/money')
+    await page.goto('/agreements')
     await ready(page)
     const costs = page.getByTestId('child-costs')
     await expect(costs.getByTestId('owed-balance')).toHaveText('You’re square')
-    await costs.getByRole('button', { name: 'Add a shared cost' }).click()
+    await costs.getByRole('button', { name: 'Add a cost' }).click()
     let sheet = page.getByRole('dialog')
     await sheet.getByLabel('What was it?').fill('School trip')
     await sheet.getByLabel('Full amount').fill('120')
     await sheet.getByRole('button', { name: 'Save' }).click()
-    await expect(costs.getByTestId('owed-balance')).toHaveText('They owe you $60')
-    await costs.getByRole('button', { name: 'Record a payment between you' }).click()
+    await expect(costs.getByTestId('owed-balance')).toHaveText('$60')
+    await expect(costs).toContainText('Your former partner owes you')
+    await costs.getByRole('button', { name: 'They paid me' }).click()
     sheet = page.getByRole('dialog')
     await expect(sheet.getByLabel('Who paid whom')).toHaveValue('former_partner')
     await sheet.getByLabel('Amount').fill('45')
     await sheet.getByRole('button', { name: 'Save' }).click()
-    await expect(costs.getByTestId('owed-balance')).toHaveText('They owe you $15')
+    await expect(costs.getByTestId('owed-balance')).toHaveText('$15')
   })
 
   test('lawyer summary and support history download as dated PDFs', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Downloads; phones use the share sheet')
     await signIn(page)
-    await page.goto('/money')
-    await ready(page)
-    for (const [button, name] of [
-      ['Lawyer summary (PDF)', `financial-summary-${TODAY}.pdf`],
-      ['Support history (PDF)', `support-payment-history-${TODAY}.pdf`],
+    for (const [path, button, name] of [
+      ['/money', 'Summary for my lawyer (PDF)', `financial-summary-${TODAY}.pdf`],
+      ['/support', 'Payment history (PDF)', `support-payment-history-${TODAY}.pdf`],
     ] as const) {
+      await page.goto(path)
+      await ready(page)
       const download = page.waitForEvent('download')
       await page.getByRole('button', { name: button }).click()
       const file = await download
@@ -171,7 +177,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     }
     await page.goto('/profile')
     await ready(page)
-    await expect(page.getByRole('button', { name: 'Lawyer summary (PDF)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Summary for my lawyer (PDF)' })).toBeVisible()
   })
 
   test('discreet mode shows a neutral name, even after signing out', async ({ page }, info) => {
@@ -179,7 +185,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await signIn(page)
     await page.goto('/profile')
     await ready(page)
-    await page.getByRole('switch', { name: /Discreet mode/ }).click()
+    await page.getByRole('switch', { name: /Discreet name and icon/ }).click()
     // Saved, then the page reloads so phone browsers pick up the new name.
     await expect(page.getByRole('status')).toContainText('Discreet mode is on')
     await expect(page).toHaveTitle('Notes')
@@ -197,7 +203,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await signIn(page)
     await page.goto('/profile')
     await ready(page)
-    await page.getByRole('switch', { name: /Discreet mode/ }).click()
+    await page.getByRole('switch', { name: /Discreet name and icon/ }).click()
     await expect(page.getByRole('status')).toContainText('Discreet mode is off')
     await expect(page).toHaveTitle('Profile · Mona')
   })
@@ -213,26 +219,26 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await page.goto('/profile')
     await ready(page)
     // It only turns on once the device has confirmed, so click and wait.
-    await page.getByRole('switch', { name: /Lock with Face ID or passcode/ }).click()
-    await expect(page.getByRole('switch', { name: /Lock with Face ID or passcode/ })).toBeChecked()
+    await page.getByRole('switch', { name: /App lock/ }).click()
+    await expect(page.getByRole('switch', { name: /App lock/ })).toBeChecked()
 
     await page.goto('/money')
     await ready(page)
     const lock = page.getByRole('dialog', { name: 'Mona' })
     await expect(lock).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'My financial life' })).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'What’s mine' })).toBeHidden()
     await expect(page.getByRole('link', { name: 'Quick exit' })).toBeVisible()
 
     // A device that can't verify her doesn't unlock it.
     await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false })
     await lock.getByRole('button', { name: 'Unlock', exact: true }).click()
     await expect(lock.getByRole('alert')).toHaveText('That didn’t work. Please try again.')
-    await expect(page.getByRole('heading', { name: 'My financial life' })).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'What’s mine' })).toBeHidden()
 
     await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true })
     await lock.getByRole('button', { name: 'Unlock', exact: true }).click()
     await expect(lock).toBeHidden()
-    await expect(page.getByRole('heading', { name: 'My financial life' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What’s mine' })).toBeVisible()
 
     // "Can't unlock" signs her out; it never lets her straight in.
     await page.reload()

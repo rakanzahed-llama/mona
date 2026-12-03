@@ -6,7 +6,7 @@ import { leaveDemo } from '~/lib/demo'
 import { useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
-export type NavTo = '/home' | '/budget' | '/afford' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/checklist' | '/learn' | '/credit' | '/profile'
+export type NavTo = '/home' | '/budget' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/support' | '/agreements' | '/checklist' | '/learn' | '/credit' | '/profile'
 
 export interface NavItem {
   to: NavTo
@@ -32,12 +32,10 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Your money',
     items: [
-      // Until Home has its "Can I afford it?" button (phase 8.3), it's reached from here.
-      { to: '/afford', icon: 'afford', label: 'Can I afford it?' },
       { to: '/bank', icon: 'payments', label: 'Check new payments', count: true },
       { to: '/money', icon: 'mine', label: 'What’s mine' },
-      { to: '/money', hash: 'support', icon: 'support', label: 'Child support' },
-      { to: '/money', hash: 'shared', icon: 'shared', label: 'Shared costs & agreements' },
+      { to: '/support', icon: 'support', label: 'Child support' },
+      { to: '/agreements', icon: 'shared', label: 'Shared costs & agreements' },
       { to: '/plan', icon: 'plan', label: 'Plan ahead' },
       { to: '/documents', icon: 'documents', label: 'Documents', plus: true },
     ],

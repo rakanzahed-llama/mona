@@ -1,47 +1,76 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { Card, Head, Stack } from '~/components/ui'
+import { Icon } from '~/components/Icon'
+import { Head, Stack } from '~/components/ui'
 import { GLOSSARY } from '~/lib/glossary'
 import { ALL_LESSONS, LESSON_GROUPS, readingMinutes } from '~/lib/lessons'
+import { useLessonsRead } from '~/lib/lessons-read'
 
 export const Route = createFileRoute('/_app/learn/')({
   head: () => ({ meta: [{ title: 'Learn · Mona' }] }),
   component: Learn,
 })
 
+const rowCls = 'flex min-h-11 items-center gap-3 py-3 text-ink no-underline'
+
 function Learn() {
+  const read = useLessonsRead()
+  const done = ALL_LESSONS.filter((l) => read.includes(l.slug)).length
+  const next = ALL_LESSONS.find((l) => !read.includes(l.slug))
   return (
     <>
-      <Head title="Learn" sub={`${ALL_LESSONS.length} short lessons in plain language. General information, not legal or financial advice.`} />
+      <Head title="Learn" sub="Plain lessons, a few minutes each" back={{ to: '/more' }} />
       <Stack>
-        <Card className="border-sage">
-          <Link to="/learn/glossary" className="flex min-h-11 items-center justify-between gap-3 text-ink no-underline">
-            <span>
-              <span className="block font-heading text-[22px]">Money words, explained</span>
-              <span className="mt-0.5 block text-sm text-soft">Liability, equity, compound interest, APR and {GLOSSARY.length - 4} more, in plain language with small examples.</span>
+        {next && (
+          <Link to="/learn/$slug" params={{ slug: next.slug }} className="block rounded-[26px] bg-peach px-5 py-[18px] text-ink no-underline">
+            <span className="inline-block rounded-full bg-card px-2.5 py-1 text-[12px] font-bold tracking-[0.03em] uppercase">{done ? 'Up next' : 'Start here'}</span>
+            <span className="soft mt-2.5 block text-[22px] leading-snug">{next.title}</span>
+            <span className="mt-1 block text-sm text-[light-dark(#5a3a26,var(--soft))]">{readingMinutes(next.article)} min read</span>
+          </Link>
+        )}
+        <p className="px-1 text-[15px] text-soft">
+          {done === 0 ? `${ALL_LESSONS.length} short lessons. General information, not legal or financial advice.` : done === ALL_LESSONS.length ? `All ${done} read. You did that.` : `${done} of ${ALL_LESSONS.length} read. Keep going.`}
+        </p>
+        <div className="rounded-[26px] bg-card px-5 py-1 shadow-card">
+          <Link to="/learn/glossary" className={rowCls}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Words explained</span>
+              <span className="block text-sm text-soft">Liability, equity, APR and {GLOSSARY.length - 3} more, in plain words</span>
             </span>
-            <span className="flex-none font-semibold text-sage" aria-hidden="true">
-              →
+            <span className="text-soft">
+              <Icon name="chevron" size={16} strokeWidth={2} />
             </span>
           </Link>
-        </Card>
+        </div>
         {LESSON_GROUPS.map((g) => (
-          <Card key={g.group}>
-            <h2 className="mb-1.5">{g.group}</h2>
-            <ul className="m-0 list-none p-0">
-              {g.lessons.map((l) => (
-                <li key={l.slug} className="border-t border-line first:border-t-0">
-                  <Link to="/learn/$slug" params={{ slug: l.slug }} className="flex min-h-11 items-start justify-between gap-3 py-3 text-ink no-underline">
-                    <span>
-                      <span className="block font-semibold">{l.title}</span>
-                      <span className="mt-0.5 block text-sm text-soft">{l.summary}</span>
-                    </span>
-                    <span className="flex-none text-sm font-medium whitespace-nowrap text-soft">{readingMinutes(l.article)} min</span>
-                  </Link>
-                </li>
-              ))}
+          <section key={g.group} aria-label={g.group}>
+            <h2 className="mb-2 px-1 text-[13px] font-bold tracking-[0.03em] text-soft uppercase [font-family:inherit]">{g.group}</h2>
+            <ul className="m-0 list-none rounded-[26px] bg-card px-5 py-1 shadow-card [&>li+li]:border-t [&>li+li]:border-line">
+              {g.lessons.map((l) => {
+                const isRead = read.includes(l.slug)
+                return (
+                  <li key={l.slug}>
+                    <Link to="/learn/$slug" params={{ slug: l.slug }} className={rowCls}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base">{l.title}</span>
+                        <span className="block text-sm text-soft">{isRead ? 'Read' : `${readingMinutes(l.article)} min`}</span>
+                      </span>
+                      {isRead ? (
+                        <span className="grid size-[26px] flex-none place-items-center rounded-full bg-sage text-on-sage" aria-label="Read">
+                          <Icon name="check" size={14} strokeWidth={2.5} />
+                        </span>
+                      ) : (
+                        <span className="text-soft">
+                          <Icon name="chevron" size={16} strokeWidth={2} />
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
-          </Card>
+          </section>
         ))}
+        <p className="text-center text-[13px] text-soft">General information, not financial or legal advice.</p>
       </Stack>
     </>
   )

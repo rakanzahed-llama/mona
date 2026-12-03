@@ -11,7 +11,7 @@ import { SafetySettings } from '~/components/profile/SafetySettings'
 import { Helpers } from '~/components/profile/Helpers'
 import { Reminders } from '~/components/profile/Reminders'
 import { TwoStep } from '~/components/profile/TwoStep'
-import { Amt, Big, Card, Field, Grid, Head, List, Muted, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
+import { Amt, Card, Field, Head, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
 import { deleteMyAccount } from '~/lib/account.functions'
 import { getDemoChecklist, leaveDemo, resetDemo } from '~/lib/demo'
 import { downloadFile, summaryText, transactionsCsv } from '~/lib/export'
@@ -144,97 +144,99 @@ function Profile() {
 
   return (
     <>
-      <Head title="Profile & settings" sub={demo ? 'Example household' : (user.email ?? '')} />
+      <Head title="Profile" sub={demo ? 'Example household' : (user.email ?? '')} back={{ to: '/more' }} />
       <Stack>
-        <Grid>
-          <Card>
-            <Row>
-              <h2>{p.first_name || 'You'}</h2>
-              <button type="button" className={btn('ghost', 'sm')} onClick={editDetails}>
-                Edit
-              </button>
-            </Row>
-            <List>
-              <li>
-                <span className="text-sm text-soft">Situation</span>
-                <span>{p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Not set'}</span>
-              </li>
-              <li>
-                <span className="text-sm text-soft">Monthly income</span>
-                <Amt>{fmt(spending.plan.income)}</Amt>
-              </li>
-            </List>
-          </Card>
-          <Card>
-            <h2>Net worth</h2>
-            <Big>{fmt(pos.net)}</Big>
-            <Muted>
-              Yours only: {fmt(pos.assets)} owned, {fmt(pos.debts)} owed.
-              {pos.jointAssets || pos.jointDebts ? ` Joint (separate): ${fmt(pos.jointAssets)} assets, ${fmt(pos.jointDebts)} debts.` : ''}
-            </Muted>
-          </Card>
-        </Grid>
-
         <Card>
-          <h2>Change what you entered</h2>
-          <List>
-            <li>
-              <span>Income, accounts, what you own and owe</span>
-              <Link to="/money" className={btn('ghost', 'sm')}>
-                My financial life
-              </Link>
-            </li>
-            <li>
-              <span>Bills, essentials and spending categories</span>
-              <Link to="/budget" className={btn('ghost', 'sm')}>
-                Budget
-              </Link>
-            </li>
-            <li>
-              <span>Emergency fund and savings goals</span>
-              <Link to="/goals" className={btn('ghost', 'sm')}>
-                Goals
-              </Link>
-            </li>
-          </List>
-        </Card>
-
-        <Card>
-          <h2>Export your data</h2>
-          <p className="mt-1.5 mb-3.5 text-sm text-soft">Useful for a lawyer, a financial counselor, or your own records. Files are made on this device and nothing is uploaded. On a phone, the lawyer summary opens your share options.</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btn('solid', 'sm')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
-              {pdf.busy === 'summary' ? 'Making PDF…' : 'Lawyer summary (PDF)'}
-            </button>
-            <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportCsv()} disabled={busy}>
-              Transactions (CSV)
-            </button>
-            <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportJson()} disabled={busy}>
-              Everything (JSON)
-            </button>
-            <button type="button" className={btn('plain', 'sm')} onClick={() => void copySummary()}>
-              Copy a summary
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="soft grid size-12 flex-none place-items-center rounded-full bg-peach-2 text-[22px] text-amber">
+              {(p.first_name || 'Y').charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[20px]">{p.first_name || 'You'}</h2>
+              <p className="text-sm text-soft">{p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Situation not set'}</p>
+            </div>
+            <button type="button" className={btn('ghost', 'sm')} onClick={editDetails}>
+              Edit
             </button>
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3">
+            <div>
+              <p className="text-sm text-soft">Money coming in</p>
+              <Amt className="text-[17px] font-semibold">{fmt(spending.plan.income)} a month</Amt>
+            </div>
+            <div>
+              <p className="text-sm text-soft">Your net position</p>
+              <Amt className="text-[17px] font-semibold">{fmt(pos.net)}</Amt>
+            </div>
+          </div>
+          <p className="mt-2 text-[13px] text-soft">
+            Yours only: {fmt(pos.assets)} owned, {fmt(pos.debts)} owed.
+            {pos.jointAssets || pos.jointDebts ? ` Joint items are kept separate.` : ''}
+          </p>
         </Card>
 
-        <TwoStep userId={user.id} demo={demo} />
         <SafetySettings data={data} />
+        <TwoStep userId={user.id} demo={demo} />
         <Reminders data={data} />
-        <MonaPlus />
+
+        <section aria-labelledby="your-data" className="grid gap-3.5">
+          <h2 id="your-data">Your data</h2>
+          <Card>
+            <p className="text-[15px] text-soft">Useful for a lawyer, a financial counselor, or your own records. Files are made on this device and nothing is uploaded. On a phone, the PDF opens your share options.</p>
+            <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+              <button type="button" className={btn('solid', 'sm')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
+                {pdf.busy === 'summary' ? 'Making PDF…' : 'Summary for my lawyer (PDF)'}
+              </button>
+              <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportCsv()} disabled={busy}>
+                Transactions (CSV)
+              </button>
+              <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportJson()} disabled={busy}>
+                Everything (JSON)
+              </button>
+              <button type="button" className={btn('plain', 'sm')} onClick={() => void copySummary()}>
+                Copy a summary
+              </button>
+            </div>
+          </Card>
+        </section>
+
         <Helpers />
+        <MonaPlus />
+
+        <section aria-labelledby="change-entered" className="grid gap-3.5">
+          <h2 id="change-entered">Change what you entered</h2>
+          <div className="rounded-[26px] bg-card px-[18px] py-1 shadow-card [&>*+*]:border-t [&>*+*]:border-line">
+            {(
+              [
+                ['/money', 'What’s mine', 'Income, accounts, what you own and owe'],
+                ['/budget', 'My month', 'Bills, groceries and everyday spending'],
+                ['/goals', 'Goals', 'Your safety cushion and savings goals'],
+              ] as const
+            ).map(([to, label, sub]) => (
+              <Link key={to} to={to} className="flex min-h-11 items-center gap-3 py-3 text-ink no-underline">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold">{label}</span>
+                  <span className="block text-sm text-soft">{sub}</span>
+                </span>
+                <span className="text-soft" aria-hidden="true">
+                  ›
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <Card>
           <Row>
-            <h2>AI assistants</h2>
-            <Pill tone="joint">Coming later</Pill>
+            <h2 className="text-[17px] font-semibold [font-family:inherit]">AI assistants</h2>
+            <Pill tone="quiet">Coming later</Pill>
           </Row>
           <p className="mt-1.5 text-sm text-soft">Soon you’ll be able to let an assistant like Claude read your Mona numbers and suggest changes. Suggestions will wait for your Confirm here, just like Ask Mona.</p>
         </Card>
 
         <Card>
-          <h2>Account</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <h2 className="text-[17px] font-semibold [font-family:inherit]">Account</h2>
+          <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
             {demo ? (
               <>
                 <a href="/signup" onClick={() => leaveDemo()} className={btn('solid', 'sm')}>
@@ -257,12 +259,13 @@ function Profile() {
                 <button type="button" className={btn('plain', 'sm')} onClick={() => void signOut(qc)}>
                   Sign out
                 </button>
-                <button type="button" className={btn('plain', 'sm', 'text-rose')} onClick={() => setDeleting(true)}>
+                <button type="button" className={btn('plain', 'sm', '!text-rose')} onClick={() => setDeleting(true)}>
                   Delete my data
                 </button>
               </>
             )}
           </div>
+          {!demo && <p className="mt-2 text-[13px] text-soft">Delete my data deletes everything, for good, including your documents.</p>}
         </Card>
         <LegalLinks />
       </Stack>

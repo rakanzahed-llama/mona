@@ -33,5 +33,5 @@ export const SUGGESTED_PROMPTS = [
   'What bills are due soon?',
   'Can I afford $60 on clothes?',
   'I spent $20 on lunch',
-  'How is my emergency fund doing?',
+  'How is my safety cushion doing?',
 ]

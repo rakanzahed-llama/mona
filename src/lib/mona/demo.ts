@@ -117,11 +117,11 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     }
 
   // Goals
-  if (/goal|emergency|saving/.test(s)) {
+  if (/goal|emergency|cushion|saving/.test(s)) {
     const ef = overview.emergency_fund
     const goals = tool<{ title: string; emergency_fund?: boolean; current: number; target: number }[]>('list_goals').filter((g) => !g.emergency_fund)
     const when = ef.months_to_target === 0 ? 'You have reached it.' : ef.months_to_target ? `At ${fmt(ef.monthly)} a month you’ll get there in about ${duration(ef.months_to_target)}.` : ''
-    return { text: `Your emergency fund is at **${fmt(ef.current)}** of ${fmt(ef.target)}. ${when}${goals.length ? `\n\n${goals.map((g) => `- ${g.title}: ${fmt(g.current)} of ${fmt(g.target)}`).join('\n')}` : ''}` }
+    return { text: `Your safety cushion is at **${fmt(ef.current)}** of ${fmt(ef.target)}. ${when}${goals.length ? `\n\n${goals.map((g) => `- ${g.title}: ${fmt(g.current)} of ${fmt(g.target)}`).join('\n')}` : ''}` }
   }
 
   // Bank inbox

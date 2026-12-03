@@ -3,11 +3,11 @@ import { expect, test } from '@playwright/test'
 test('money words: find a word, read it in plain language, and follow it to a lesson', async ({ page }, info) => {
   await page.goto('/')
   await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-  await page.getByRole('link', { name: 'Look around with example data' }).click()
+  await page.getByRole('link', { name: 'See an example first' }).click()
   await expect(page).toHaveURL(/\/home$/)
   await page.goto('/learn')
   await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-  await page.getByRole('link', { name: /Money words, explained/ }).click()
+  await page.getByRole('link', { name: /Words explained/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Money words, explained')
 
   await page.getByLabel('Search money words').fill('equity')

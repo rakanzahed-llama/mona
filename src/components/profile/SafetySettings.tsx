@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useToast } from '~/components/Toast'
-import { Card, Muted, btn } from '~/components/ui'
+import { Icon, type IconName } from '~/components/Icon'
+import { Card, btn, switchCls } from '~/components/ui'
 import { disableLock, enableLock, lockEnabled, lockSupported } from '~/lib/app-lock'
 import { NEUTRAL_NAME, appName, setDiscreetCookie } from '~/lib/discreet'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
-function Toggle({ id, label, sub, on, disabled, onChange }: { id: string; label: string; sub: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function Toggle({ id, icon, label, sub, on, disabled, onChange }: { id: string; icon: IconName; label: string; sub: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 border-t border-line py-3.5 first-of-type:border-t-0">
-      <input id={id} type="checkbox" role="switch" className="mt-0.5 size-[22px] flex-none accent-sage" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <span className="block font-semibold">{label}</span>
+    <label htmlFor={id} className="flex cursor-pointer items-center gap-3 py-3">
+      <span className="grid size-10 flex-none place-items-center self-start rounded-full bg-sage-bg text-sage-dark">
+        <Icon name={icon} size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">{label}</span>
         <span className="mt-0.5 block text-sm text-soft">{sub}</span>
       </span>
+      <input id={id} type="checkbox" role="switch" className={switchCls} checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )
 }
@@ -99,38 +103,46 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
   }
 
   return (
-    <Card id="safety" className="scroll-mt-20">
-      <h2>Safety and privacy</h2>
-      <Muted className="mt-1.5">
-        <b className="font-semibold text-ink">Quick exit</b> is at the top of every screen. It hides Mona straight away, opens a weather search and signs you out on this phone, so going back doesn’t open Mona. On a keyboard, press Esc twice.
-      </Muted>
-      <div className="mt-2">
+    <section id="safety" aria-labelledby="safety-title" className="grid scroll-mt-20 gap-3.5">
+      <h2 id="safety-title">Safety and privacy</h2>
+      <div className="flex gap-3 rounded-[22px] bg-peach px-4 py-3.5">
+        <span className="grid size-10 flex-none place-items-center rounded-full bg-card text-amber">
+          <Icon name="safety" size={18} />
+        </span>
+        <div>
+          <p className="text-base">
+            <b className="font-semibold">Quick exit</b> is always on
+          </p>
+          <p className="mt-0.5 text-sm text-[light-dark(#5a3a26,var(--soft))]">Tap Exit at the top of any screen. Mona closes, a weather page opens, and you’re signed out on this phone. On a keyboard, press Esc twice.</p>
+        </div>
+      </div>
+      <Card className="px-[18px] py-1 [&>*+*]:border-t [&>*+*]:border-line">
         <Toggle
           id="discreet"
-          label="Discreet mode"
-          sub={`Shows “${NEUTRAL_NAME}” and a plain icon instead of Mona, in the browser tab and in the app. Notifications never show amounts, and in discreet mode they don’t mention money at all. If Mona is already on your home screen, delete it and add it again to change the name there.`}
+          icon="more"
+          label="Discreet name and icon"
+          sub={`Shows as “${NEUTRAL_NAME}”, with a plain icon. Notifications never show amounts, and in discreet mode they don’t mention money at all. If Mona is already on your home screen, delete it and add it again to change the name there.`}
           on={discreet}
           disabled={demo || busy}
           onChange={(on) => void setDiscreet(on)}
         />
         <Toggle
           id="lock"
-          label="Lock with Face ID or passcode"
+          icon="safety"
+          label="App lock"
           sub={
             supported === false
-              ? 'This device or browser can’t do this. On a phone, add Mona to your home screen or use Safari or Chrome.'
-              : 'Asks for Face ID, your fingerprint or your device passcode when Mona opens, and after a minute away. Only on this device.'
+              ? 'This phone or browser can’t do this. On a phone, add Mona to your home screen or use Safari or Chrome.'
+              : 'Face ID, your fingerprint or your passcode to open Mona, and after a minute away. Only on this device.'
           }
           on={locked}
           disabled={demo || busy || !supported}
           onChange={(on) => void setLock(on)}
         />
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Link to="/credit" className={btn('ghost', 'sm')}>
-          Check your credit report
-        </Link>
-      </div>
-    </Card>
+      </Card>
+      <Link to="/credit" className={btn('ghost', 'sm', 'justify-self-start')}>
+        Check your credit report
+      </Link>
+    </section>
   )
 }

@@ -94,7 +94,7 @@ function AppLayout() {
 
         <main className="w-full max-w-[1100px] px-5 pb-[calc(116px+env(safe-area-inset-bottom))] md:px-[clamp(20px,4vw,48px)] md:pb-16">
           {demo && (
-            <div role="note" className="mt-[72px] flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[22px] bg-slate-bg px-4 py-3 text-[15px] text-slate md:mt-8">
+            <div role="note" className="relative z-[1] mt-[72px] flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[22px] bg-slate-bg px-4 py-3 text-[15px] text-slate md:mt-8">
               <span>
                 You’re looking at <b className="font-semibold text-ink">example data</b> for Sarah’s household. Changes stay until you reload.
               </span>

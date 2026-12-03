@@ -1,7 +1,10 @@
+import { useEffect } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Icon } from '~/components/Icon'
 import { renderMarkdown } from '~/components/Markdown'
 import { Card, Disclaimer, btn } from '~/components/ui'
 import { findLesson, readingMinutes } from '~/lib/lessons'
+import { markLessonRead } from '~/lib/lessons-read'
 
 export const Route = createFileRoute('/_app/learn/$slug')({
   loader: ({ params }) => {
@@ -23,23 +26,24 @@ export const Route = createFileRoute('/_app/learn/$slug')({
 
 function LessonPage() {
   const { lesson, group, next } = Route.useLoaderData()
+  useEffect(() => markLessonRead(lesson.slug), [lesson.slug])
   return (
     <article className="max-w-[68ch]">
-      <Link to="/learn" className="text-sm font-semibold text-sage">
-        ← All lessons
-      </Link>
+      <div className="pr-[76px] md:pr-0">
+        <Link to="/learn" aria-label="All lessons" className="grid size-11 place-items-center rounded-full bg-card text-ink shadow-card">
+          <Icon name="back" size={20} strokeWidth={2} />
+        </Link>
+      </div>
       <p className="mt-5 text-sm text-soft">
         {group} · {readingMinutes(lesson.article)} min read
       </p>
-      <h1 className="mt-1 mb-5">{lesson.title}</h1>
+      <h1 className="mt-1 mb-5 text-[30px] leading-tight">{lesson.title}</h1>
       <div className="text-[17px] leading-[1.65] [&_li]:mt-1.5 [&_p+p]:mt-4 [&_p+ul]:mt-3 [&_ul+p]:mt-4">{renderMarkdown(lesson.article)}</div>
       {next && (
-        <Card className="mt-8">
-          <p className="text-sm text-soft">Next</p>
-          <Link to="/learn/$slug" params={{ slug: next.slug }} className="mt-1 block font-semibold text-sage">
-            {next.title} →
-          </Link>
-        </Card>
+        <Link to="/learn/$slug" params={{ slug: next.slug }} className="mt-8 block rounded-[26px] bg-peach px-5 py-4 text-ink no-underline">
+          <span className="block text-[13px] font-bold tracking-[0.03em] text-amber uppercase">Next</span>
+          <span className="soft mt-1 block text-[20px] leading-snug">{next.title}</span>
+        </Link>
       )}
       <Disclaimer />
     </article>

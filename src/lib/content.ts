@@ -38,7 +38,7 @@ export const CHECKLIST: ChecklistPhase[] = [
   phase('s', 'Stability', 'Build a plan you can live on.', [
     'Set a monthly budget in Mona',
     'Automate essential bills from your own account',
-    'Start an emergency fund, even $25 a month',
+    'Start a safety cushion, even $25 a month',
     'Set up a record of support payments received',
     'Make a plan for any debts with high interest',
   ]),

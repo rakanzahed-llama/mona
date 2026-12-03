@@ -40,7 +40,7 @@ export function sarah(): Household {
       { id: 'jcc', name: 'Joint credit card', balance: 1200, interestRate: 19.9, minimumPayment: 35, owner: 'joint' },
     ],
     goals: [
-      { id: 'ef', title: 'Emergency fund', isEmergencyFund: true, targetAmount: null, currentAmount: 0, monthlyContribution: 150 },
+      { id: 'ef', title: 'Safety cushion', isEmergencyFund: true, targetAmount: null, currentAmount: 0, monthlyContribution: 150 },
       { id: 'camp', title: 'Kids summer camp', isEmergencyFund: false, targetAmount: 1200, currentAmount: 300, monthlyContribution: 100 },
     ],
     transactions: [

@@ -64,7 +64,7 @@ test.describe('emergency fund target and Ask Mona history', () => {
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
   }
 
   test('she can set her own emergency fund target, and go back to automatic', async ({ page }, info) => {

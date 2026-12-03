@@ -136,7 +136,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
     ],
     transactions,
     goals: [
-      { id: id(30), user_id: U, title: 'Emergency fund', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 150, created_at: created },
+      { id: id(30), user_id: U, title: 'Safety cushion', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 150, created_at: created },
       { id: id(31), user_id: U, title: 'Kids summer camp', is_emergency_fund: false, target_amount: 1200, current_amount: 300, monthly_contribution: 100, created_at: created },
     ],
     childCosts: [

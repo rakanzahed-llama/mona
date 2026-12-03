@@ -1,5 +1,7 @@
 /** Shared building blocks in the "Morning light" style (docs/design/DESIGN.md). */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Icon } from './Icon'
 import { evenPace, paceStatus, type IsoDate, type Owner } from '~/lib/finance'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -19,6 +21,10 @@ export function btn(variant: BtnVariant = 'solid', size: 'md' | 'sm' = 'md', ext
     extra,
   )
 }
+
+/** A round on/off switch for an <input type="checkbox" role="switch">. */
+export const switchCls =
+  'relative h-[30px] w-[50px] flex-none cursor-pointer appearance-none rounded-full bg-sand transition-colors checked:bg-sage disabled:cursor-not-allowed disabled:opacity-50 after:absolute after:top-[3px] after:left-[3px] after:size-6 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,.2)] after:transition-[left] checked:after:left-[23px] motion-reduce:after:transition-none'
 
 export const linkBtn = 'min-h-11 bg-transparent px-1 py-1.5 text-[15px] font-semibold text-sage'
 export const smallLink = 'min-h-8 bg-transparent p-0 text-sm font-semibold text-sage'
@@ -66,15 +72,62 @@ export function Big({ children, small }: { children: ReactNode; small?: ReactNod
   )
 }
 
-export function Head({ title, sub, action }: { title: ReactNode; sub?: ReactNode; action?: ReactNode }) {
+/**
+ * Page title. With `back`, a round back button sits beside a smaller title (27), as on
+ * pages reached from More or another page.
+ */
+export function Head({ title, sub, action, back }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; back?: { to: '/more' | '/money' | '/home' | '/learn' | '/profile' | '/goals' | '/budget'; label?: string } }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       {/* Room on the right for the Exit chip on phones. */}
-      <div className="pr-[76px] md:pr-0">
-        <h1>{title}</h1>
-        {sub && <p className="mt-1.5 text-[17px] text-soft">{sub}</p>}
+      <div className={cx('min-w-0 pr-[76px] md:pr-0', back && 'flex items-center gap-3')}>
+        {back && (
+          <Link to={back.to} aria-label={back.label ?? 'Back'} className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
+            <Icon name="back" size={20} strokeWidth={2} />
+          </Link>
+        )}
+        <div className="min-w-0">
+          <h1 className={back ? 'text-[27px]' : undefined}>{title}</h1>
+          {sub && <p className={cx('text-soft', back ? 'mt-0.5 text-[15px]' : 'mt-1.5 text-[17px]')}>{sub}</p>}
+        </div>
       </div>
       {action}
+    </div>
+  )
+}
+
+/** A white card holding rows split by thin lines (lists of accounts, months, bills). */
+export function ListCard({ className, ...p }: ComponentProps<'div'>) {
+  return <div className={cx('rounded-[26px] bg-card px-5 py-1 shadow-card [&>*+*]:border-t [&>*+*]:border-line', className)} {...p} />
+}
+
+/**
+ * One row in a ListCard: title and a quiet line under it, something on the right.
+ * Tappable when given onClick. `children` (such as a document link) sit under the row, outside the button.
+ */
+export function ItemRow({ title, sub, right, onClick, label, children }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; onClick?: () => void; label?: string; children?: ReactNode }) {
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base">{title}</span>
+        {sub && <span className="block text-sm text-soft">{sub}</span>}
+      </span>
+      {right !== undefined && <span className="flex-none text-right text-base font-semibold whitespace-nowrap">{right}</span>}
+    </>
+  )
+  const cls = 'flex w-full min-h-[52px] items-center gap-3 py-3 text-left text-ink'
+  const row = onClick ? (
+    <button type="button" className={cls} onClick={onClick} aria-label={label}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  )
+  if (!children) return row
+  return (
+    <div>
+      {row}
+      <div className="-mt-2 pb-2.5">{children}</div>
     </div>
   )
 }
@@ -98,8 +151,8 @@ export function Bar({ spent, limit, today, pace, height = 12 }: { spent: number;
 const OWNER_LABEL: Record<Owner, string> = { mine: 'Mine', joint: 'Joint', former_partner: 'Former partner' }
 export const ownerLabel = (o: Owner) => OWNER_LABEL[o]
 
-export function Pill({ tone, children }: { tone: 'mine' | 'joint' | 'ex' | 'ok' | 'warn' | 'over'; children: ReactNode }) {
-  const t = { mine: 'bg-sage-bg text-sage-dark', ok: 'bg-sage-bg text-sage-dark', joint: 'bg-slate-bg text-slate', ex: 'bg-peach text-amber', warn: 'bg-peach text-amber', over: 'bg-rose-bg text-rose' }[tone]
+export function Pill({ tone, children }: { tone: 'mine' | 'joint' | 'ex' | 'ok' | 'warn' | 'over' | 'quiet' | 'white'; children: ReactNode }) {
+  const t = { mine: 'bg-sage-bg text-sage-dark', ok: 'bg-sage-bg text-sage-dark', joint: 'bg-slate-bg text-slate', ex: 'bg-peach text-amber', warn: 'bg-peach text-amber', over: 'bg-rose-bg text-rose', quiet: 'bg-warm text-soft', white: 'bg-card text-ink' }[tone]
   return <span className={cx('inline-block rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap', t)}>{children}</span>
 }
 

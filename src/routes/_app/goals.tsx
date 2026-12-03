@@ -27,7 +27,7 @@ function Goals() {
 
   function editEmergency() {
     openForm({
-      title: 'Emergency fund',
+      title: 'Safety cushion',
       sub: `It counts savings accounts marked Mine, so update their balances on My financial life.`,
       fields: [
         {
@@ -47,7 +47,7 @@ function Goals() {
         const target = money(v.target) > 0 ? money(v.target) : null
         const patch = { monthly_contribution: monthly, target_amount: target }
         if (efGoal) change([{ kind: 'update', list: 'goals', id: efGoal.id, patch }], { message: 'Saved' })
-        else change([{ kind: 'insert', list: 'goals', row: { id: crypto.randomUUID(), title: 'Emergency fund', is_emergency_fund: true, ...patch } }], { message: 'Saved' })
+        else change([{ kind: 'insert', list: 'goals', row: { id: crypto.randomUUID(), title: 'Safety cushion', is_emergency_fund: true, ...patch } }], { message: 'Saved' })
       },
     })
   }
@@ -89,7 +89,7 @@ function Goals() {
       <Stack>
         <Card>
           <Row>
-            <h2>Emergency fund</h2>
+            <h2>Safety cushion</h2>
             <div className="flex items-center gap-2">
               <Pill tone={ef.reached ? 'ok' : 'warn'}>{pct}%</Pill>
               <button type="button" className={btn('ghost', 'sm')} onClick={editEmergency}>

@@ -109,7 +109,7 @@ export function buildStartingPlan(a: Answers): StartingPlan {
   if (a.support && a.support.amount > 0)
     income.push({ id: 'sup', name: 'Support payment', amount: a.support.amount, owner: 'former_partner', payDay: a.support.day, isSupport: true })
 
-  const goals: SavingsGoal[] = [{ id: 'ef', title: 'Emergency fund', isEmergencyFund: true, targetAmount: null, currentAmount: 0, monthlyContribution: a.emergencyMonthly }]
+  const goals: SavingsGoal[] = [{ id: 'ef', title: 'Safety cushion', isEmergencyFund: true, targetAmount: null, currentAmount: 0, monthlyContribution: a.emergencyMonthly }]
   if (a.goal && a.goal.target > 0)
     goals.push({ id: 'goal', title: a.goal.title, isEmergencyFund: false, targetAmount: a.goal.target, currentAmount: 0, monthlyContribution: a.goal.monthly })
 

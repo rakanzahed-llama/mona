@@ -21,6 +21,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AppAffordRouteImport } from './routes/_app/afford'
+import { Route as AppAgreementsRouteImport } from './routes/_app/agreements'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
@@ -33,6 +34,7 @@ import { Route as AppMoneyRouteImport } from './routes/_app/money'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as SharedIndexRouteImport } from './routes/shared.index'
@@ -101,6 +103,11 @@ const AppAffordRoute = AppAffordRouteImport.update({
   path: '/afford',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAgreementsRoute = AppAgreementsRouteImport.update({
+  id: '/agreements',
+  path: '/agreements',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBankRoute = AppBankRouteImport.update({
   id: '/bank',
   path: '/bank',
@@ -161,6 +168,11 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiMonaRoute = ApiMonaRouteImport.update({
   id: '/api/mona',
   path: '/api/mona',
@@ -214,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
   '/afford': typeof AppAffordRoute
+  '/agreements': typeof AppAgreementsRoute
   '/bank': typeof AppBankRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
@@ -226,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/more': typeof AppMoreRoute
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
+  '/support': typeof AppSupportRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -247,6 +261,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
   '/afford': typeof AppAffordRoute
+  '/agreements': typeof AppAgreementsRoute
   '/bank': typeof AppBankRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
@@ -259,6 +274,7 @@ export interface FileRoutesByTo {
   '/more': typeof AppMoreRoute
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
+  '/support': typeof AppSupportRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -282,6 +298,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
   '/_app/afford': typeof AppAffordRoute
+  '/_app/agreements': typeof AppAgreementsRoute
   '/_app/bank': typeof AppBankRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/checklist': typeof AppChecklistRoute
@@ -294,6 +311,7 @@ export interface FileRoutesById {
   '/_app/more': typeof AppMoreRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/profile': typeof AppProfileRoute
+  '/_app/support': typeof AppSupportRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -317,6 +335,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify'
     | '/afford'
+    | '/agreements'
     | '/bank'
     | '/budget'
     | '/checklist'
@@ -329,6 +348,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/plan'
     | '/profile'
+    | '/support'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -350,6 +370,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify'
     | '/afford'
+    | '/agreements'
     | '/bank'
     | '/budget'
     | '/checklist'
@@ -362,6 +383,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/plan'
     | '/profile'
+    | '/support'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -384,6 +406,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify'
     | '/_app/afford'
+    | '/_app/agreements'
     | '/_app/bank'
     | '/_app/budget'
     | '/_app/checklist'
@@ -396,6 +419,7 @@ export interface FileRouteTypes {
     | '/_app/more'
     | '/_app/plan'
     | '/_app/profile'
+    | '/_app/support'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -511,6 +535,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAffordRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/agreements': {
+      id: '/_app/agreements'
+      path: '/agreements'
+      fullPath: '/agreements'
+      preLoaderRoute: typeof AppAgreementsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/bank': {
       id: '/_app/bank'
       path: '/bank'
@@ -595,6 +626,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/mona': {
       id: '/api/mona'
       path: '/api/mona'
@@ -656,6 +694,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAffordRoute: typeof AppAffordRoute
+  AppAgreementsRoute: typeof AppAgreementsRoute
   AppBankRoute: typeof AppBankRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppChecklistRoute: typeof AppChecklistRoute
@@ -668,6 +707,7 @@ interface AppRouteChildren {
   AppMoreRoute: typeof AppMoreRoute
   AppPlanRoute: typeof AppPlanRoute
   AppProfileRoute: typeof AppProfileRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppLearnSlugRoute: typeof AppLearnSlugRoute
   AppLearnGlossaryRoute: typeof AppLearnGlossaryRoute
   AppLearnIndexRoute: typeof AppLearnIndexRoute
@@ -675,6 +715,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAffordRoute: AppAffordRoute,
+  AppAgreementsRoute: AppAgreementsRoute,
   AppBankRoute: AppBankRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppChecklistRoute: AppChecklistRoute,
@@ -687,6 +728,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoreRoute: AppMoreRoute,
   AppPlanRoute: AppPlanRoute,
   AppProfileRoute: AppProfileRoute,
+  AppSupportRoute: AppSupportRoute,
   AppLearnSlugRoute: AppLearnSlugRoute,
   AppLearnGlossaryRoute: AppLearnGlossaryRoute,
   AppLearnIndexRoute: AppLearnIndexRoute,

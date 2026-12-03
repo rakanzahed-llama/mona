@@ -76,7 +76,7 @@ test.describe('plan ahead (example household)', () => {
   test('three months ahead and “what if”, on a phone and a computer', async ({ page }, info) => {
     await page.goto('/')
     await ready(page)
-    await page.getByRole('link', { name: 'Look around with example data' }).click()
+    await page.getByRole('link', { name: 'See an example first' }).click()
     await expect(page).toHaveURL(/\/home$/)
     await page.goto('/plan')
     await ready(page)
@@ -113,7 +113,7 @@ test.describe('Mona Plus with real accounts', () => {
   test('without Plus: everything she needs stays free, and Plus is explained calmly', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'One run is enough')
     await signIn(page, free!)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
     // Plan ahead and helpers are free.
     await page.goto('/plan')
     await expect(page.getByRole('heading', { name: 'The next three months' })).toBeVisible()
@@ -147,7 +147,7 @@ test.describe('Mona Plus with real accounts', () => {
   test('documents: add, link to an arrangement, and delete', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Saves files')
     await signIn(page, owner!)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
     await page.goto('/documents')
     await ready(page)
     await page.getByLabel('File').setInputFiles({ name: 'custody_agreement.pdf', mimeType: 'application/pdf', buffer: PDF })
@@ -175,7 +175,7 @@ test.describe('Mona Plus with real accounts', () => {
     test.skip(info.project.name !== 'desktop', 'Two accounts')
     test.setTimeout(120_000)
     await signIn(page, owner!)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
     await page.goto('/profile')
     await ready(page)
     const card = page.getByTestId('helpers')
@@ -229,7 +229,7 @@ test.describe('Mona Plus with real accounts', () => {
   test('Delete my data also deletes her files', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Deletes the account')
     await signIn(page, owner!)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    await expect(page.getByTestId('home-greeting')).toBeVisible()
     await page.goto('/documents')
     await ready(page)
     await page.getByLabel('File').setInputFiles({ name: 'receipt.pdf', mimeType: 'application/pdf', buffer: PDF })

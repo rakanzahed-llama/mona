@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { Icon } from '~/components/Icon'
 import { PlusNote } from '~/components/PlusGate'
 import { useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Card, Disclaimer, Field, Head, List, Muted, Pill, Row, Sheet, Stack, btn, inputCls, smallLink } from '~/components/ui'
+import { Card, Disclaimer, Field, Head, Muted, Pill, PlusBadge, Sheet, Stack, btn, inputCls, smallLink } from '~/components/ui'
 import { shortDate, todayIso } from '~/lib/dates'
 import { DOCUMENT_KINDS, DocumentMeta, addDocument, deleteDocument, documentsKey, openDocument, fileProblem, fileSize, kindLabel, useDocuments, type Doc } from '~/lib/documents'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
@@ -42,13 +43,23 @@ function Documents() {
   const { view, error } = useMoney()
   const plus = usePlus()
   const docs = useDocuments()
-  const head = <Head title="Documents" sub="Agreements, court orders, receipts and letters, in one private place. Only you can see them, unless you share them with a trusted helper." />
+  const head = (
+    <Head
+      title="Documents"
+      back={{ to: '/more' }}
+      sub={
+        <span className="flex flex-wrap items-center gap-2">
+          Private and encrypted <PlusBadge />
+        </span>
+      }
+    />
+  )
   if (demo)
     return (
       <>
         {head}
         <Card>
-          <p className="text-soft">With your own account and Mona Plus, you can keep your documents here and ask Mona questions about them.</p>
+          <p className="text-soft">Agreements, court orders, receipts and letters, in one private place. With your own account and Mona Plus, you can keep your documents here and ask Mona questions about them.</p>
         </Card>
       </>
     )
@@ -57,8 +68,9 @@ function Documents() {
     <>
       {head}
       <Stack>
-        {plus.active ? <Upload data={view.data} /> : <PlusNote feature="Adding documents" />}
         <DocList docs={docs.data ?? []} loading={docs.isLoading} failed={docs.isError} data={view.data} />
+        {plus.active ? <Upload data={view.data} /> : <PlusNote feature="Adding documents" />}
+        <p className="text-center text-[13px] text-soft">Only you can see them, unless you share them with a trusted helper. Files never go into your chats. Deleting your account deletes them too.</p>
       </Stack>
       <Disclaimer />
     </>
@@ -212,29 +224,29 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
   }
 
   return (
-    <Card data-testid="documents">
-      <Row>
-        <h2>Your documents</h2>
-        <span className="text-sm text-soft">{docs.length}</span>
-      </Row>
-      {failed && <p className="mt-2 text-sm text-amber">We couldn’t load your documents. Please refresh.</p>}
-      <List>
+    <section data-testid="documents" aria-label="Your documents" className="grid gap-3">
+      <h2 className="sr-only">Your documents</h2>
+      {failed && <p className="text-sm text-amber">We couldn’t load your documents. Please refresh.</p>}
+      <ul className="m-0 list-none rounded-[26px] bg-card px-[18px] py-1 shadow-card [&>li+li]:border-t [&>li+li]:border-line">
         {loading ? (
-          <li className="text-sm text-soft">Loading…</li>
+          <li className="py-3.5 text-soft">Loading…</li>
         ) : docs.length ? (
           docs.map((d) => (
-            <li key={d.id} className="!items-start">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                  {d.title} <Pill tone="joint">{kindLabel(d.kind)}</Pill>
+            <li key={d.id} className="flex gap-3 py-3">
+              <span className="grid size-10 flex-none place-items-center rounded-full bg-peach text-amber">
+                <Icon name="documents" size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-base">
+                  {d.title} <Pill tone="quiet">{kindLabel(d.kind)}</Pill>
                 </div>
                 <div className="text-sm text-soft">
-                  {d.document_date ? `Dated ${shortDate(d.document_date)} · ` : ''}
-                  {d.mime_type === 'application/pdf' ? 'PDF' : 'Photo'} · {fileSize(d.size_bytes)}
+                  {d.mime_type === 'application/pdf' ? 'PDF' : 'Photo'} · added {shortDate(d.created_at.slice(0, 10))}
+                  {d.document_date ? ` · dated ${shortDate(d.document_date)}` : ''} · {fileSize(d.size_bytes)}
                   {aboutText(d) ? ` · ${aboutText(d)}` : ''}
                 </div>
                 {d.note && <div className="mt-0.5 text-sm break-words text-soft italic">{d.note}</div>}
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                <div className="mt-1 flex flex-wrap gap-x-4">
                   <button type="button" className={smallLink} onClick={() => void open(d)}>
                     View
                   </button>
@@ -255,9 +267,9 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
             </li>
           ))
         ) : (
-          <li className="text-sm text-soft">No documents yet.</li>
+          <li className="py-3.5 text-soft">No documents yet.</li>
         )}
-      </List>
+      </ul>
       <Sheet open={!!deleting} onClose={() => setDeleting(null)} label="Delete document">
         <h2>Delete “{deleting?.title}”?</h2>
         <p className="mt-2 text-soft">The file is deleted for good. If you might need it, download a copy first.</p>
@@ -270,7 +282,6 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
           </button>
         </div>
       </Sheet>
-      <Muted className="mt-3">Files are stored privately and encrypted. Deleting your account deletes them too.</Muted>
-    </Card>
+    </section>
   )
 }

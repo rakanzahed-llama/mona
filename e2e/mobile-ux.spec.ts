@@ -5,7 +5,7 @@ const SHOTS = process.env.MONA_SHOTS
 async function demo(page: Page) {
   await page.goto('/')
   await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-  await page.getByRole('link', { name: 'Look around with example data' }).click()
+  await page.getByRole('link', { name: 'See an example first' }).click()
   await expect(page).toHaveURL(/\/home$/)
 }
 async function shot(page: Page, name: string, project: string) {
@@ -14,16 +14,16 @@ async function shot(page: Page, name: string, project: string) {
 
 test('Home explains the headline number and how the week relates to it', async ({ page }, info) => {
   await demo(page)
-  await expect(page.getByText(/what’s left for everyday choices/)).toBeVisible()
-  await expect(page.getByText(/not extra money/)).toBeVisible()
+  await expect(page.getByTestId('left-week')).toBeVisible()
   await page.getByText('How is this worked out?').click()
   const lines = page.locator('details[open]')
   await expect(lines).toContainText('Money coming in$3,000')
   await expect(lines).toContainText('Flexible money for the month$700')
+  await expect(page.getByText(/what’s left for everyday choices/)).toBeVisible()
+  await expect(page.getByText(/not extra money/)).toBeVisible()
+  await expect(lines).toContainText('$161.54 a week')
   await page.getByText('How is this worked out?').scrollIntoViewIfNeeded()
   await shot(page, 'home-explained', info.project.name)
-  await page.getByText('How does the weekly amount work?').click()
-  await expect(page.getByText(/× 12 months ÷ 52 weeks = \$161\.54 a week/)).toBeVisible()
 })
 
 test('Ask Mona suggestions never cover the greeting', async ({ page }, info) => {
