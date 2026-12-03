@@ -2,7 +2,7 @@
  * The example household for demo mode ("Sarah"), matching the prototype, built
  * around today's date so the month always looks current. Lives only in memory.
  */
-import { daysInMonth, monthStart, type IsoDate } from '../finance'
+import { addDays, daysInMonth, mondayOf, monthStart, type IsoDate } from '../finance'
 import type { HouseholdData, Row } from '../household-data'
 
 export const DEMO_USER_ID = 'demo'
@@ -104,6 +104,30 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
   }
   transactions.sort((a, b) => b.spent_on.localeCompare(a.spent_on) || b.created_at.localeCompare(a.created_at))
 
+  // The four weeks before this month: about $120 of flexible spending a week, so a
+  // typical Sunday leftover of about $40 (her weekly budget is $161.54).
+  const thisMonday = mondayOf(today)
+  const recentTransactions: Row<'transactions'>[] = []
+  const weekSpend: [string, number, number, string][] = [
+    ['dine', 1, 45, 'Lunch out'],
+    ['kids', 3, 40, 'Art club'],
+    ['other', 5, 35, 'Birthday present'],
+  ]
+  for (let w = 1; w <= 4; w++)
+    for (const [key, offset, amount, note] of weekSpend) {
+      const date = addDays(thisMonday, -7 * w + offset)
+      if (date < first) recentTransactions.push({ id: id(n++), user_id: U, category_id: catId.get(key)!, amount, spent_on: date, note, payment_method: null, source: 'manual', created_at: `${date}T12:00:00.000Z` })
+    }
+
+  // $25 toward summer camp every Friday for the last four weeks: "4 weeks in a row".
+  const contributions: Row<'goal_contributions'>[] = []
+  for (let w = 4; w >= 1; w--) {
+    const date = addDays(thisMonday, -7 * w + 4)
+    contributions.push({ id: id(70 + w), user_id: U, goal_id: id(31), amount: 25, contributed_on: date, source: 'plan', created_at: `${date}T12:00:00.000Z` })
+  }
+  contributions.push({ id: id(76), user_id: U, goal_id: id(32), amount: 30, contributed_on: addDays(thisMonday, -1), source: 'sunday_leftover', created_at: `${addDays(thisMonday, -1)}T18:00:00.000Z` })
+  const started = `${monthsAgo(4)}T00:00:00.000Z`
+
   return {
     month: first,
     profile: {
@@ -115,8 +139,8 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       child_cost_share_pct: 50,
       auto_include_known_vendors: false,
       discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true,
-      created_at: created,
-      onboarded_at: created,
+      created_at: started,
+      onboarded_at: started,
     },
     income: [
       { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: created },
@@ -135,10 +159,13 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       { id: id(22), user_id: U, name: 'Joint credit card', lender: 'Coastline Mastercard', balance: 1200, interest_rate: 19.9, minimum_payment: 35, owner: 'joint', note: 'Former partner currently pays the minimum', updated_at: created },
     ],
     transactions,
+    recentTransactions,
     goals: [
-      { id: id(30), user_id: U, title: 'Safety cushion', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 150, created_at: created },
-      { id: id(31), user_id: U, title: 'Kids summer camp', is_emergency_fund: false, target_amount: 1200, current_amount: 300, monthly_contribution: 100, created_at: created },
+      { id: id(30), user_id: U, title: 'Safety cushion', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 150, kind: 'feeling_safe', cadence: 'month', sunday_leftovers: false, created_at: started },
+      { id: id(31), user_id: U, title: 'Summer camp', is_emergency_fund: false, target_amount: 1200, current_amount: 300, monthly_contribution: 100, kind: 'kids', cadence: 'month', sunday_leftovers: false, created_at: started },
+      { id: id(32), user_id: U, title: 'Weekend by the sea', is_emergency_fund: false, target_amount: 600, current_amount: 30, monthly_contribution: 0, kind: 'freedom', cadence: 'month', sunday_leftovers: true, created_at: `${addDays(thisMonday, -3)}T12:00:00.000Z` },
     ],
+    contributions,
     childCosts: [
       { id: id(42), user_id: U, name: 'Winter coats', amount: 160, her_share_pct: 50, paid_by: 'me', incurred_on: `${monthsAgo(1).slice(0, 8)}14`, settled: false, kind: 'cost', note: null },
       { id: id(43), user_id: U, name: 'Toward the coats', amount: 50, her_share_pct: 50, paid_by: 'former_partner', incurred_on: `${monthsAgo(1).slice(0, 8)}28`, settled: false, kind: 'repayment', note: null },
@@ -153,7 +180,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       receipt(53, monthsAgo(1), 'late', 600, `${monthsAgo(1).slice(0, 8)}16`),
     ],
     arrangements: [
-      { id: id(60), user_id: U, title: 'Phone plan', payer: 'former_partner', her_share_pct: 0, category_id: catId.get('phone')!, debt_id: null, start_date: monthsAgo(4), notes: 'He agreed to keep paying the family phone plan until the divorce is final.', created_at: created },
+      { id: id(60), user_id: U, title: 'Phone plan', payer: 'former_partner', her_share_pct: 0, category_id: catId.get('phone')!, debt_id: null, start_date: monthsAgo(4), notes: 'Your former partner agreed to keep paying the family phone plan until the divorce is final.', created_at: created },
       { id: id(61), user_id: U, title: 'Joint credit card minimum', payer: 'former_partner', her_share_pct: 0, category_id: null, debt_id: id(22), start_date: monthsAgo(4), notes: null, created_at: created },
       { id: id(62), user_id: U, title: 'Kids’ activities and school costs', payer: 'split', her_share_pct: 50, category_id: null, debt_id: null, start_date: monthsAgo(4), notes: 'Split 50/50. Receipts shared by message.', created_at: created },
     ],

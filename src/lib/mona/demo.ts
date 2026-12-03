@@ -119,9 +119,11 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Goals
   if (/goal|emergency|cushion|saving/.test(s)) {
     const ef = overview.emergency_fund
-    const goals = tool<{ title: string; emergency_fund?: boolean; current: number; target: number }[]>('list_goals').filter((g) => !g.emergency_fund)
+    const list = tool<{ weeks_in_a_row_adding_to_goals: number; goals: { title: string; safety_cushion?: boolean; saved: number; target: number }[] }>('list_goals')
+    const goals = list.goals.filter((g) => !g.safety_cushion)
     const when = ef.months_to_target === 0 ? 'You have reached it.' : ef.months_to_target ? `At ${fmt(ef.monthly)} a month you’ll get there in about ${duration(ef.months_to_target)}.` : ''
-    return { text: `Your safety cushion is at **${fmt(ef.current)}** of ${fmt(ef.target)}. ${when}${goals.length ? `\n\n${goals.map((g) => `- ${g.title}: ${fmt(g.current)} of ${fmt(g.target)}`).join('\n')}` : ''}` }
+    const streak = list.weeks_in_a_row_adding_to_goals > 1 ? `\n\nYou’ve added to your goals ${list.weeks_in_a_row_adding_to_goals} weeks in a row.` : ''
+    return { text: `Your safety cushion is at **${fmt(ef.current)}** of ${fmt(ef.target)}. ${when}${goals.length ? `\n\n${goals.map((g) => `- ${g.title}: ${fmt(g.saved)} of ${fmt(g.target)}`).join('\n')}` : ''}${streak}` }
   }
 
   // Bank inbox

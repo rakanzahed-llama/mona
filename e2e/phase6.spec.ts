@@ -76,6 +76,35 @@ test.describe('demo mode', () => {
     await card.getByRole('button', { name: 'Confirm' }).click()
     await expect(card).toContainText('Confirmed')
 
+    // Goals: streaks, a new goal's first stop, and the safety cushion.
+    await openPage(page, mobile, 'Goals')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your goals')
+    await expect(page.getByRole('link', { name: /Summer camp/ })).toContainText('4 weeks in a row')
+    await expect(page.getByRole('link', { name: /Weekend by the sea/ })).toContainText('Just started')
+    await expect(page.getByRole('link', { name: /Weekend by the sea/ })).toContainText('First stop: $100')
+    await expect(page.getByRole('link', { name: 'Safety cushion' })).toContainText('$4,500 · 2 months of bills')
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-demo-goals.png`, fullPage: true })
+    await noSideScroll(page)
+    await page.getByRole('link', { name: /Summer camp/ }).click()
+    await expect(page.getByRole('heading', { name: 'Get there sooner' })).toBeVisible()
+    await expect(page.getByText('Add your Sunday leftovers')).toBeVisible()
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-demo-goal.png`, fullPage: true })
+    await noSideScroll(page)
+    await page.getByRole('button', { name: 'I put money aside' }).click()
+    await page.getByLabel('How much?').fill('25')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('link', { name: 'Back to goals' })).toBeVisible()
+    await expect(page.getByText('$325')).toBeVisible()
+    await page.getByRole('link', { name: 'Back to goals' }).click()
+    await page.getByRole('link', { name: 'Add a goal' }).click()
+    await page.getByRole('radio', { name: 'A home of my own' }).check()
+    await page.getByLabel('Name it in your own words').fill('A deposit')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-demo-goal-plan.png`, fullPage: true })
+    await noSideScroll(page)
+    await page.getByRole('button', { name: 'Start my goal' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('A deposit')
+
     // Checklist, Learn and Profile.
     await openPage(page, mobile, 'Your path & checklist')
     await expect(page.getByText('4 of 22 done.')).toBeVisible()
@@ -215,7 +244,7 @@ test.describe('checklist, profile and delete my data', () => {
 
     const gone = await admin.auth.admin.getUserById(userId)
     expect(gone.data.user).toBeNull()
-    for (const t of ['profiles', 'income_sources', 'budget_categories', 'transactions', 'savings_goals', 'checklist_progress', 'chat_threads', 'ai_usage', 'arrangements', 'arrangement_payments', 'support_receipts', 'plus_redemptions'] as const) {
+    for (const t of ['profiles', 'income_sources', 'budget_categories', 'transactions', 'savings_goals', 'checklist_progress', 'chat_threads', 'ai_usage', 'arrangements', 'arrangement_payments', 'support_receipts', 'plus_redemptions', 'goal_contributions'] as const) {
       const { count } = await admin.from(t).select('*', { count: 'exact', head: true }).eq('user_id', userId)
       expect(count, t).toBe(0)
     }

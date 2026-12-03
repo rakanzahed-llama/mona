@@ -148,6 +148,22 @@ export function Bar({ spent, limit, today, pace, height = 12 }: { spent: number;
   )
 }
 
+/** A progress ring (the safety cushion), with the percentage in the middle. */
+export function Ring({ progress, size = 76 }: { progress: number; size?: number }) {
+  const r = 32
+  const c = 2 * Math.PI * r
+  const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100)
+  return (
+    <div className="relative flex-none" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 76 76" width={size} height={size} aria-hidden="true" className="-rotate-90">
+        <circle cx="38" cy="38" r={r} fill="none" strokeWidth="9" className="stroke-track" />
+        <circle cx="38" cy="38" r={r} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-sage-bar" strokeDasharray={`${(c * pct) / 100} ${c}`} />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-[15px] font-bold">{pct}%</span>
+    </div>
+  )
+}
+
 const OWNER_LABEL: Record<Owner, string> = { mine: 'Mine', joint: 'Joint', former_partner: 'Former partner' }
 export const ownerLabel = (o: Owner) => OWNER_LABEL[o]
 

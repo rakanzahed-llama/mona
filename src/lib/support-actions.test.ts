@@ -26,6 +26,8 @@ function household(): HouseholdData {
     receipts: [],
     arrangements: [],
     arrangementPayments: [],
+    contributions: [],
+    recentTransactions: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,

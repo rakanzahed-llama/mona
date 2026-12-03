@@ -11,8 +11,8 @@ import {
   affordCheck,
   daysLeftInMonth,
   emergencyFund,
-  goalProgress,
   monthSpending,
+  monthlyToWeekly,
   monthStart,
   plan,
   position,
@@ -23,6 +23,7 @@ import {
   arrangementChecks,
   supportSummary,
 } from '../finance'
+import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
 import { toArrangementPayments, toArrangements, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 
 type Tool = Anthropic.Beta.BetaTool
@@ -59,7 +60,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'list_goals',
-    description: 'Savings goals, including the safety cushion, also called the emergency fund (its target is 3 x monthly essentials unless she set her own target on the Goals page).',
+    description:
+      'Her goals, safety cushion first (the emergency fund; its target is 3 x monthly essentials unless she set her own). For each: what it is for, saved and target, her plan, ready-by date, milestones (first $100, a quarter, halfway, there) and the next one, weeks in a row she added money, and ideas to get there sooner. Recording money toward a goal never moves money.',
     input_schema: noInput,
   },
   {
@@ -255,16 +257,27 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
     case 'list_bills':
       return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner })) }
     case 'list_goals': {
-      const ef = emergencyFund(h)
+      const g = goalsSummary(d, today)
       return {
-        result: h.goals.map((g) =>
-          g.isEmergencyFund
-            ? { title: g.title, emergency_fund: true, target: ef.target, current: ef.current, monthly: ef.monthly, months_to_target: ef.monthsToTarget }
-            : (() => {
-                const p = goalProgress(g)
-                return { title: g.title, target: p.target, current: p.current, monthly: g.monthlyContribution, months_to_target: p.monthsToTarget }
-              })(),
-        ),
+        result: {
+          weeks_in_a_row_adding_to_goals: g.streak.weeks,
+          added_something_this_week: g.streak.thisWeek,
+          typical_sunday_leftover: g.weeklyLeftover,
+          goals: g.goals.map((v) => ({
+            title: v.title,
+            for: kindInfo(v.kind).label,
+            ...(v.isCushion ? { safety_cushion: true, months_of_bills_covered: v.monthsCovered } : {}),
+            target: v.outlook.target,
+            saved: v.outlook.current,
+            plan: v.cadence === 'week' ? { per_week: monthlyToWeekly(v.monthly) } : { per_month: v.monthly },
+            adds_sunday_leftovers: v.sundayLeftovers,
+            ready_by: v.outlook.readyBy,
+            milestones: v.outlook.milestones.map((m) => ({ name: MILESTONE_LABEL[m.key], amount: m.amount, reached: m.reached })),
+            next_milestone: v.outlook.next ? { name: MILESTONE_LABEL[v.outlook.next.key], amount: v.outlook.next.amount, expected_by: v.outlook.nextBy } : null,
+            weeks_in_a_row: v.streak.weeks,
+            ideas_to_get_there_sooner: v.ideas.map((i) => ({ idea: i.key === 'leftovers' ? 'Add Sunday leftovers' : 'Add $10 more a month', ready_by: i.readyBy, months_sooner: i.monthsSooner })),
+          })),
+        },
       }
     }
     case 'list_bank_inbox':

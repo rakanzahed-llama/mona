@@ -160,6 +160,12 @@ const TABLES: TableSpec[] = [
     change: { paid_on: '2020-01-01' },
     forge: (a) => ({ user_id: a, arrangement_id: ids.arrangements, month: '2026-12-01' }),
   },
+  {
+    table: 'goal_contributions',
+    match: () => ({ id: ids.goal_contributions! }),
+    change: { amount: 1 },
+    forge: (a) => ({ user_id: a, goal_id: ids.savings_goals, amount: 1 }),
+  },
 ]
 
 async function insertAs(u: TestUser, table: string, row: Record<string, unknown>): Promise<string> {
@@ -213,6 +219,7 @@ beforeAll(async () => {
   ids.arrangements = await insertAs(A, 'arrangements', { title: 'He pays the phone', payer: 'former_partner', category_id: ids.budget_categories })
   ids.push_subscriptions = await insertAs(A, 'push_subscriptions', { endpoint: 'https://push.example/a', p256dh: 'key', auth: 'secret' })
   ids.arrangement_payments = await insertAs(A, 'arrangement_payments', { arrangement_id: ids.arrangements, month: '2026-11-01', paid_on: '2026-11-20' })
+  ids.goal_contributions = await insertAs(A, 'goal_contributions', { goal_id: ids.savings_goals, amount: 50, contributed_on: '2026-11-22', source: 'sunday_leftover' })
 })
 
 afterAll(async () => {
@@ -296,6 +303,11 @@ describe('B cannot point her own rows at A’s data', () => {
 
   it('support receipt for A’s income source', async () => {
     const { error } = await B.db.from('support_receipts').insert({ income_source_id: ids.income_sources, month: '2026-12-01' })
+    expect(error?.code).toMatch(/23503|42501/)
+  })
+
+  it('goal contribution to A’s goal', async () => {
+    const { error } = await B.db.from('goal_contributions').insert({ goal_id: ids.savings_goals, amount: 1 })
     expect(error?.code).toMatch(/23503|42501/)
   })
 

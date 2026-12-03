@@ -36,7 +36,7 @@ export async function fetchShared(db: Supabase, share: Share, today: IsoDate): P
     if (r.error) throw new Error(r.error.message)
     return r.data ?? []
   }
-  const [income, receipts, categories, goals, transactions, accounts, debts, arrangements, arrangementPayments, childCosts, documents] = await Promise.all([
+  const [income, receipts, categories, goals, transactions, accounts, debts, arrangements, arrangementPayments, childCosts, documents, contributions] = await Promise.all([
     has('budget') || has('support') ? db.from('income_sources').select('*').eq('user_id', owner).order('created_at') : empty<Row<'income_sources'>>(),
     has('support') ? db.from('support_receipts').select('*').eq('user_id', owner).order('month') : empty<Row<'support_receipts'>>(),
     has('budget') ? db.from('budget_categories').select('*').eq('user_id', owner).eq('archived', false).order('sort_order') : empty<Row<'budget_categories'>>(),
@@ -48,6 +48,7 @@ export async function fetchShared(db: Supabase, share: Share, today: IsoDate): P
     has('arrangements') ? db.from('arrangement_payments').select('*').eq('user_id', owner).order('month') : empty<Row<'arrangement_payments'>>(),
     has('child_costs') ? db.from('shared_child_costs').select('*').eq('user_id', owner).order('incurred_on') : empty<Row<'shared_child_costs'>>(),
     has('documents') ? db.from('documents').select('*').eq('user_id', owner).order('created_at', { ascending: false }) : empty<Row<'documents'>>(),
+    has('budget') ? db.from('goal_contributions').select('*').eq('user_id', owner).order('contributed_on') : empty<Row<'goal_contributions'>>(),
   ])
   const household = {
     month,
@@ -59,6 +60,8 @@ export async function fetchShared(db: Supabase, share: Share, today: IsoDate): P
     debts: ok(debts),
     transactions: ok(transactions),
     goals: ok(goals),
+    contributions: ok(contributions),
+    recentTransactions: [],
     childCosts: ok(childCosts),
     receipts: ok(receipts),
     arrangements: ok(arrangements),

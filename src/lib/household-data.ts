@@ -2,7 +2,7 @@
  * Her household data, as loaded from Supabase, and the mapping to finance.ts.
  * No React here, so the server (Ask Mona's tools) can use it too.
  */
-import { monthEnd, monthStart, type Arrangement, type ArrangementPayment, type Household, type IsoDate, type SupportRecord, type SupportSource } from './finance'
+import { addDays, mondayOf, monthEnd, monthStart, type Arrangement, type Contribution, type GoalKind, type ArrangementPayment, type Household, type IsoDate, type SupportRecord, type SupportSource } from './finance'
 import { todayIso } from './dates'
 import type { Supabase } from './supabase/client'
 import type { Database } from './supabase/database.types'
@@ -18,7 +18,14 @@ export interface HouseholdData {
   accounts: Row<'financial_accounts'>[]
   debts: Row<'debts'>[]
   transactions: Row<'transactions'>[]
+  /**
+   * Spending from the four weeks before this month started (read-only), for Sunday
+   * leftovers. Kept apart so this month's lists and sums are unchanged.
+   */
+  recentTransactions: Row<'transactions'>[]
   goals: Row<'savings_goals'>[]
+  /** Money she recorded putting toward her goals, oldest first. */
+  contributions: Row<'goal_contributions'>[]
   childCosts: Row<'shared_child_costs'>[]
   /** Every support payment she has recorded, all months. */
   receipts: Row<'support_receipts'>[]
@@ -38,6 +45,7 @@ export const TABLE = {
   debts: 'debts',
   transactions: 'transactions',
   goals: 'savings_goals',
+  contributions: 'goal_contributions',
   childCosts: 'shared_child_costs',
   receipts: 'support_receipts',
   arrangements: 'arrangements',
@@ -66,7 +74,8 @@ export function check(res: { error: { message: string; code?: string } | null })
  */
 export async function fetchHousehold(db: Supabase, userId: string, today: IsoDate = todayIso()): Promise<HouseholdData> {
   const month = monthStart(today)
-  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments] = await Promise.all([
+  const recentFrom = addDays(mondayOf(today), -28)
+  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments, contributions, recent] = await Promise.all([
     db.from('profiles').select('*').eq('user_id', userId).single(),
     db.from('income_sources').select('*').eq('user_id', userId).order('created_at'),
     db.from('budget_categories').select('*').eq('user_id', userId).eq('archived', false).order('sort_order').order('created_at'),
@@ -80,6 +89,10 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     db.from('bank_rules').select('*').eq('user_id', userId).order('created_at'),
     db.from('arrangements').select('*').eq('user_id', userId).order('created_at'),
     db.from('arrangement_payments').select('*').eq('user_id', userId).order('month'),
+    db.from('goal_contributions').select('*').eq('user_id', userId).order('contributed_on').order('created_at'),
+    recentFrom < month
+      ? db.from('transactions').select('*').eq('user_id', userId).gte('spent_on', recentFrom).lt('spent_on', month).order('spent_on', { ascending: false })
+      : Promise.resolve({ data: [] as Row<'transactions'>[], error: null }),
   ])
   const items = must(bankItems)
   return {
@@ -91,6 +104,8 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     debts: must(debts),
     transactions: must(transactions),
     goals: must(goals),
+    contributions: must(contributions),
+    recentTransactions: must(recent),
     childCosts: must(childCosts),
     receipts: must(receipts),
     bankItems: items,
@@ -111,6 +126,36 @@ export function toHousehold(d: HouseholdData): Household {
     goals: d.goals.map((g) => ({ id: g.id, title: g.title, isEmergencyFund: g.is_emergency_fund, targetAmount: g.target_amount, currentAmount: g.current_amount, monthlyContribution: g.monthly_contribution })),
     transactions: d.transactions.map((t) => ({ id: t.id, categoryId: t.category_id, amount: t.amount, spentOn: t.spent_on })),
   }
+}
+
+/** Her household with the weeks before this month too, for recentWeeks() (Sunday leftovers). */
+export function toHouseholdWithRecent(d: HouseholdData): Household {
+  const h = toHousehold(d)
+  const seen = new Set(d.transactions.map((t) => t.id))
+  const earlier = d.recentTransactions.filter((t) => !seen.has(t.id)).map((t) => ({ id: t.id, categoryId: t.category_id, amount: t.amount, spentOn: t.spent_on }))
+  return { ...h, transactions: [...h.transactions, ...earlier] }
+}
+
+/** The day she started with Mona, for counting finished weeks. */
+export function startedOn(d: Pick<HouseholdData, 'profile' | 'month'>): IsoDate {
+  const at = d.profile.onboarded_at ?? d.profile.created_at
+  return typeof at === 'string' && /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : d.month
+}
+
+export const GOAL_KIND_VALUES = ['feeling_safe', 'home', 'kids', 'freedom', 'future', 'other'] as const satisfies readonly GoalKind[]
+
+export function goalKind(g: Pick<Row<'savings_goals'>, 'kind' | 'is_emergency_fund'>): GoalKind {
+  if (g.is_emergency_fund) return 'feeling_safe'
+  return GOAL_KIND_VALUES.find((k) => k === g.kind) ?? 'other'
+}
+
+export function toContributions(d: Pick<HouseholdData, 'contributions'>): Contribution[] {
+  return d.contributions.map((c) => ({
+    goalId: c.goal_id,
+    amount: c.amount,
+    date: c.contributed_on,
+    source: c.source === 'sunday_leftover' || c.source === 'plan' ? c.source : 'manual',
+  }))
 }
 
 

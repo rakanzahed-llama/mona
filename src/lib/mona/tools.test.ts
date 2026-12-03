@@ -41,11 +41,13 @@ function household(): HouseholdData {
     ],
     debts: [],
     transactions: [{ id: 't1', user_id: U, category_id: 'dine', amount: 80, spent_on: '2026-11-17', note: 'Pizza', payment_method: null, source: 'manual', created_at: '' }],
-    goals: [{ id: 'ef', user_id: U, title: 'Emergency fund', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 250, created_at: '' }],
+    goals: [{ id: 'ef', user_id: U, title: 'Emergency fund', is_emergency_fund: true, target_amount: null, current_amount: 0, monthly_contribution: 250, kind: 'feeling_safe', cadence: 'month', sunday_leftovers: false, created_at: '' }],
     childCosts: [],
     receipts: [],
     arrangements: [],
     arrangementPayments: [],
+    contributions: [],
+    recentTransactions: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,
@@ -73,6 +75,26 @@ describe('Ask Mona tools', () => {
       joint_assets_not_counted: 4000,
     })
     expect(r.support_payments).toEqual([{ name: 'Child support', amount: 600, usual_day: 5, status: 'late', unpaid_to_date: 0 }])
+  })
+
+  it('lists goals with milestones, ready-by dates and the streak', () => {
+    const d = household()
+    d.goals.push({ id: 'camp', user_id: U, title: 'Summer camp', is_emergency_fund: false, target_amount: 1200, current_amount: 300, monthly_contribution: 100, kind: 'kids', cadence: 'month', sunday_leftovers: false, created_at: '' })
+    d.contributions = ['2026-11-16', '2026-11-12', '2026-11-03'].map((date, i) => ({ id: `c${i}`, user_id: U, goal_id: 'camp', amount: 25, contributed_on: date, source: 'plan', created_at: '' }))
+    const r = runTool('list_goals', {}, d, TODAY, () => 'p').result as { weeks_in_a_row_adding_to_goals: number; goals: Record<string, unknown>[] }
+    expect(r.weeks_in_a_row_adding_to_goals).toBe(3)
+    expect(r.goals[0]).toMatchObject({ title: 'Emergency fund', safety_cushion: true, months_of_bills_covered: 2, target: 6150, saved: 4500 })
+    expect(r.goals[1]).toMatchObject({
+      title: 'Summer camp',
+      for: 'For my kids',
+      saved: 300,
+      target: 1200,
+      plan: { per_month: 100 },
+      ready_by: '2027-08-19',
+      next_milestone: { name: 'Halfway', amount: 600, expected_by: '2027-02-18' },
+      weeks_in_a_row: 3,
+    })
+    expect((r.goals[1]!.milestones as { reached: boolean }[]).map((m) => m.reached)).toEqual([true, true, false, false])
   })
 
   it('lists budgets and recent spending', () => {

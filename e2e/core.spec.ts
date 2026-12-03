@@ -161,7 +161,7 @@ test.describe('onboarding and core pages', () => {
     const pages: [string, string, boolean][] = [
       ['/budget', 'My month', true],
       ['/afford', 'Can I afford it?', false],
-      ['/goals', 'Goals', false],
+      ['/goals', 'Your goals', false],
       ['/money', 'What’s mine', true],
     ]
     for (const [path, h1, hasAdd] of pages) {
@@ -195,7 +195,7 @@ test.describe('onboarding and core pages', () => {
     await shot(page, 'afford-dip', p)
 
     // Goals: the safety cushion target is automatic.
-    await go(page, '/goals')
+    await go(page, '/goals/cushion')
     await expect(page.getByText('3 × $2,050')).toBeVisible()
 
     // What's mine: joint kept apart; editing a debt minimum updates the fixed bill.

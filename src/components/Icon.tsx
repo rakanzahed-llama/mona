@@ -23,6 +23,9 @@ const PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7',
   plusSign: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
+  sprout: 'M12 21v-9M12 13c-4 0-6-3-6-6 3 0 6 2 6 6zM12 11c0-4 3-6 6-6 0 3-2 6-6 6z',
 } as const
 export type IconName = keyof typeof PATHS
 

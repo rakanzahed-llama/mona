@@ -33,6 +33,8 @@ function household(auto = false): HouseholdData {
     receipts: [],
     arrangements: [],
     arrangementPayments: [],
+    contributions: [],
+    recentTransactions: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,

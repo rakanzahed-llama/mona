@@ -987,7 +987,7 @@ export function arrangementChecks(h: Pick<Household, 'categories' | 'debts' | 't
 
 // ---------------------------------------------------------------- look ahead (free)
 
-function addDays(iso: IsoDate, n: number): IsoDate {
+export function addDays(iso: IsoDate, n: number): IsoDate {
   const d = utc(iso)
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
@@ -1156,4 +1156,228 @@ export function whatIf(h: Household, c: WhatIfChanges): WhatIfResult {
       income: sumMoney([after.plan.income, -before.plan.income]),
     },
   }
+}
+
+// ---------------------------------------------------------------- goals tab (DESIGN.md 4.2)
+
+export type GoalKind = 'feeling_safe' | 'home' | 'kids' | 'freedom' | 'future' | 'other'
+export type ContributionSource = 'manual' | 'sunday_leftover' | 'plan'
+
+/** Money she put toward a goal. A note of what she did in her bank: Mona never moves money. */
+export interface Contribution {
+  goalId: string
+  amount: number
+  date: IsoDate
+  source: ContributionSource
+}
+
+/** Average days in a month, for "ready by" estimates. */
+const DAYS_PER_MONTH = 365 / 12
+
+/** Whole calendar months from `from`'s month to `to`'s month (negative if `to` is earlier). */
+export function monthsBetween(from: IsoDate, to: IsoDate): number {
+  const a = parseIso(from)
+  const b = parseIso(to)
+  return (b.y - a.y) * 12 + (b.m - a.m)
+}
+
+/** The monthly amount of a weekly plan (52 weeks in 12 months). */
+export function weeklyToMonthly(weekly: number): number {
+  return fromCents(Math.round((toCents(weekly) * 52) / 12))
+}
+
+/** The weekly amount of a monthly plan. */
+export function monthlyToWeekly(monthly: number): number {
+  return fromCents(Math.round((toCents(monthly) * 12) / 52))
+}
+
+/** Days until `remaining` is put aside at `perMonth` a month. 0 if already there, null if nothing goes in. */
+export function daysToReach(remaining: number, perMonth: number): number | null {
+  if (toCents(remaining) <= 0) return 0
+  if (toCents(perMonth) <= 0) return null
+  return Math.ceil((toCents(remaining) / toCents(perMonth)) * DAYS_PER_MONTH)
+}
+
+/** The day `remaining` is put aside at `perMonth` a month, or null if nothing goes in. */
+export function readyBy(remaining: number, perMonth: number, today: IsoDate): IsoDate | null {
+  const days = daysToReach(remaining, perMonth)
+  return days === null ? null : addDays(today, days)
+}
+
+export type MilestoneKey = 'first_100' | 'quarter' | 'half' | 'done'
+export interface Milestone {
+  key: MilestoneKey
+  amount: number
+  reached: boolean
+}
+
+/** The first stop on every goal. */
+export const FIRST_STOP = 100
+
+/**
+ * Milestones on a goal: the first $100, a quarter, halfway and done. The first $100 is
+ * left out when it isn't before the quarter mark (small goals).
+ */
+export function goalMilestones(current: number, target: number): Milestone[] {
+  if (toCents(target) <= 0) return []
+  const t = toCents(target)
+  const stops: [MilestoneKey, number][] = [
+    ['first_100', toCents(FIRST_STOP)],
+    ['quarter', Math.round(t / 4)],
+    ['half', Math.round(t / 2)],
+    ['done', t],
+  ]
+  const quarter = Math.round(t / 4)
+  return stops
+    .filter(([key, cents]) => key !== 'first_100' || cents < quarter)
+    .map(([key, cents]) => ({ key, amount: fromCents(cents), reached: toCents(current) >= cents }))
+}
+
+export interface WeekLeftover {
+  /** Monday. */
+  weekStart: IsoDate
+  /** Flexible spending that week (with variable overspill, rule 7). */
+  spent: number
+  /** What was left of the weekly budget, never below 0. */
+  leftover: number
+}
+
+/**
+ * The finished Monday-to-Sunday weeks before this one (newest first, at most `weeks`),
+ * with what was left of the weekly flexible budget. Weeks that started before `since`
+ * (before she used Mona) are left out, since there's no spending recorded for them.
+ * `h.transactions` must cover those weeks, across months if needed.
+ */
+export function recentWeeks(h: Household, today: IsoDate, since: IsoDate, weeks = 4): WeekLeftover[] {
+  const weekly = weeklyBudget(plan(h).flexibleAllowance)
+  // Overspill is worked out within each month, so build the charges month by month.
+  const months = [...new Set(h.transactions.map((t) => monthStart(t.spentOn)))]
+  const charges = months.flatMap((m) => flexibleCharges(h.categories, monthTransactions(h.transactions, m)))
+  const out: WeekLeftover[] = []
+  for (let i = 1; i <= weeks; i++) {
+    const start = addDays(mondayOf(today), -7 * i)
+    if (start < since) break
+    const end = addDays(start, 6)
+    const spent = sumBy(
+      charges.filter((c) => c.date >= start && c.date <= end),
+      (c) => c.amount,
+    )
+    out.push({ weekStart: start, spent, leftover: Math.max(0, sumMoney([weekly, -spent])) })
+  }
+  return out
+}
+
+/** A typical Sunday leftover: the average over recent weeks, or 0 with no finished weeks yet. */
+export function typicalLeftover(weeks: readonly WeekLeftover[]): number {
+  if (!weeks.length) return 0
+  return fromCents(Math.floor(toCents(sumBy(weeks, (w) => w.leftover)) / weeks.length))
+}
+
+export interface Streak {
+  /** Weeks in a row (Monday to Sunday) with at least one amount added. */
+  weeks: number
+  /** True when something was added this week already. */
+  thisWeek: boolean
+}
+
+/**
+ * The weekly streak. This week counts once something is added; until then the
+ * streak runs to last week, so it only breaks once a whole week passes with nothing.
+ */
+export function goalStreak(contributions: readonly Pick<Contribution, 'date'>[], today: IsoDate): Streak {
+  const weeks = new Set(contributions.filter((c) => c.date <= today).map((c) => mondayOf(c.date)))
+  const monday = mondayOf(today)
+  const thisWeek = weeks.has(monday)
+  let cursor = thisWeek ? monday : addDays(monday, -7)
+  let count = 0
+  while (weeks.has(cursor)) {
+    count++
+    cursor = addDays(cursor, -7)
+  }
+  return { weeks: count, thisWeek }
+}
+
+export interface GoalPlanInput {
+  current: number
+  target: number
+  /** Fixed amount each month (a weekly plan is stored as its monthly amount). */
+  monthly: number
+  /** She adds her Sunday leftovers. */
+  sundayLeftovers: boolean
+}
+
+export interface GoalOutlook {
+  current: number
+  target: number
+  remaining: number
+  /** 0-1, capped at 1. */
+  progress: number
+  reached: boolean
+  /** What goes in each month: the fixed amount plus typical leftovers if she chose them. */
+  perMonth: number
+  readyBy: IsoDate | null
+  milestones: Milestone[]
+  next: Milestone | null
+  /** When the next milestone is reached at perMonth. */
+  nextBy: IsoDate | null
+}
+
+/** Everything a goal card shows, from her plan and a typical weekly leftover. */
+export function goalOutlook(g: GoalPlanInput, weeklyLeftover: number, today: IsoDate): GoalOutlook {
+  const remaining = Math.max(0, sumMoney([g.target, -g.current]))
+  const perMonth = sumMoney([g.monthly, g.sundayLeftovers ? weeklyToMonthly(weeklyLeftover) : 0])
+  const milestones = goalMilestones(g.current, g.target)
+  const next = milestones.find((m) => !m.reached) ?? null
+  return {
+    current: g.current,
+    target: g.target,
+    remaining,
+    progress: g.target > 0 ? Math.min(1, g.current / g.target) : 1,
+    reached: toCents(g.current) >= toCents(g.target),
+    perMonth,
+    readyBy: readyBy(remaining, perMonth, today),
+    milestones,
+    next,
+    nextBy: next ? readyBy(sumMoney([next.amount, -g.current]), perMonth, today) : null,
+  }
+}
+
+export interface SoonerIdea {
+  key: 'leftovers' | 'plus_10'
+  /** What would go in each month with this idea. */
+  perMonth: number
+  readyBy: IsoDate | null
+  /** Months sooner than now, when there's a ready-by date to compare with. */
+  monthsSooner: number | null
+}
+
+/** "Get there sooner": add Sunday leftovers (if she isn't already and there are some), or $10 more a month. */
+export function getThereSooner(g: GoalPlanInput, weeklyLeftover: number, today: IsoDate): SoonerIdea[] {
+  const now = goalOutlook(g, weeklyLeftover, today)
+  if (now.reached) return []
+  const idea = (key: SoonerIdea['key'], changed: GoalPlanInput): SoonerIdea => {
+    const o = goalOutlook(changed, weeklyLeftover, today)
+    return { key, perMonth: o.perMonth, readyBy: o.readyBy, monthsSooner: now.readyBy && o.readyBy ? monthsBetween(o.readyBy, now.readyBy) : null }
+  }
+  const ideas: SoonerIdea[] = []
+  if (!g.sundayLeftovers && toCents(weeklyLeftover) > 0) ideas.push(idea('leftovers', { ...g, sundayLeftovers: true }))
+  ideas.push(idea('plus_10', { ...g, monthly: sumMoney([g.monthly, 10]) }))
+  return ideas
+}
+
+/**
+ * A weekly amount to suggest for a new goal: about six months, rounded up to $5, at least $5.
+ * With `weekly` (her weekly flexible budget), never more than half of it, so the plan fits.
+ */
+export function suggestedWeekly(target: number, weekly?: number): number {
+  if (toCents(target) <= 0) return 5
+  const sixMonths = Math.ceil(target / 26 / 5) * 5
+  const cap = weekly === undefined ? Infinity : Math.floor(weekly / 2 / 5) * 5
+  return Math.max(5, Math.min(sixMonths, cap))
+}
+
+/** Whole months of essentials the cushion covers. */
+export function monthsCovered(current: number, essentials: number): number {
+  if (toCents(essentials) <= 0) return 0
+  return Math.floor(toCents(current) / toCents(essentials))
 }

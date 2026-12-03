@@ -247,6 +247,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"goal_contributions": {
+                  Row: {
+                    "amount": number,"contributed_on": string,"created_at": string,"goal_id": string,"id": string,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"contributed_on"?: string,"created_at"?: string,"goal_id": string,"id"?: string,"source"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"contributed_on"?: string,"created_at"?: string,"goal_id"?: string,"id"?: string,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "goal_contributions_goal_id_user_id_fkey"
+      columns: ["goal_id","user_id"]
+isOneToOne: false
+      referencedRelation: "savings_goals"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"helpers": {
                   Row: {
                     "accepted_at": string | null,"created_at": string,"helper_user_id": string | null,"id": string,"invite_expires_at": string | null,"invite_hash": string | null,"label": string,"last_viewed_at": string | null,"owner_name": string,"sections": (string)[],"user_id": string
@@ -347,14 +367,14 @@ isOneToOne: false
                   ]
                 },"savings_goals": {
                   Row: {
-                    "created_at": string,"current_amount": number,"id": string,"is_emergency_fund": boolean,"monthly_contribution": number,"target_amount": number | null,"title": string,"user_id": string
+                    "cadence": string,"created_at": string,"current_amount": number,"id": string,"is_emergency_fund": boolean,"kind": string,"monthly_contribution": number,"sunday_leftovers": boolean,"target_amount": number | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"current_amount"?: number,"id"?: string,"is_emergency_fund"?: boolean,"monthly_contribution"?: number,"target_amount"?: number | null,"title": string,"user_id"?: string
+                    "cadence"?: string,"created_at"?: string,"current_amount"?: number,"id"?: string,"is_emergency_fund"?: boolean,"kind"?: string,"monthly_contribution"?: number,"sunday_leftovers"?: boolean,"target_amount"?: number | null,"title": string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"current_amount"?: number,"id"?: string,"is_emergency_fund"?: boolean,"monthly_contribution"?: number,"target_amount"?: number | null,"title"?: string,"user_id"?: string
+                    "cadence"?: string,"created_at"?: string,"current_amount"?: number,"id"?: string,"is_emergency_fund"?: boolean,"kind"?: string,"monthly_contribution"?: number,"sunday_leftovers"?: boolean,"target_amount"?: number | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
