@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { PlusGate } from '~/components/PlusGate'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Card, Disclaimer, Field, Head, Muted, Pill, Stack, btn, inputCls, parseAmount } from '~/components/ui'
 import { lookAhead, planShortfallMessage, shortfallWarning, spendableBalance, whatIf, type LookAheadWeek, type WhatIfChanges } from '~/lib/finance'
@@ -17,9 +16,7 @@ function PlanAhead() {
   return (
     <>
       <Head title="Plan ahead" sub="See the next three months, and try out a big decision before you make it." />
-      <PlusGate feature="Plan ahead">
-        <PlanTools />
-      </PlusGate>
+      <PlanTools />
       <Disclaimer />
     </>
   )

@@ -117,9 +117,9 @@ describe('documents', () => {
 describe('trusted helpers', () => {
   let token = ''
 
-  it('inviting needs Plus', async () => {
+  it('inviting is free, but only through the invite function', async () => {
     const r = await free.db.rpc('create_helper_invite', { p_label: 'Sam', p_sections: ['support'] })
-    expect(r.data).toEqual({ ok: false, reason: 'needs_plus' })
+    expect(r.data).toMatchObject({ ok: true })
     expect((await free.db.from('helpers').insert({ user_id: free.id, label: 'x', sections: ['support'] })).error).not.toBeNull()
   })
 
@@ -197,7 +197,8 @@ describe('when Plus ends', () => {
     expect((await owner.db.storage.from('documents').download(docPath)).error).toBeNull()
     const path = `${owner.id}/${crypto.randomUUID()}.pdf`
     expect((await owner.db.storage.from('documents').upload(path, pdf(), { contentType: 'application/pdf' })).error).not.toBeNull()
-    expect((await owner.db.rpc('create_helper_invite', { p_label: 'x', p_sections: ['support'] })).data).toEqual({ ok: false, reason: 'needs_plus' })
+    // Helpers are free, so she can still invite one.
+    expect((await owner.db.rpc('create_helper_invite', { p_label: 'x', p_sections: ['support'] })).data).toMatchObject({ ok: true })
     expect((await owner.db.storage.from('documents').remove([docPath])).error).toBeNull()
     expect((await owner.db.from('documents').delete().eq('id', docId).select()).data).toHaveLength(1)
   })

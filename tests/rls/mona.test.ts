@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { config } from 'dotenv'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { isPlusUser, overLimit, questionsThisMonth } from '../../src/lib/mona/limits'
 
 config({ path: '.env.local', quiet: true })
 const URL = process.env.VITE_SUPABASE_URL ?? ''
@@ -93,3 +94,36 @@ describe('thread functions', () => {
     expect((await anon.rpc('save_chat_turn', { p_thread: threadA, p_messages: [], p_display: [], p_proposals: {}, p_title: 'x' })).error).not.toBeNull()
   })
 })
+
+describe('monthly question limit', () => {
+  it('counts this calendar month’s questions, not failed ones or last month’s', async () => {
+    const c = await makeUser('mc')
+    try {
+      const now = new Date()
+      const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000).toISOString()
+      // Every row names its time: a bulk insert fills a missing column with null, not its default.
+      const at = now.toISOString()
+      const rows = [
+        { user_id: c.id, status: 'done', cost_usd: 0.01, created_at: at },
+        { user_id: c.id, status: 'started', cost_usd: 0, created_at: at },
+        { user_id: c.id, status: 'failed', cost_usd: 0, created_at: at },
+        { user_id: c.id, status: 'done', cost_usd: 0.01, created_at: lastMonth },
+      ]
+      expect((await admin.from('ai_usage').insert(rows)).error).toBeNull()
+      expect(await questionsThisMonth(admin, c.id, now)).toBe(2)
+      // Someone else's questions never count against her.
+      expect(await questionsThisMonth(admin, a.id, now)).toBe(1)
+
+      const limits = { perMinute: 100, perMonth: 3, costCap: 5 }
+      expect(await overLimit(admin, c.id, limits, now)).toBeNull()
+      expect(await overLimit(admin, c.id, { ...limits, perMonth: 2 }, now)).toBe('per_month')
+      // Per minute counts every request, failed ones too (stops rapid retries).
+      expect(await overLimit(admin, c.id, { ...limits, perMinute: 3 }, now)).toBe('per_minute')
+      expect(await overLimit(admin, c.id, { ...limits, costCap: 0.01 }, now)).toBe('monthly_cap')
+      expect(await isPlusUser(admin, c.id, now)).toBe(false)
+    } finally {
+      await admin.auth.admin.deleteUser(c.id)
+    }
+  })
+})
+

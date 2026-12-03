@@ -29,10 +29,10 @@ const ServerEnv = z.object({
   /** Monthly Ask Mona spend per user, in US dollars: free, and with Mona Plus. */
   MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(2),
   MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(5),
-  /** Messages per user per minute, and per day (free, and with Mona Plus). */
+  /** Questions per user per minute, and per calendar month (free, and with Mona Plus). */
   MONA_AI_PER_MINUTE: z.coerce.number().int().positive().default(6),
-  MONA_AI_PER_DAY: z.coerce.number().int().positive().default(15),
-  MONA_PLUS_PER_DAY: z.coerce.number().int().positive().default(50),
+  MONA_AI_PER_MONTH: z.coerce.number().int().positive().default(15),
+  MONA_PLUS_PER_MONTH: z.coerce.number().int().positive().default(50),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
 

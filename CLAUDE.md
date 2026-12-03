@@ -70,11 +70,10 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Mona Plus (`src/lib/plus.ts`, `public.is_plus()`), $4.99 a month or $49 a year. Rule: **Plus only includes things that cost us money to run.** Everything she needs to get steady and reach her goals is free.
   - Free: 15 Ask Mona questions a month; unlimited goals, goal plans, Sunday check-in and streaks; Plan ahead and What if; trusted helpers; bank file import, support record, shared costs, PDFs, Learn, credit check and every safety feature.
   - Plus: 50 Ask Mona questions a month; documents and asking Mona about them; live bank connection (coming soon, plumbing only in `bank-live.server.ts`); Mona on WhatsApp (coming soon).
-  - Ask Mona limits are per calendar month and count only questions she sends (not Confirm or Cancel taps). Show "12 of 15 free questions left this month" under the Ask Mona input.
+  - Ask Mona limits are per calendar month (UTC) and count only questions she sends (not Confirm or Cancel taps, nor questions that failed on our side); `src/lib/mona/limits.ts`. Show "12 of 15 free questions left this month" under the Ask Mona input.
   - Payment isn't built yet: show the prices and keep Plus codes working. Store payments come with the app-store build.
-  - Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, and existing helpers stay until she removes them. Never gate safety features or her core picture.
-  - Until phase 8.2 lands, the code still gates Plan ahead and helpers and counts questions per day (15 free, 50 Plus).
-- Trusted helpers (`0009_plus.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
+  - Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, Never gate safety features or her core picture.
+- Trusted helpers (`0009_plus.sql`, free since `0010_free_helpers.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
 - Documents live in the private `documents` storage bucket under `<user id>/`. "Delete my data" deletes her files before deleting the user (storage isn't cascaded).
 - Push reminders: at most one a day, wording only from `notifications.ts`, chosen by `pickReminder` in `src/lib/reminders.ts`, sent by the `/api/cron/reminders` job (Vercel Cron, `CRON_SECRET`). Deploy steps: `docs/DEPLOY.md`.
 - Every screen with advice carries "General information, not financial or legal advice" where relevant.

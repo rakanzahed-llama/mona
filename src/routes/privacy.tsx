@@ -43,7 +43,7 @@ function Privacy() {
           <b>Documents (Mona Plus):</b> files you choose to upload, such as agreements, court orders and receipts, stored privately and encrypted.
         </li>
         <li>
-          <b>Trusted helpers (Mona Plus):</b> who you invited, what you chose to share with them, and when they last looked.
+          <b>Trusted helpers:</b> who you invited, what you chose to share with them, and when they last looked.
         </li>
         <li>
           <b>Error reports:</b> when something breaks, a short technical report. Amounts, emails and long numbers are removed before it’s saved, and reports are deleted after 90 days.

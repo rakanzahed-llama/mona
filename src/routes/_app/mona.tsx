@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { renderMarkdown } from '~/components/Markdown'
-import { Disclaimer, Head, Sheet, btn, linkBtn } from '~/components/ui'
+import { Disclaimer, Head, Panel, Sheet, btn, linkBtn } from '~/components/ui'
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate, todayIso } from '~/lib/dates'
 import { useChange, useHousehold, useIsDemo, useUserId } from '~/lib/household'
 import { demoReply } from '~/lib/mona/demo'
 import type { DisplayItem, StreamEvent } from '~/lib/mona/chat'
 import { SUGGESTED_PROMPTS } from '~/lib/mona/prompt'
+import { allowanceLine, questionsLeft } from '~/lib/mona/usage'
+import { getMonaAllowance } from '~/lib/mona.functions'
 import type { Proposal } from '~/lib/mona/tools'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { useToast } from '~/components/Toast'
@@ -95,6 +97,11 @@ function AskMona() {
 
   const t = thread ?? saved.data ?? null
 
+  // Questions left this month (not in the example, which never calls the AI).
+  const allowanceKey = ['mona-allowance', userId]
+  const allowance = useQuery({ queryKey: allowanceKey, enabled: !demo, queryFn: () => getMonaAllowance() }).data ?? null
+  const usedUp = !!allowance && questionsLeft(allowance.used, allowance.limit) === 0
+
   // Remember which conversation is open in this tab (not in the example).
   const openId = t?.id
   useEffect(() => {
@@ -108,7 +115,7 @@ function AskMona() {
 
   async function ask(question: string) {
     const text = question.trim()
-    if (!text || busy || !t) return
+    if (!text || busy || !t || usedUp) return
     setDraft('')
     setBusy(true)
     setStreaming('')
@@ -186,6 +193,7 @@ function AskMona() {
       setBusy(false)
       setStreaming('')
       qc.setQueryData(['mona-thread', userId], current)
+      void qc.invalidateQueries({ queryKey: allowanceKey })
     }
   }
 
@@ -286,7 +294,7 @@ function AskMona() {
         ))}
         {busy && (streaming ? <Bubble role="assistant">{renderMarkdown(streaming)}</Bubble> : <Bubble role="assistant" typing>Thinking…</Bubble>)}
         {/* Ideas to start with, in the conversation itself so they never cover a message. */}
-        {t && !busy && items.length < 4 && (
+        {t && !busy && !usedUp && items.length < 4 && (
           <div role="group" className="flex flex-wrap gap-2 pt-1" aria-label="Ideas to ask">
             {SUGGESTED_PROMPTS.map((s) => (
               <button key={s} type="button" onClick={() => void ask(s)} className="min-h-10 rounded-full border border-line bg-card px-3.5 py-2 text-left text-sm">
@@ -299,6 +307,22 @@ function AskMona() {
       </div>
 
       <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-[5] mt-3 bg-bg pt-3 pb-4 md:bottom-0">
+        {usedUp && allowance && (
+          <Panel tone="peach" className="mb-3" data-testid="mona-used-up">
+            <p className="font-semibold">You’ve used your {allowance.limit} {allowance.plus ? '' : 'free '}questions for this month.</p>
+            <p className="mt-1 text-[15px]">
+              They start again on the 1st. Your numbers are still on Home and My month, and everything else in Mona works as usual.
+              {!allowance.plus && (
+                <>
+                  {' '}
+                  <Link to="/profile" hash="plus" className="font-semibold">
+                    About Mona Plus
+                  </Link>
+                </>
+              )}
+            </p>
+          </Panel>
+        )}
         <form onSubmit={submit} className="flex gap-2 rounded-full border border-line bg-card p-2">
           <input
             value={draft}
@@ -307,6 +331,7 @@ function AskMona() {
             aria-label="Message Mona"
             autoComplete="off"
             maxLength={2000}
+            disabled={usedUp}
             className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-base outline-none"
           />
           {busy ? (
@@ -314,11 +339,16 @@ function AskMona() {
               Stop
             </button>
           ) : (
-            <button type="submit" className={btn('solid', 'sm')} disabled={!draft.trim() || !t}>
+            <button type="submit" className={btn('solid', 'sm')} disabled={!draft.trim() || !t || usedUp}>
               Send
             </button>
           )}
         </form>
+        {allowance && !usedUp && (
+          <p className="mt-2 text-center text-[13px] text-soft" data-testid="mona-allowance">
+            {allowanceLine(allowance.used, allowance.limit, allowance.plus)}
+          </p>
+        )}
       </div>
       <Disclaimer />
     </>

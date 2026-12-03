@@ -965,7 +965,7 @@ export function arrangementChecks(h: Pick<Household, 'categories' | 'debts' | 't
   })
 }
 
-// ---------------------------------------------------------------- look ahead (Mona Plus)
+// ---------------------------------------------------------------- look ahead (free)
 
 function addDays(iso: IsoDate, n: number): IsoDate {
   const d = utc(iso)
@@ -1072,7 +1072,7 @@ export function spendableBalance(accounts: readonly Account[]): number {
   )
 }
 
-// ---------------------------------------------------------------- what if (Mona Plus)
+// ---------------------------------------------------------------- what if (free)
 
 export interface WhatIfChanges {
   /** Her own monthly income (not support) becomes this. */

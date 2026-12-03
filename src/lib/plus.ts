@@ -1,8 +1,10 @@
 /**
- * Mona Plus status for the browser. Plus only gates adding new things (planning tools,
- * uploads, inviting a helper, live bank connections, higher Ask Mona limits). Anything
- * she already made stays hers to see, download and delete when Plus ends.
+ * Mona Plus status for the browser. Rule: Plus only includes things that cost us money
+ * to run (more Ask Mona questions, documents, live bank connections, WhatsApp).
+ * Everything she needs to get steady and reach her goals is free. Plus only gates
+ * adding new things: what she made stays hers to see, download and delete when it ends.
  */
+import type { IconName } from '~/components/Icon'
 import { useQuery } from '@tanstack/react-query'
 import { useIsDemo, useUserId } from './household'
 import { getBrowserSupabase } from './supabase/client'
@@ -34,11 +36,25 @@ export function usePlus(): PlusStatus {
   return { active: !!q.data, until: q.data ?? null, loaded: q.isSuccess }
 }
 
-/** What Plus includes, in one place for Profile, the terms and the upgrade notes. */
-export const PLUS_FEATURES = [
-  ['Plan ahead', 'A three-month look ahead, and “what if” planning for big decisions.'],
-  ['Documents', 'Keep agreements, court orders and receipts in one private place, and ask Mona about them.'],
-  ['Trusted helper', 'Let a counsellor, lawyer or friend see the parts you choose, read-only.'],
-  ['Live bank connections', 'Transactions arrive by themselves (coming soon).'],
-  ['More Ask Mona', '50 questions a day instead of 15.'],
-] as const
+/** Prices shown on the Mona Plus section (payment isn't built yet; codes still work). */
+export const PLUS_PRICES = { monthly: '$4.99', yearly: '$49', yearlySaving: '18%' } as const
+
+/** Ask Mona questions a month, free and with Plus (the server's limits default to these). */
+export const FREE_QUESTIONS = 15
+export const PLUS_QUESTIONS = 50
+
+export interface PlusFeature {
+  title: string
+  detail: string
+  icon: IconName
+  /** Not built yet. */
+  soon?: boolean
+}
+
+/** What Plus includes, in one place for Profile, the notes on Plus features and the terms. */
+export const PLUS_FEATURES: PlusFeature[] = [
+  { title: `${PLUS_QUESTIONS} Ask Mona questions a month`, detail: `Instead of ${FREE_QUESTIONS}`, icon: 'mona' },
+  { title: 'Documents', detail: 'Keep papers safe and ask Mona about them', icon: 'documents' },
+  { title: 'Live bank connection', detail: 'Payments arrive by themselves', icon: 'payments', soon: true },
+  { title: 'Mona on WhatsApp', detail: 'Check in without opening the app', icon: 'support', soon: true },
+]

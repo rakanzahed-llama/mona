@@ -40,10 +40,25 @@ export function costUsd(u: TokenUsage): number {
   return Math.round(c * 1_000_000) / 1_000_000
 }
 
-export type LimitReason = 'per_minute' | 'per_day' | 'monthly_cap'
+export type LimitReason = 'per_minute' | 'per_month' | 'monthly_cap'
+
+/** The start of this calendar month (UTC), when her questions start again. */
+export function monthStartUtc(now: Date): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
+}
+
+/** Questions she has left this month, never below 0. */
+export const questionsLeft = (used: number, limit: number) => Math.max(0, limit - used)
+
+/** The line under the Ask Mona input: "12 of 15 free questions left this month". */
+export function allowanceLine(used: number, limit: number, plus: boolean): string {
+  const left = questionsLeft(used, limit)
+  if (left === 0) return plus ? 'No questions left this month. They start again on the 1st.' : 'No free questions left this month. They start again on the 1st.'
+  return `${left} of ${limit} ${plus ? '' : 'free '}question${limit === 1 ? '' : 's'} left this month`
+}
 
 export const LIMIT_MESSAGE: Record<LimitReason, string> = {
   per_minute: 'I need a short pause before the next question. Try again in a minute.',
-  per_day: 'That’s all the questions I can answer today. Your numbers are all on the Home and Budget pages, and I’ll be here tomorrow.',
+  per_month: 'You’ve used all your questions for this month. They start again on the 1st. Your numbers are still on Home and My month, and everything else in Mona works as usual.',
   monthly_cap: 'I’ve reached this month’s limit for questions. Everything else in Mona still works, and I’ll be back on the 1st.',
 }

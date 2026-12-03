@@ -1,4 +1,4 @@
-/** Mona Plus planning: the three-month look-ahead and "what if". Written before the UI. */
+/** Plan ahead: the three-month look-ahead and "what if". Written before the UI. */
 import { describe, expect, it } from 'vitest'
 import { lookAhead, monthSpending, spendableBalance, sumMoney, whatIf } from './finance'
 import { SARAH_TODAY, sarah } from './fixtures/sarah'

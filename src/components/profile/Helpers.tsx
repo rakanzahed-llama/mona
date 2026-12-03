@@ -1,12 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useToast } from '~/components/Toast'
-import { Card, Field, Muted, Pill, PlusBadge, Row, Sheet, btn, inputCls, smallLink } from '~/components/ui'
+import { Card, Field, Muted, Pill, Sheet, btn, inputCls, smallLink } from '~/components/ui'
 import { SECTIONS, SECTION_KEYS, inviteLink, sectionLabel } from '~/lib/helpers'
 import { useIsDemo, useUserId } from '~/lib/household'
-import { usePlus } from '~/lib/plus'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Invite = z.object({
@@ -19,12 +17,11 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month:
 
 /**
  * Trusted helpers: she chooses who can see what, read-only. Always shown (even after
- * Plus ends) so she can see and remove anyone with access. Inviting needs Mona Plus.
+ * she can see and remove anyone with access. Free for everyone.
  */
 export function Helpers() {
   const demo = useIsDemo()
   const userId = useUserId()
-  const plus = usePlus()
   const qc = useQueryClient()
   const toast = useToast()
   const [inviting, setInviting] = useState(false)
@@ -62,16 +59,13 @@ export function Helpers() {
     return (
       <Card id="helpers" className="scroll-mt-20">
         <h2>Trusted helpers</h2>
-        <Muted className="mt-1.5">With your own account and Mona Plus, you can let a counsellor, lawyer or friend see the parts of Mona you choose, read-only.</Muted>
+        <Muted className="mt-1.5">With your own account, you can let a counsellor, lawyer or friend see the parts of Mona you choose, read-only.</Muted>
       </Card>
     )
 
   return (
     <Card data-testid="helpers" id="helpers" className="scroll-mt-20">
-      <Row>
-        <h2>Trusted helpers</h2>
-        <PlusBadge />
-      </Row>
+      <h2>Trusted helpers</h2>
       <Muted className="mt-1.5">
         Let someone you trust, like a counsellor, lawyer or friend, see the parts of Mona you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.
       </Muted>
@@ -97,15 +91,9 @@ export function Helpers() {
           </li>
         ))}
       </ul>
-      {plus.active ? (
-        <button type="button" className={btn(helpers.length ? 'ghost' : 'solid', 'sm', 'mt-3')} onClick={() => setInviting(true)} disabled={helpers.length >= 5}>
-          Invite a helper
-        </button>
-      ) : (
-        <Muted className="mt-3">
-          Inviting a helper is part of Mona Plus. <Link to="/profile" hash="plus">Redeem a code</Link>
-        </Muted>
-      )}
+      <button type="button" className={btn(helpers.length ? 'ghost' : 'solid', 'sm', 'mt-3')} onClick={() => setInviting(true)} disabled={helpers.length >= 5}>
+        Invite a helper
+      </button>
 
       <Sheet open={inviting} onClose={() => (setInviting(false), setLink(null))} label="Invite a helper">
         {link ? (
@@ -196,7 +184,7 @@ function InviteForm({ onCreated, onCancel }: { onCreated: (link: string) => void
     setBusy(false)
     const r = Created.safeParse(data)
     if (err || !r.success) return setError('That didn’t work. Please try again.')
-    if (!r.data.ok) return setError(r.data.reason === 'too_many' ? 'You can have up to 5 helpers. Remove one first.' : r.data.reason === 'needs_plus' ? 'Inviting a helper is part of Mona Plus.' : 'That didn’t work. Please try again.')
+    if (!r.data.ok) return setError(r.data.reason === 'too_many' ? 'You can have up to 5 helpers. Remove one first.' : 'That didn’t work. Please try again.')
     onCreated(inviteLink(window.location.origin, r.data.token))
   }
 

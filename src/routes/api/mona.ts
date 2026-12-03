@@ -6,7 +6,8 @@ import { ChatRequest, MAX_TURNS_PER_THREAD, echoForHistory, plausibleToday, skip
 import { SYSTEM_PROMPT, turnContext } from '~/lib/mona/prompt'
 import { DOCUMENT_TOOLS, TOOLS, ToolInputError, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
 import { runDocumentTool } from '~/lib/mona/documents.server'
-import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom, type LimitReason } from '~/lib/mona/usage'
+import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom } from '~/lib/mona/usage'
+import { isPlusUser, overLimit } from '~/lib/mona/limits'
 import { serverEnv } from '~/lib/server-env.server'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 import { getServiceSupabase } from '~/lib/supabase/service.server'
@@ -18,30 +19,10 @@ const MAX_TOOL_ROUNDS = 6
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-/** Checks her per-minute, per-day and monthly limits. Returns why she's over, or null. */
-async function overLimit(userId: string, plus: boolean): Promise<LimitReason | null> {
+/** Her Ask Mona limits: free, or with Mona Plus. */
+const limitsFor = (plus: boolean) => {
   const env = serverEnv()
-  const db = getServiceSupabase()
-  const now = Date.now()
-  const since = (ms: number) => new Date(now - ms).toISOString()
-  const monthStartUtc = new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1)).toISOString()
-  const [minute, day, month] = await Promise.all([
-    db.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', since(60_000)),
-    db.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', since(86_400_000)),
-    db.from('ai_usage').select('cost_usd').eq('user_id', userId).gte('created_at', monthStartUtc),
-  ])
-  if (minute.error || day.error || month.error) throw new Error('usage lookup failed')
-  if ((minute.count ?? 0) >= env.MONA_AI_PER_MINUTE) return 'per_minute'
-  if ((day.count ?? 0) >= (plus ? env.MONA_PLUS_PER_DAY : env.MONA_AI_PER_DAY)) return 'per_day'
-  const spent = (month.data ?? []).reduce((t, r) => t + Number(r.cost_usd), 0)
-  if (spent >= (plus ? env.MONA_PLUS_MONTHLY_CAP_USD : env.MONA_AI_MONTHLY_CAP_USD)) return 'monthly_cap'
-  return null
-}
-
-/** Mona Plus is active for her right now (read with the service role, so it can't be faked). */
-async function isPlusUser(userId: string): Promise<boolean> {
-  const { data } = await getServiceSupabase().from('plus_redemptions').select('plus_until').eq('user_id', userId).gt('plus_until', new Date().toISOString()).limit(1)
-  return !!data?.length
+  return { perMinute: env.MONA_AI_PER_MINUTE, perMonth: plus ? env.MONA_PLUS_PER_MONTH : env.MONA_AI_PER_MONTH, costCap: plus ? env.MONA_PLUS_MONTHLY_CAP_USD : env.MONA_AI_MONTHLY_CAP_USD }
 }
 
 function friendlyError(err: unknown): string {
@@ -84,9 +65,10 @@ export const Route = createFileRoute('/api/mona')({
           return json(503, { error: 'Ask Mona isn’t set up yet.' })
         }
 
-        const plus = await isPlusUser(userId)
-        const limit = await overLimit(userId, plus)
-        if (limit) return json(429, { error: LIMIT_MESSAGE[limit] + (plus || limit === 'per_minute' ? '' : ' Mona Plus has higher limits.'), limit: true })
+        const service = getServiceSupabase()
+        const plus = await isPlusUser(service, userId)
+        const limit = await overLimit(service, userId, limitsFor(plus))
+        if (limit) return json(429, { error: LIMIT_MESSAGE[limit] + (plus || limit === 'per_minute' ? '' : ` Mona Plus gives you ${limitsFor(true).perMonth} a month.`), limit: true })
 
         // Load or start her thread (Row-Level Security keeps it hers).
         let thread: { id: string; messages: Anthropic.Beta.BetaMessageParam[]; display: DisplayItem[]; proposals: Record<string, Proposal> }

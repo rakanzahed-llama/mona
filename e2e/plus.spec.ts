@@ -114,14 +114,34 @@ test.describe('Mona Plus with real accounts', () => {
     test.skip(info.project.name !== 'desktop', 'One run is enough')
     await signIn(page, free!)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Good to see you')
+    // Plan ahead and helpers are free.
     await page.goto('/plan')
-    await expect(page.getByTestId('plus-note')).toContainText('Plan ahead is part of Mona Plus')
+    await expect(page.getByRole('heading', { name: 'The next three months' })).toBeVisible()
+    await expect(page.getByTestId('plus-note')).toHaveCount(0)
     await page.goto('/documents')
     await expect(page.getByTestId('plus-note')).toContainText('Adding documents is part of Mona Plus')
     await page.goto('/profile')
-    await expect(page.getByTestId('helpers')).toContainText('Inviting a helper is part of Mona Plus')
+    await expect(page.getByTestId('helpers').getByRole('button', { name: 'Invite a helper' })).toBeEnabled()
+    // The Mona Plus section shows the prices; paying isn't built yet.
+    const plus = page.getByTestId('mona-plus')
+    await expect(plus).toContainText('50 Ask Mona questions a month')
+    await expect(plus).toContainText('$4.99')
+    await expect(plus).toContainText('$49')
+    await expect(plus).toContainText('You can’t pay for Plus in Mona yet')
     await page.goto('/bank')
     await expect(page.getByTestId('live-bank')).toContainText('Coming soon')
+
+    // Ask Mona: 15 free questions a calendar month, counted under the input.
+    const at = new Date().toISOString()
+    const asked = (n: number, status = 'done') => Array.from({ length: n }, () => ({ user_id: free!.id, status, created_at: at }))
+    await admin.from('ai_usage').insert([...asked(3), ...asked(2, 'failed')])
+    await page.goto('/mona')
+    await expect(page.getByTestId('mona-allowance')).toHaveText('12 of 15 free questions left this month')
+    await admin.from('ai_usage').insert(asked(12))
+    await page.reload()
+    await expect(page.getByTestId('mona-allowance')).toHaveCount(0)
+    await expect(page.getByTestId('mona-used-up')).toContainText('You’ve used your 15 free questions for this month.')
+    await expect(page.getByLabel('Message Mona')).toBeDisabled()
   })
 
   test('documents: add, link to an arrangement, and delete', async ({ page }, info) => {
