@@ -3,7 +3,7 @@ import { AddSpendingButton, useSheets, type FormValues } from '~/components/Shee
 import { MoreCard } from '~/components/nav'
 import { usePdfExport } from '~/components/usePdfExport'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Card, Disclaimer, GroupLabel, Head, ItemRow, ListCard, Pill, Stack, btn } from '~/components/ui'
+import { Card, Disclaimer, GroupLabel, Head, ItemRow, ListCard, Pill, Stack, btn, switchCls } from '~/components/ui'
 import { roundMoney, type Owner } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
@@ -183,6 +183,21 @@ function Money() {
         <GroupLabel>Yours</GroupLabel>
         <ListCard>{yours.length ? yours : <p className="py-3.5 text-[15px] text-soft">Nothing added yet. Add your bank account first.</p>}</ListCard>
         {addBtns('mine', ['Add an account', 'Add a debt'])}
+        {data.debts.length === 0 && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[22px] bg-card px-[18px] py-3.5 shadow-card">
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">I don’t have any debts</span>
+              <span className="block text-sm text-soft">No cards, loans or overdrafts in your name. Turn this off if that changes.</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              className={switchCls}
+              checked={data.profile.no_debts}
+              onChange={(e) => change([{ kind: 'profile', patch: { no_debts: e.target.checked } }], { message: e.target.checked ? 'Noted: no debts' : 'Saved' })}
+            />
+          </label>
+        )}
 
         <GroupLabel>Money coming in</GroupLabel>
         <ListCard>

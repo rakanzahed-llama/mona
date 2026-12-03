@@ -1,0 +1,82 @@
+/**
+ * Her path from her saved data: used by Home, /path and Ask Mona, so they agree.
+ * The steps themselves are worked out in journey.ts.
+ */
+import { CHECKLIST, CHECKLIST_KEYS } from './content'
+import { CREDIT_KEYS } from './credit'
+import { formatMoney } from './format'
+import { plan, type IsoDate } from './finance'
+import { journey, stepWords, type Journey, type JourneyStep, type StepWords } from './journey'
+import { startedOn, toHousehold, toHouseholdWithRecent, toSupportRecords, toSupportSources, type HouseholdData } from './household-data'
+
+/** The checklist task "Check your credit report". */
+const CREDIT_TASK = 'u4'
+
+export interface PathView {
+  journey: Journey
+  words: (s: JourneyStep) => StepWords
+}
+
+export function pathFor(d: HouseholdData, today: IsoDate, done: ReadonlySet<string> = new Set(d.checklistDone)): PathView {
+  const creditDone = [...done].filter((k) => CREDIT_KEYS.has(k)).length
+  const sources = toSupportSources(d)
+  const j = journey({
+    household: toHouseholdWithRecent(d),
+    today,
+    startedOn: startedOn(d),
+    noDebts: d.profile.no_debts,
+    support: { sources, records: toSupportRecords(d) },
+    creditCheckDone: creditDone === CREDIT_KEYS.size || done.has(CREDIT_TASK),
+    creditProgress: { done: creditDone, of: CREDIT_KEYS.size },
+  })
+  const allowance = plan(toHousehold(d)).flexibleAllowance
+  return {
+    journey: j,
+    words: (s) =>
+      stepWords(s, {
+        fmt: formatMoney,
+        supportName: sources[0]?.name,
+        shortBy: allowance < 0 ? -allowance : undefined,
+        hasAccounts: d.accounts.length > 0,
+        nearestGoal: j.nearestGoal ?? undefined,
+      }),
+  }
+}
+
+/** Where each step's next action is. */
+export const STEP_LINK: Record<JourneyStep['key'], '/budget' | '/money' | '/goals' | '/support' | '/credit' | '/goals/new'> = {
+  bills_covered: '/budget',
+  own_account: '/money',
+  one_month: '/money',
+  own_and_owe: '/money',
+  support_record: '/support',
+  credit_check: '/credit',
+  full_cushion: '/goals',
+  first_goal: '/goals',
+  three_months: '/budget',
+}
+
+/** Phase order for "Things to sort": Untangle first if she ran the money before. */
+function phaseOrder(involvement: string | null): string[] {
+  return involvement === 'me' ? ['t', 'u', 's', 'p'] : ['u', 't', 's', 'p']
+}
+
+export interface ThingsToSort {
+  done: number
+  total: number
+  /** The next task to suggest, or null when all are done. */
+  next: string | null
+}
+
+export function thingsToSort(done: ReadonlySet<string>, involvement: string | null): ThingsToSort {
+  const n = [...done].filter((k) => CHECKLIST_KEYS.has(k)).length
+  let next: string | null = null
+  for (const key of phaseOrder(involvement)) {
+    const task = CHECKLIST.find((p) => p.key === key)?.tasks.find((t) => !done.has(t.key))
+    if (task) {
+      next = task.text
+      break
+    }
+  }
+  return { done: n, total: CHECKLIST_KEYS.size, next }
+}

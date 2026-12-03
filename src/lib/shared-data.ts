@@ -62,6 +62,7 @@ export async function fetchShared(db: Supabase, share: Share, today: IsoDate): P
     goals: ok(goals),
     contributions: ok(contributions),
     recentTransactions: [],
+    checklistDone: [],
     childCosts: ok(childCosts),
     receipts: ok(receipts),
     arrangements: ok(arrangements),

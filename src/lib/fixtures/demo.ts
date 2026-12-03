@@ -104,8 +104,9 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
   }
   transactions.sort((a, b) => b.spent_on.localeCompare(a.spent_on) || b.created_at.localeCompare(a.created_at))
 
-  // The four weeks before this month: about $120 of flexible spending a week, so a
-  // typical Sunday leftover of about $40 (her weekly budget is $161.54).
+  // The three months before this one: about $120 of flexible spending a week, so a
+  // typical Sunday leftover of about $40 (her weekly budget is $161.54), and every
+  // month inside her plan.
   const thisMonday = mondayOf(today)
   const recentTransactions: Row<'transactions'>[] = []
   const weekSpend: [string, number, number, string][] = [
@@ -113,10 +114,10 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
     ['kids', 3, 40, 'Art club'],
     ['other', 5, 35, 'Birthday present'],
   ]
-  for (let w = 1; w <= 4; w++)
+  for (let w = 1; w <= 15; w++)
     for (const [key, offset, amount, note] of weekSpend) {
       const date = addDays(thisMonday, -7 * w + offset)
-      if (date < first) recentTransactions.push({ id: id(n++), user_id: U, category_id: catId.get(key)!, amount, spent_on: date, note, payment_method: null, source: 'manual', created_at: `${date}T12:00:00.000Z` })
+      if (date < first && date >= monthsAgo(3)) recentTransactions.push({ id: id(n++), user_id: U, category_id: catId.get(key)!, amount, spent_on: date, note, payment_method: null, source: 'manual', created_at: `${date}T12:00:00.000Z` })
     }
 
   // $25 toward summer camp every Friday for the last four weeks: "4 weeks in a row".
@@ -141,6 +142,9 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true,
       created_at: started,
       onboarded_at: started,
+      no_debts: false,
+      // She has seen "You're steady" already, so the example opens on Home, in Growing.
+      steady_seen_at: started,
     },
     income: [
       { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: created },
@@ -166,6 +170,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       { id: id(32), user_id: U, title: 'Weekend by the sea', is_emergency_fund: false, target_amount: 600, current_amount: 30, monthly_contribution: 0, kind: 'freedom', cadence: 'month', sunday_leftovers: true, created_at: `${addDays(thisMonday, -3)}T12:00:00.000Z` },
     ],
     contributions,
+    checklistDone: [...DEMO_CHECKLIST_DONE],
     childCosts: [
       { id: id(42), user_id: U, name: 'Winter coats', amount: 160, her_share_pct: 50, paid_by: 'me', incurred_on: `${monthsAgo(1).slice(0, 8)}14`, settled: false, kind: 'cost', note: null },
       { id: id(43), user_id: U, name: 'Toward the coats', amount: 50, her_share_pct: 50, paid_by: 'former_partner', incurred_on: `${monthsAgo(1).slice(0, 8)}28`, settled: false, kind: 'repayment', note: null },

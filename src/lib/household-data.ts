@@ -19,10 +19,13 @@ export interface HouseholdData {
   debts: Row<'debts'>[]
   transactions: Row<'transactions'>[]
   /**
-   * Spending from the four weeks before this month started (read-only), for Sunday
-   * leftovers. Kept apart so this month's lists and sums are unchanged.
+   * Spending from before this month started (read-only): the three months before it,
+   * or four weeks if that reaches further back. For Sunday leftovers and "3 months in
+   * a row inside your plan". Kept apart so this month's lists and sums are unchanged.
    */
   recentTransactions: Row<'transactions'>[]
+  /** Ticked tasks (Action checklist and credit report check), read-only here. */
+  checklistDone: string[]
   goals: Row<'savings_goals'>[]
   /** Money she recorded putting toward her goals, oldest first. */
   contributions: Row<'goal_contributions'>[]
@@ -74,8 +77,10 @@ export function check(res: { error: { message: string; code?: string } | null })
  */
 export async function fetchHousehold(db: Supabase, userId: string, today: IsoDate = todayIso()): Promise<HouseholdData> {
   const month = monthStart(today)
-  const recentFrom = addDays(mondayOf(today), -28)
-  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments, contributions, recent] = await Promise.all([
+  const fourWeeks = addDays(mondayOf(today), -28)
+  const threeMonths = monthStart(addDays(monthStart(addDays(monthStart(addDays(month, -1)), -1)), -1))
+  const recentFrom = fourWeeks < threeMonths ? fourWeeks : threeMonths
+  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments, contributions, recent, checklist] = await Promise.all([
     db.from('profiles').select('*').eq('user_id', userId).single(),
     db.from('income_sources').select('*').eq('user_id', userId).order('created_at'),
     db.from('budget_categories').select('*').eq('user_id', userId).eq('archived', false).order('sort_order').order('created_at'),
@@ -93,6 +98,7 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     recentFrom < month
       ? db.from('transactions').select('*').eq('user_id', userId).gte('spent_on', recentFrom).lt('spent_on', month).order('spent_on', { ascending: false })
       : Promise.resolve({ data: [] as Row<'transactions'>[], error: null }),
+    db.from('checklist_progress').select('task_key').eq('user_id', userId),
   ])
   const items = must(bankItems)
   return {
@@ -106,6 +112,7 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     goals: must(goals),
     contributions: must(contributions),
     recentTransactions: must(recent),
+    checklistDone: must(checklist).map((r) => r.task_key),
     childCosts: must(childCosts),
     receipts: must(receipts),
     bankItems: items,

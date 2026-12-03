@@ -8,6 +8,10 @@ import { daysBetween, planShortfallMessage, shortfallWarning, sumMoney, supportS
 import { formatMoney as fmt } from '~/lib/format'
 import { inDays, monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange } from '~/lib/household'
+import { useChecklist } from '~/components/useChecklist'
+import { SteadyScreen } from '~/components/SteadyScreen'
+import { goalsSummary } from '~/lib/goals'
+import { pathFor } from '~/lib/path'
 
 export const Route = createFileRoute('/_app/home')({
   head: () => ({ meta: [{ title: 'Home · Mona' }] }),
@@ -79,6 +83,7 @@ function Home() {
   const { openAddSpending } = useSheets()
   const { change } = useChange()
   const greeting = useGreeting()
+  const checklist = useChecklist()
   if (!view) return <PageLoading error={error} />
   const { data, h, today, spending: s } = view
   const p = s.plan
@@ -211,23 +216,7 @@ function Home() {
           </Link>
         </Card>
 
-        {/* Your path: filled in with phase 8.5. */}
-        <Link to="/checklist" className="block rounded-[22px] bg-sage-bg px-[18px] py-3.5 text-ink no-underline" data-testid="progress-card">
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">Your path</p>
-              <div className="my-2 flex gap-[5px]" aria-hidden="true">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <span key={i} className="h-1.5 flex-1 rounded-[9px] bg-card" />
-                ))}
-              </div>
-              <p className="text-[15px] text-sage-dark">Your next steps, and the things to sort.</p>
-            </div>
-            <span className="text-sage-dark">
-              <Icon name="chevron" size={16} strokeWidth={2} />
-            </span>
-          </div>
-        </Link>
+        <ProgressCard view={view} done={checklist.loaded ? checklist.done : null} />
 
         {notes.length > 0 && (
           <section aria-labelledby="good-to-know" className="grid gap-3.5">
@@ -260,5 +249,45 @@ function ShortfallText({ text }: { text: string }) {
       <b>{text.slice(0, i + 1)}</b>
       {text.slice(i + 1)}
     </p>
+  )
+}
+
+/** Home's progress card: her stage, its steps as segments, and one line about her lead goal. */
+function ProgressCard({ view, done }: { view: NonNullable<ReturnType<typeof useMoney>['view']>; done: ReadonlySet<string> | null }) {
+  const { data, today } = view
+  const { change } = useChange()
+  const path = done ? pathFor(data, today, done) : null
+  const goals = goalsSummary(data, today)
+  if (!path) return <div className="h-[104px] rounded-[22px] bg-sage-bg" aria-busy="true" data-testid="progress-card" />
+  const j = path.journey
+  const steps = j.stage === 'steady' ? j.steady : j.growing
+  const n = steps.filter((x) => x.done).length
+  const lead = goals.goals
+    .filter((g) => !g.isCushion && !g.outlook.reached && g.outlook.target > 0)
+    .sort((a, b) => b.outlook.progress - a.outlook.progress)[0]
+  const streak = goals.streak.weeks >= 2 ? ` ${goals.streak.weeks} weeks in a row.` : ''
+  const line = lead ? `${lead.title} is ${Math.floor(lead.outlook.progress * 100)}% there.${streak}` : j.next ? `Next: ${path.words(j.next).title.charAt(0).toLowerCase()}${path.words(j.next).title.slice(1)}.` : `You built that.${streak}`
+  return (
+    <>
+      <Link to="/path" className="block rounded-[22px] bg-sage-bg px-[18px] py-3.5 text-ink no-underline" data-testid="progress-card">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">
+              {j.stage === 'steady' ? 'Steady' : 'Growing'} · {n} of {steps.length}
+            </p>
+            <div className="my-2 flex gap-[5px]" aria-hidden="true">
+              {steps.map((x) => (
+                <span key={x.key} className={`h-1.5 flex-1 rounded-[9px] ${x.done ? 'bg-sage' : 'bg-card'}`} />
+              ))}
+            </div>
+            <p className="text-[15px] text-sage-dark">{line}</p>
+          </div>
+          <span className="text-sage-dark">
+            <Icon name="chevron" size={16} strokeWidth={2} />
+          </span>
+        </div>
+      </Link>
+      {j.steadyDone && !data.profile.steady_seen_at && <SteadyScreen onSeen={() => change([{ kind: 'profile', patch: { steady_seen_at: new Date().toISOString() } }])} />}
+    </>
   )
 }

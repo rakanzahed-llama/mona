@@ -23,7 +23,7 @@ const cat = (id: string, name: string, bucket: Row<'budget_categories'>['bucket'
 function household(): HouseholdData {
   return {
     month: '2026-11-01',
-    profile: { user_id: U, first_name: 'Ana', situation: null, involvement: null, shares_child_costs: false, child_cost_share_pct: 50, auto_include_known_vendors: false, discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true, created_at: '', onboarded_at: '' },
+    profile: { user_id: U, first_name: 'Ana', situation: null, involvement: null, shares_child_costs: false, child_cost_share_pct: 50, auto_include_known_vendors: false, discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true, created_at: '', onboarded_at: '', no_debts: false, steady_seen_at: null },
     income: [
       { id: 'pay', user_id: U, name: 'Pay', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: '' },
       { id: 'sup', user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, support_since: null, created_at: '' },
@@ -48,6 +48,7 @@ function household(): HouseholdData {
     arrangementPayments: [],
     contributions: [],
     recentTransactions: [],
+    checklistDone: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,
@@ -74,6 +75,8 @@ describe('Ask Mona tools', () => {
       net_position_hers: 4500,
       joint_assets_not_counted: 4000,
     })
+    expect(r.your_path).toMatchObject({ stage: 'Stage 1, Steady', steps_done: '2 of 5' })
+    expect((r.your_path as { next_step: { title: string } }).next_step.title).toBe('A bank account in your own name')
     expect(r.support_payments).toEqual([{ name: 'Child support', amount: 600, usual_day: 5, status: 'late', unpaid_to_date: 0 }])
   })
 

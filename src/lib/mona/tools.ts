@@ -24,6 +24,7 @@ import {
   supportSummary,
 } from '../finance'
 import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
+import { pathFor } from '../path'
 import { toArrangementPayments, toArrangements, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 
 type Tool = Anthropic.Beta.BetaTool
@@ -35,7 +36,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_money_overview',
     description:
-      'Her month at a glance: income, essentials, savings, flexible allowance, flexible spent and left this month, weekly budget and left this week, her own net position (joint and former-partner items shown separately), safety cushion (emergency fund), support payment status, and any monthly shortfall.',
+      'Her month at a glance: income, essentials, savings, flexible allowance, flexible spent and left this month, weekly budget and left this week, her own net position (joint and former-partner items shown separately), safety cushion (emergency fund), support payment status, any monthly shortfall, and her path (stage Steady or Growing, steps done, the next step and what to do).',
     input_schema: noInput,
   },
   {
@@ -217,6 +218,16 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
                 return src ? supportSummary(src, toSupportRecords(d), today).arrears : 0
               })(),
             })),
+          your_path: (() => {
+            const { journey: j, words } = pathFor(d, today)
+            const steps = j.stage === 'steady' ? j.steady : j.growing
+            return {
+              stage: j.stage === 'steady' ? 'Stage 1, Steady' : 'Stage 2, Growing',
+              steps_done: `${steps.filter((x) => x.done).length} of ${steps.length}`,
+              done: steps.filter((x) => x.done).map((x) => words(x).title),
+              next_step: j.next ? { title: words(j.next).title, detail: words(j.next).detail } : null,
+            }
+          })(),
           arrangements_without_payment_this_month: arrangementChecks(h, toArrangements(d), toArrangementPayments(d), today)
             .filter((c) => c.state === 'missing')
             .map((c) => ({ arrangement: d.arrangements.find((a) => a.id === c.id)?.title, bill_or_debt: c.linkedName, amount: c.amount })),

@@ -6,7 +6,7 @@ import { leaveDemo } from '~/lib/demo'
 import { useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
-export type NavTo = '/home' | '/budget' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/support' | '/agreements' | '/checklist' | '/learn' | '/credit' | '/profile'
+export type NavTo = '/home' | '/budget' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/support' | '/agreements' | '/path' | '/learn' | '/credit' | '/profile'
 
 export interface NavItem {
   to: NavTo
@@ -43,7 +43,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Help',
     items: [
-      { to: '/checklist', icon: 'path', label: 'Your path & checklist' },
+      { to: '/path', icon: 'path', label: 'Your path & checklist' },
       { to: '/learn', icon: 'learn', label: 'Learn' },
       { to: '/credit', icon: 'credit', label: 'Credit report check' },
     ],

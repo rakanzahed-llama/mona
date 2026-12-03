@@ -55,6 +55,10 @@ test.describe('demo mode', () => {
     await ready(page)
     const left = page.getByTestId('left-month')
     const before = await left.innerText()
+    // Sarah is steady (seen already) and growing: 3 months inside her plan.
+    await expect(page.getByTestId('progress-card')).toContainText('Growing · 1 of 3')
+    await expect(page.getByTestId('progress-card')).toContainText('Summer camp is 25% there. 4 weeks in a row.')
+    await expect(page.getByTestId('steady-screen')).toHaveCount(0)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-demo-home.png`, fullPage: true })
     await noSideScroll(page)
 
@@ -107,7 +111,13 @@ test.describe('demo mode', () => {
 
     // Checklist, Learn and Profile.
     await openPage(page, mobile, 'Your path & checklist')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your path')
+    await expect(page.getByRole('region', { name: 'Stage 1: Steady' })).toContainText('Done')
+    const growing = page.getByRole('region', { name: 'Stage 2: Growing' })
+    await expect(growing).toContainText('You’re here')
+    await expect(growing).toContainText('$4,500 of $6,150.')
     await expect(page.getByText('4 of 22 done.')).toBeVisible()
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-demo-path.png`, fullPage: true })
     await tick(page, 'Move your pay to your own account', true)
     await expect(page.getByText('5 of 22 done.')).toBeVisible()
     await noSideScroll(page)
@@ -228,6 +238,46 @@ test.describe('checklist, profile and delete my data', () => {
     expect(all.profile.first_name).toBe('Dee')
     expect(all.transactions).toHaveLength(1)
     expect(all.categories.length).toBeGreaterThan(3)
+  })
+
+  test('your path: steps from her data, and “You’re steady” shown once', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'One run is enough for saved data')
+    await signIn(page)
+    const card = page.getByTestId('progress-card')
+    await expect(card).toContainText('Steady · 1 of 5')
+    await card.click()
+    await expect(page).toHaveURL(/\/path$/)
+    const steady = page.getByRole('region', { name: 'Stage 1: Steady' })
+    await expect(steady.getByText('A bank account in your own name, next step')).toBeVisible()
+    await expect(steady.getByRole('link', { name: 'Show me' })).toHaveAttribute('href', '/money')
+    await expect(page.getByText('Opens when you’re steady')).toBeVisible()
+
+    // Her own accounts (one month of bills is 1,500), no debts, and the credit report checked.
+    const accounts = await admin.from('financial_accounts').insert([
+      { user_id: userId, name: 'Everyday', account_type: 'checking', balance: 900, owner: 'mine' },
+      { user_id: userId, name: 'Savings', account_type: 'savings', balance: 1600, owner: 'mine' },
+    ])
+    expect(accounts.error).toBeNull()
+    await page.goto('/money')
+    await ready(page)
+    await page.getByRole('switch', { name: /I don’t have any debts/ }).check()
+    await expect(page.getByRole('status')).toContainText('Noted: no debts')
+    await page.locator('html:not([data-saving])').waitFor({ state: 'attached' })
+    await page.goto('/path')
+    await ready(page)
+    await expect(page.getByRole('region', { name: 'Stage 1: Steady' }).getByText('Check your credit report, next step')).toBeVisible()
+    expect((await admin.from('checklist_progress').insert({ user_id: userId, task_key: 'u4' })).error).toBeNull()
+
+    await page.goto('/home')
+    const screen = page.getByTestId('steady-screen')
+    await expect(screen.getByRole('heading', { name: 'You’re steady.' })).toBeVisible()
+    await expect(screen.getByRole('link', { name: 'Choose what to grow toward' })).toHaveAttribute('href', '/goals/new')
+    await screen.getByRole('button', { name: 'Maybe later' }).click()
+    await expect(screen).toHaveCount(0)
+    await expect.poll(async () => (await admin.from('profiles').select('steady_seen_at').eq('user_id', userId).single()).data?.steady_seen_at ?? null).not.toBeNull()
+    await page.reload()
+    await expect(card).toContainText('Growing · ')
+    await expect(page.getByTestId('steady-screen')).toHaveCount(0)
   })
 
   test('delete my data really deletes everything', async ({ page }, info) => {
