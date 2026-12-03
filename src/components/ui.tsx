@@ -1,55 +1,78 @@
-/** Small building blocks matching the prototype's CSS. */
+/** Shared building blocks in the "Morning light" style (docs/design/DESIGN.md). */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { evenPace, paceStatus, type IsoDate, type Owner } from '~/lib/finance'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 export type BtnVariant = 'solid' | 'ghost' | 'plain'
+/**
+ * Pill buttons. solid: sage, the main action. ghost: sage-tinted, a second choice.
+ * plain: white with a soft shadow, a quiet choice. md is 54 tall, sm 44 (the smallest tap target).
+ */
 export function btn(variant: BtnVariant = 'solid', size: 'md' | 'sm' = 'md', extra?: string) {
   return cx(
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-45',
-    size === 'md' ? 'min-h-11 px-[18px] py-2.5' : 'min-h-9 px-3.5 py-1.5 text-sm',
-    variant === 'solid' && 'border-sage bg-sage text-[light-dark(#fff,#14201a)]',
-    variant === 'ghost' && 'border-sage bg-transparent text-sage',
-    variant === 'plain' && 'border-line bg-transparent text-ink',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold no-underline transition-[filter] hover:brightness-[.97] disabled:cursor-not-allowed disabled:opacity-45',
+    size === 'md' ? 'min-h-[54px] px-6 text-base' : 'min-h-11 px-4 text-[15px]',
+    variant === 'solid' && 'bg-sage text-on-sage',
+    variant === 'ghost' && 'bg-sage-bg text-sage-dark',
+    variant === 'plain' && 'bg-card text-ink shadow-card',
     extra,
   )
 }
 
-export const linkBtn = 'min-h-9 bg-transparent px-1 py-1.5 font-semibold text-sage underline underline-offset-3'
-export const smallLink = 'min-h-7 bg-transparent p-0 text-[13px] font-semibold text-sage underline underline-offset-3'
-export const inputCls = 'min-h-[46px] w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-base'
+export const linkBtn = 'min-h-11 bg-transparent px-1 py-1.5 text-[15px] font-semibold text-sage'
+export const smallLink = 'min-h-8 bg-transparent p-0 text-sm font-semibold text-sage'
+export const inputCls =
+  'min-h-[52px] w-full rounded-[18px] border border-[light-dark(transparent,var(--line))] bg-card px-4 py-3 text-[17px] text-ink shadow-card placeholder:text-soft focus-visible:outline-2 focus-visible:outline-sage'
 
+/** A white card: radius 26, soft warm shadow. */
 export function Card({ className, ...p }: ComponentProps<'div'>) {
-  return <div className={cx('rounded-[18px] border border-line bg-card p-5', className)} {...p} />
+  return <div className={cx('rounded-[26px] bg-card p-5 shadow-card', className)} {...p} />
+}
+
+/** A tinted panel (no shadow): sage for "on track", peach for a warm nudge. */
+export function Panel({ tone = 'sage', className, ...p }: ComponentProps<'div'> & { tone?: 'sage' | 'peach' | 'warm' }) {
+  const t = { sage: 'bg-sage-bg text-sage-dark', peach: 'bg-peach text-ink', warm: 'bg-warm text-ink' }[tone]
+  return <div className={cx('rounded-[22px] px-[18px] py-3.5', t, className)} {...p} />
+}
+
+/** Small uppercase label above a group: 13/700, 0.03em tracking. */
+export function GroupLabel({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cx('mt-1.5 text-[13px] font-bold tracking-[0.03em] text-soft uppercase', className)}>{children}</p>
+}
+
+/** The "PLUS" badge beside a Mona Plus feature. */
+export function PlusBadge({ className }: { className?: string }) {
+  return <span className={cx('inline-block flex-none rounded-full bg-amber px-2.5 py-1 text-[11px] leading-none font-bold tracking-[0.03em] whitespace-nowrap text-on-amber', className)}>PLUS</span>
 }
 
 export function Grid({ className, ...p }: ComponentProps<'div'>) {
-  return <div className={cx('grid gap-4 sm:grid-cols-2', className)} {...p} />
+  return <div className={cx('grid gap-3.5 sm:grid-cols-2', className)} {...p} />
 }
 
-/** Vertical rhythm for a page: 16px between cards, grids and alerts. */
+/** Vertical rhythm for a page: 14px between cards, grids and alerts. */
 export function Stack({ className, ...p }: ComponentProps<'div'>) {
-  return <div className={cx('grid gap-4', className)} {...p} />
+  return <div className={cx('grid gap-3.5', className)} {...p} />
 }
 
-export const Label = ({ children }: { children: ReactNode }) => <div className="text-sm font-medium text-soft">{children}</div>
-export const Muted = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cx('text-sm text-soft', className)}>{children}</p>
+export const Label = ({ children }: { children: ReactNode }) => <div className="text-[15px] font-medium text-soft">{children}</div>
+export const Muted = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cx('text-[15px] text-soft', className)}>{children}</p>
 
 export function Big({ children, small }: { children: ReactNode; small?: ReactNode }) {
   return (
-    <div className="mt-1.5 mb-1 font-heading text-[40px] leading-[1.05] font-medium sm:text-[clamp(38px,5vw,52px)]">
-      {children} {small && <small className="font-sans text-base text-soft">{small}</small>}
+    <div className="soft mt-1 mb-1 text-[48px] leading-[1.05] sm:text-[clamp(48px,5vw,60px)]">
+      {children} {small && <small className="font-sans text-base text-soft [font-variation-settings:normal]">{small}</small>}
     </div>
   )
 }
 
 export function Head({ title, sub, action }: { title: ReactNode; sub?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-[22px] flex flex-wrap items-end justify-between gap-3">
-      <div>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      {/* Room on the right for the Exit chip on phones. */}
+      <div className="pr-[76px] md:pr-0">
         <h1>{title}</h1>
-        {sub && <p className="mt-1.5 text-soft">{sub}</p>}
+        {sub && <p className="mt-1.5 text-[17px] text-soft">{sub}</p>}
       </div>
       {action}
     </div>
@@ -61,12 +84,12 @@ export function Row({ className, ...p }: ComponentProps<'div'>) {
 }
 
 /** Progress bar. With `today`, colours by pace and can show the even-pace marker. */
-export function Bar({ spent, limit, today, pace, height = 10 }: { spent: number; limit: number; today?: IsoDate; pace?: boolean; height?: number }) {
+export function Bar({ spent, limit, today, pace, height = 12 }: { spent: number; limit: number; today?: IsoDate; pace?: boolean; height?: number }) {
   const status = today ? paceStatus(spent, limit, today) : 'ok'
   const pct = Math.min(100, limit > 0 ? (spent / limit) * 100 : spent > 0 ? 100 : 0)
   return (
-    <div className="relative mt-2.5 mb-1.5 rounded-full bg-line" style={{ height }}>
-      <i className={cx('absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width] motion-safe:duration-500', status === 'ok' ? 'bg-sage' : status === 'ahead' ? 'bg-amber' : 'bg-rose')} style={{ width: `${pct}%` }} />
+    <div className="relative mt-3 mb-2 rounded-full bg-track" style={{ height }}>
+      <i className={cx('absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width] motion-safe:duration-500', status === 'ok' ? 'bg-sage-bar' : status === 'ahead' ? 'bg-peach-bar' : 'bg-rose')} style={{ width: `${pct}%` }} />
       {pace && today && <span className="absolute -top-[3px] -bottom-[3px] w-0.5 bg-ink opacity-45" style={{ left: `${evenPace(today) * 100}%` }} title="Where you’d be if spending evenly" />}
     </div>
   )
@@ -76,8 +99,8 @@ const OWNER_LABEL: Record<Owner, string> = { mine: 'Mine', joint: 'Joint', forme
 export const ownerLabel = (o: Owner) => OWNER_LABEL[o]
 
 export function Pill({ tone, children }: { tone: 'mine' | 'joint' | 'ex' | 'ok' | 'warn' | 'over'; children: ReactNode }) {
-  const t = { mine: 'bg-sage-bg text-sage', ok: 'bg-sage-bg text-sage', joint: 'bg-slate-bg text-slate', ex: 'bg-amber-bg text-amber', warn: 'bg-amber-bg text-amber', over: 'bg-rose-bg text-rose' }[tone]
-  return <span className={cx('inline-block rounded-full px-[9px] py-[3px] text-xs font-semibold whitespace-nowrap', t)}>{children}</span>
+  const t = { mine: 'bg-sage-bg text-sage-dark', ok: 'bg-sage-bg text-sage-dark', joint: 'bg-slate-bg text-slate', ex: 'bg-peach text-amber', warn: 'bg-peach text-amber', over: 'bg-rose-bg text-rose' }[tone]
+  return <span className={cx('inline-block rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap', t)}>{children}</span>
 }
 
 export function OwnerPill({ owner }: { owner: Owner }) {
@@ -85,9 +108,9 @@ export function OwnerPill({ owner }: { owner: Owner }) {
 }
 
 export function Alert({ tone = 'warn', children, actions, more }: { tone?: 'warn' | 'ok' | 'info' | 'over'; children: ReactNode; actions?: ReactNode; more?: ReactNode }) {
-  const bg = { warn: 'bg-amber-bg', ok: 'bg-sage-bg', info: 'bg-slate-bg', over: 'bg-rose-bg' }[tone]
+  const bg = { warn: 'bg-peach', ok: 'bg-sage-bg', info: 'bg-slate-bg', over: 'bg-rose-bg' }[tone]
   return (
-    <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] px-[18px] py-3.5', bg)}>
+    <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[22px] px-[18px] py-3.5', bg)}>
       <div className="flex-[1_1_260px]">{children}</div>
       {actions}
       {more}
@@ -131,7 +154,7 @@ export function InfoButton({ open, onToggle, controls, describedBy }: { open: bo
 export function InfoText({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
   if (!open) return null
   return (
-    <p id={id} className="rounded-[12px] bg-sage-bg px-3 py-2 text-sm text-ink">
+    <p id={id} className="rounded-[16px] bg-sage-bg px-3.5 py-2.5 text-[15px] text-ink">
       {children}
     </p>
   )
@@ -143,7 +166,7 @@ export function Field({ label, hint, htmlFor, info, children }: { label: ReactNo
   return (
     <div className="mb-3.5 grid gap-1.5">
       <div className="flex items-center gap-0.5">
-        <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="text-sm font-semibold">
+        <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="text-base font-semibold">
           {label}
         </label>
         {info ? <InfoButton open={open} onToggle={() => setOpen((o) => !o)} controls={infoId} describedBy={`${htmlFor}-label`} /> : null}
@@ -159,7 +182,10 @@ export function Field({ label, hint, htmlFor, info, children }: { label: ReactNo
   )
 }
 
-/** Modal sheet built on <dialog>: focus stays inside, Escape closes it. */
+/**
+ * Modal sheet built on <dialog>: focus stays inside, Escape closes it. On phones it
+ * rises from the bottom (rounded top, a grab handle); on wider screens it sits in the middle.
+ */
 export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -176,8 +202,9 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="m-auto max-h-[90vh] w-[min(480px,calc(100%-32px))] overflow-auto rounded-[22px] bg-card p-[22px] text-ink backdrop:bg-[rgb(20_20_16/.42)]"
+      className="mx-0 mt-auto mb-0 max-h-[88vh] w-full max-w-none overflow-auto rounded-t-[30px] bg-bg px-5 pt-3 pb-[calc(28px+env(safe-area-inset-bottom))] text-ink backdrop:bg-[rgb(58_46_43/.35)] sm:m-auto sm:w-[min(480px,calc(100%-32px))] sm:rounded-[28px] sm:p-6"
     >
+      <span aria-hidden="true" className="mx-auto mb-3 block h-[5px] w-11 rounded-full bg-dashed sm:hidden" />
       {open && children}
     </dialog>
   )

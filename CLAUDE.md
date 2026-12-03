@@ -9,7 +9,7 @@ Mona is a personal finance web app for women managing household money on their o
 
 ## Stack
 - TanStack Start (React 19, Vite, file-based routing), TypeScript strict
-- Tailwind CSS v4. Fonts: Fraunces (headings), Plus Jakarta Sans (body and numbers, tabular figures)
+- Tailwind CSS v4. Fonts: Fraunces with `"SOFT" 100`, weight 400 (headings and big numbers), Figtree 400/500/600/700 (everything else, tabular figures for numbers)
 - Supabase: Postgres, Auth (email/password + Google/Apple), Row-Level Security on every table
 - TanStack Query for data fetching, with optimistic updates
 - Ask Mona: Anthropic API, called only from the server. Never expose the API key to the browser.
@@ -67,18 +67,62 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Two-step sign-in (TOTP) is optional. Once she has a verified factor, the database refuses her data until the session is `aal2` (`public.mfa_ok()`), and server code that uses the service role must call `verifiedUserId()` from `src/lib/mfa.server.ts` first. `fetchHousehold` names `user_id` in every query so it is safe with the service role.
 - Every response gets security headers (CSP, HSTS, no framing, no caching of pages) and server functions refuse cross-site calls: `src/start.ts`.
 - Errors go to the private `error_reports` table through `logError` / `logServerError` (scrubbed by `src/lib/scrub.ts`). Never log her messages, amounts or names. There is no third-party error service.
-- Mona Plus (`src/lib/plus.ts`, `public.is_plus()`): planning (look-ahead, what-if), documents, trusted helpers, live bank connections (plumbing only, `bank-live.server.ts`), higher Ask Mona limits. Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, and existing helpers stay until she removes them. Never gate safety features or her core picture.
+- Mona Plus (`src/lib/plus.ts`, `public.is_plus()`), $4.99 a month or $49 a year. Rule: **Plus only includes things that cost us money to run.** Everything she needs to get steady and reach her goals is free.
+  - Free: 15 Ask Mona questions a month; unlimited goals, goal plans, Sunday check-in and streaks; Plan ahead and What if; trusted helpers; bank file import, support record, shared costs, PDFs, Learn, credit check and every safety feature.
+  - Plus: 50 Ask Mona questions a month; documents and asking Mona about them; live bank connection (coming soon, plumbing only in `bank-live.server.ts`); Mona on WhatsApp (coming soon).
+  - Ask Mona limits are per calendar month and count only questions she sends (not Confirm or Cancel taps). Show "12 of 15 free questions left this month" under the Ask Mona input.
+  - Payment isn't built yet: show the prices and keep Plus codes working. Store payments come with the app-store build.
+  - Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, and existing helpers stay until she removes them. Never gate safety features or her core picture.
+  - Until phase 8.2 lands, the code still gates Plan ahead and helpers and counts questions per day (15 free, 50 Plus).
 - Trusted helpers (`0009_plus.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
 - Documents live in the private `documents` storage bucket under `<user id>/`. "Delete my data" deletes her files before deleting the user (storage isn't cascaded).
 - Push reminders: at most one a day, wording only from `notifications.ts`, chosen by `pickReminder` in `src/lib/reminders.ts`, sent by the `/api/cron/reminders` job (Vercel Cron, `CRON_SECRET`). Deploy steps: `docs/DEPLOY.md`.
 - Every screen with advice carries "General information, not financial or legal advice" where relevant.
 
 ## Voice and design
-- Calm, empowering, non-judgemental, clear. No Wall Street jargon. No exclamation-mark cheerleading.
+Design reference: `docs/design/DESIGN.md` and the mockups in `docs/design/screens` ("Morning light, made simple"). Where a mockup and this file disagree on a rule, this file wins; on look, layout and wording, the mockups win.
+
+- **Encouraging, never cheerleading.** Notice effort and progress ("You're doing well this week", "4 weeks in a row", "Almost there", "You built that"). Calm, warm, non-judgemental. No exclamation marks, no Wall Street jargon. When things go badly, no judgement: say what happened and the next step.
+- **First steady, then growing.** Lead with progress and next steps, not lists of transactions. Home stays money-first: the headline is what she can spend.
+- **Mona never moves money.** Anything like "add $30 to Summer camp" records what she did or plans to do; it does not transfer money. Where she needs to act in her bank, say so plainly ("Move $30 to your savings account in your bank app, then tap I've moved it").
+- **"Former partner"**, never "he", "she" or "ex".
 - Write for someone who has never done this before and is stressed. Plain everyday words, short sentences, one step at a time, and say exactly what to tap and where ("open the code app, tap +"), never "in the app". Name the app or button she'll actually see. Apply this to every screen, message and email, not just new ones.
-- Warm cream backgrounds, sage for "on track", slate for joint, amber and rose only for status. Copy the colour tokens and spacing from the prototype's `:root` CSS.
-- Mobile first: bottom tab bar on phones (Home, Budget, Afford, Mona, More), sidebar on desktop.
-- "Add spending" is available from Home, Budget, Can I afford it?, My financial life and Bank & imports.
+
+### Colours (tokens in `src/styles/app.css`, each with a dark-mode value via `light-dark()`)
+| Token | Light | Use |
+|---|---|---|
+| bg | `#FBF5EF` | page background |
+| card | `#FFFFFF` | cards, inputs, tab bar |
+| ink | `#3A2E2B` | text |
+| soft | `#75655E` | secondary text |
+| nav-idle | `#7A6A63` | inactive tab (design's `#8A7A72`, darkened for 4.5:1 contrast) |
+| sage | `#4E7A62` | primary buttons, links, active tab, ticks |
+| sage-dark | `#3F6450` | text on sage-bg |
+| sage-bg | `#E6F0E8` | "on track" panels, secondary buttons |
+| sage-bar | `#8DB39A` | progress bars (money, cushion) |
+| peach (`amber-bg`) | `#FCE9DA` | warm highlight panels (nudges, check-ins) |
+| peach-2 | `#F9D3B5` | goal header, Mona avatar |
+| peach-bar | `#F0B98E` | progress bars (goals), open milestone rings |
+| amber (amber-ink) | `#8C5230` | text on peach, Plus badge background |
+| warm | `#F7EFE8` | icon circles, quiet rows |
+| track | `#F1E6DC` | progress-bar track |
+| line | `#F3EAE2` | dividers inside cards |
+| dashed | `#E4D8CC` | dashed "add" cards, empty checkboxes |
+| slate / slate-bg | `#4B5E6E` / `#E5EBEF` | joint items only |
+| rose / rose-bg | `#A3473A` / `#F5DFD9` | status only (e.g. a missed payment) |
+
+Text contrast is at least 4.5:1 in both modes. Cards use the shadow `0 10px 30px -20px rgba(120,80,50,.4)`, the tab bar `0 12px 30px -14px rgba(120,80,50,.4)`; tinted panels (sage-bg, peach) have no shadow.
+
+### Type, shape and spacing
+- Page title 32 (27 next to a back button); hero number 48-60; card title 17/600; body 16-17; secondary 14-15; labels 13/700 uppercase with 0.03em tracking. Never below 12.
+- Cards: radius 26 (big), 22 (rows), 18-20 (small panels), padding 18-20. Buttons are pills (radius 99): primary 56 tall, smaller 44-54. Minimum tap target 44. Page padding 20 left and right; 14px between blocks.
+
+### App shell
+- Phones: a **floating tab bar** (white pill, 16px from the sides, 18px from the bottom, 68 tall): **Home, My month (`/budget`), Mona (a raised 56px sage circle in the middle), Goals, More**. More is a page (`/more`) grouped as **Your money, Help, You**. "Can I afford it?" opens from Home buttons and Mona, not a tab.
+- Desktop: a sidebar in the same order, with the More items listed under the same groups.
+- **Quick exit**: a small "Exit" chip at the top right of every screen (`QuickExit.tsx`). Page titles leave room for it.
+- **Plus badge**: a small amber-ink "PLUS" pill beside a title or row, only on Plus features.
+- "Add spending" is available from Home, My month, Can I afford it?, What's mine and New payments.
 
 ## Working rules
 - Work in the phases in `docs/BUILD_PLAN.md`. Finish, test and commit each phase before starting the next.

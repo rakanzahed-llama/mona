@@ -203,7 +203,7 @@ test.describe('onboarding and core pages', () => {
     await page.getByLabel('Minimum payment each month').fill('60')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('min $60/mo')).toBeVisible()
-    await page.getByRole('link', { name: 'Budget', exact: true }).click()
+    await page.getByRole('link', { name: 'My month', exact: true }).click()
     await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
     // Still right after a full reload, so it was saved.
     await page.reload()

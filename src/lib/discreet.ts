@@ -10,7 +10,7 @@ export const APP_NAME = 'Mona'
 export const NEUTRAL_NAME = 'Notes'
 
 const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}`
-export const APP_ICON = svg('<rect width="64" height="64" rx="14" fill="#557459"/><text x="32" y="44" font-family="Georgia,serif" font-size="36" text-anchor="middle" fill="#fffdf8">M</text>')
+export const APP_ICON = svg('<rect width="64" height="64" rx="14" fill="#4e7a62"/><text x="32" y="44" font-family="Georgia,serif" font-size="36" text-anchor="middle" fill="#ffffff">M</text>')
 export const NEUTRAL_ICON = svg('<rect width="64" height="64" rx="14" fill="#f2f2f2"/><rect x="16" y="14" width="32" height="38" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="2.5"/><path d="M22 25h20M22 32h20M22 39h13" stroke="#9a9a9a" stroke-width="2.5" stroke-linecap="round"/>')
 
 export const appName = (discreet: boolean) => (discreet ? NEUTRAL_NAME : APP_NAME)

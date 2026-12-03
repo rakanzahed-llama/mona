@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PLUS_FEATURES, usePlus } from '~/lib/plus'
-import { Card, Muted, Pill, Row, btn } from './ui'
+import { Card, Muted, PlusBadge, Row, btn } from './ui'
 
 /** Shows `children` with Mona Plus; otherwise a calm note about what Plus adds and how to get it. */
 export function PlusGate({ feature, children }: { feature: string; children: ReactNode }) {
@@ -16,7 +16,7 @@ export function PlusNote({ feature }: { feature: string }) {
     <Card data-testid="plus-note">
       <Row>
         <h2>{feature} is part of Mona Plus</h2>
-        <Pill tone="joint">Plus</Pill>
+        <PlusBadge />
       </Row>
       <Muted className="mt-1.5">Everything you need to see where you stand stays free. Plus adds:</Muted>
       <ul className="mt-2 list-disc pl-5 text-sm">
@@ -35,5 +35,5 @@ export function PlusNote({ feature }: { feature: string }) {
 }
 
 export function PlusPill() {
-  return <Pill tone="joint">Plus</Pill>
+  return <PlusBadge />
 }

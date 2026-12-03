@@ -49,8 +49,9 @@ export const quickExitScript = `(function(){
 })();`
 
 /**
- * Leaves the app instantly. Shown on every page. It does not wait for sign-out or
- * anything else on the network. Without scripts it is still an ordinary link.
+ * Leaves the app instantly. Shown at the top right of every page as a small "Exit"
+ * chip. It does not wait for sign-out or anything else on the network. Without
+ * scripts it is still an ordinary link. The tap area is larger than the chip.
  */
 export function QuickExit() {
   return (
@@ -58,10 +59,14 @@ export function QuickExit() {
       href={QUICK_EXIT_URL}
       data-quick-exit=""
       rel="noreferrer"
-      className="fixed top-[calc(10px+env(safe-area-inset-top))] right-3 z-[60] inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink no-underline shadow-sm"
+      aria-label="Quick exit"
+      className="fixed top-[calc(18px+env(safe-area-inset-top))] right-4 z-[60] flex min-h-[34px] items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--card)_90%,transparent)] px-3 text-[13px] font-semibold text-soft no-underline shadow-card after:absolute after:-inset-[5px] after:content-['']"
       title="Leave this site now (or press Esc twice)"
     >
-      Quick exit
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+      Exit
     </a>
   )
 }

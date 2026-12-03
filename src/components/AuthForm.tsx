@@ -12,7 +12,7 @@ const FirstName = z.string().trim().min(1, 'Please tell us what to call you.').m
 const inputCls =
   'min-h-[46px] w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-sage'
 const btnCls =
-  'inline-flex min-h-11 w-full items-center justify-center rounded-full border border-sage bg-sage px-5 py-2.5 font-semibold text-[light-dark(#fff,#14201a)] disabled:opacity-45'
+  'inline-flex min-h-11 w-full items-center justify-center rounded-full border border-sage bg-sage px-5 py-2.5 font-semibold text-on-sage disabled:opacity-45'
 const ghostCls =
   'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line bg-transparent px-5 py-2.5 font-semibold text-ink disabled:opacity-45'
 

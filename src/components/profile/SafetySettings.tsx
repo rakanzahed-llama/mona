@@ -99,7 +99,7 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
   }
 
   return (
-    <Card>
+    <Card id="safety" className="scroll-mt-20">
       <h2>Safety and privacy</h2>
       <Muted className="mt-1.5">
         <b className="font-semibold text-ink">Quick exit</b> is at the top of every screen. It hides Mona straight away, opens a weather search and signs you out on this phone, so going back doesn’t open Mona. On a keyboard, press Esc twice.

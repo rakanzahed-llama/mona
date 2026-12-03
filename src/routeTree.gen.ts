@@ -30,6 +30,7 @@ import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppMonaRouteImport } from './routes/_app/mona'
 import { Route as AppMoneyRouteImport } from './routes/_app/money'
+import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
@@ -145,6 +146,11 @@ const AppMoneyRoute = AppMoneyRouteImport.update({
   path: '/money',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMoreRoute = AppMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPlanRoute = AppPlanRouteImport.update({
   id: '/plan',
   path: '/plan',
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof AppHomeRoute
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
+  '/more': typeof AppMoreRoute
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/home': typeof AppHomeRoute
   '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
+  '/more': typeof AppMoreRoute
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/_app/home': typeof AppHomeRoute
   '/_app/mona': typeof AppMonaRoute
   '/_app/money': typeof AppMoneyRoute
+  '/_app/more': typeof AppMoreRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/profile': typeof AppProfileRoute
   '/api/mona': typeof ApiMonaRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/mona'
     | '/money'
+    | '/more'
     | '/plan'
     | '/profile'
     | '/api/mona'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/mona'
     | '/money'
+    | '/more'
     | '/plan'
     | '/profile'
     | '/api/mona'
@@ -382,6 +393,7 @@ export interface FileRouteTypes {
     | '/_app/home'
     | '/_app/mona'
     | '/_app/money'
+    | '/_app/more'
     | '/_app/plan'
     | '/_app/profile'
     | '/api/mona'
@@ -562,6 +574,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMoneyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/more': {
+      id: '/_app/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AppMoreRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/plan': {
       id: '/_app/plan'
       path: '/plan'
@@ -646,6 +665,7 @@ interface AppRouteChildren {
   AppHomeRoute: typeof AppHomeRoute
   AppMonaRoute: typeof AppMonaRoute
   AppMoneyRoute: typeof AppMoneyRoute
+  AppMoreRoute: typeof AppMoreRoute
   AppPlanRoute: typeof AppPlanRoute
   AppProfileRoute: typeof AppProfileRoute
   AppLearnSlugRoute: typeof AppLearnSlugRoute
@@ -664,6 +684,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppHomeRoute: AppHomeRoute,
   AppMonaRoute: AppMonaRoute,
   AppMoneyRoute: AppMoneyRoute,
+  AppMoreRoute: AppMoreRoute,
   AppPlanRoute: AppPlanRoute,
   AppProfileRoute: AppProfileRoute,
   AppLearnSlugRoute: AppLearnSlugRoute,

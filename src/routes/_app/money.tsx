@@ -228,11 +228,21 @@ function Money() {
             {list(mine(data.debts, 'mine').map(debtLi))}
             {add('Add a debt', () => editDebt(null))}
           </Card>
-          {showChild ? <ChildCosts data={data} today={today} /> : <div />}
+          {showChild ? (
+            <div id="shared" className="scroll-mt-20">
+              <ChildCosts data={data} today={today} />
+            </div>
+          ) : (
+            <div />
+          )}
         </Grid>
 
-        <SupportRecord data={data} today={today} />
-        <Arrangements data={data} today={today} />
+        <div id="support" className="grid scroll-mt-20 gap-3.5">
+          <SupportRecord data={data} today={today} />
+        </div>
+        <div id={showChild ? undefined : 'shared'} className="scroll-mt-20">
+          <Arrangements data={data} today={today} />
+        </div>
 
         <Card className="border-slate">
           <Row>

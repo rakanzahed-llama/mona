@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useToast } from '~/components/Toast'
-import { Card, Field, Muted, Pill, Row, Sheet, btn, inputCls, smallLink } from '~/components/ui'
+import { Card, Field, Muted, Pill, PlusBadge, Row, Sheet, btn, inputCls, smallLink } from '~/components/ui'
 import { SECTIONS, SECTION_KEYS, inviteLink, sectionLabel } from '~/lib/helpers'
 import { useIsDemo, useUserId } from '~/lib/household'
 import { usePlus } from '~/lib/plus'
@@ -60,17 +60,17 @@ export function Helpers() {
 
   if (demo)
     return (
-      <Card>
+      <Card id="helpers" className="scroll-mt-20">
         <h2>Trusted helpers</h2>
         <Muted className="mt-1.5">With your own account and Mona Plus, you can let a counsellor, lawyer or friend see the parts of Mona you choose, read-only.</Muted>
       </Card>
     )
 
   return (
-    <Card data-testid="helpers">
+    <Card data-testid="helpers" id="helpers" className="scroll-mt-20">
       <Row>
         <h2>Trusted helpers</h2>
-        <Pill tone="joint">Plus</Pill>
+        <PlusBadge />
       </Row>
       <Muted className="mt-1.5">
         Let someone you trust, like a counsellor, lawyer or friend, see the parts of Mona you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.

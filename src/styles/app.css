@@ -1,22 +1,36 @@
 @import 'tailwindcss';
 
-/* Colour tokens copied from prototype/index.html :root. */
+/* Colour tokens: "Morning light" (docs/design/DESIGN.md). Dark values keep the same
+   warmth: a warm near-black page, lighter sage and peach. Text is 4.5:1 or better. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f1e8, #1a1c19);
-  --card: light-dark(#fffdf8, #232622);
-  --ink: light-dark(#29281f, #ece6da);
-  --soft: light-dark(#6a665b, #a8a294);
-  --line: light-dark(#e5ddcd, #363a33);
-  --sage: light-dark(#557459, #93b898);
-  --sage-bg: light-dark(#e3ebe0, #2a382c);
-  --slate: light-dark(#4b5e6e, #a0b5c6);
-  --slate-bg: light-dark(#e2e7eb, #29323a);
-  --amber: light-dark(#9a6a17, #e3b465);
-  --amber-bg: light-dark(#f5e8cd, #3a3121);
-  --rose: light-dark(#a3473a, #e8917f);
-  --rose-bg: light-dark(#f5dfd9, #3e2723);
-  --sand: light-dark(#d9cdb6, #4a4a3f);
+  --bg: light-dark(#fbf5ef, #1d1917);
+  --card: light-dark(#ffffff, #29221f);
+  --ink: light-dark(#3a2e2b, #f3e9e2);
+  --soft: light-dark(#75655e, #b8a79e);
+  --nav-idle: light-dark(#7a6a63, #a39389);
+  --line: light-dark(#f3eae2, #3a302b);
+  --sage: light-dark(#4e7a62, #8fc0a3);
+  --sage-dark: light-dark(#3f6450, #b9dcc6);
+  --sage-bg: light-dark(#e6f0e8, #243329);
+  --sage-bar: light-dark(#8db39a, #6f9a7f);
+  --on-sage: light-dark(#ffffff, #13201a);
+  --peach: light-dark(#fce9da, #3a2a20);
+  --peach-2: light-dark(#f9d3b5, #5a3c2a);
+  --peach-bar: light-dark(#f0b98e, #c98d63);
+  --sun-1: light-dark(#fce3cf, #2c221c);
+  --sun-2: light-dark(#f9d3b5, #3a2a20);
+  --amber: light-dark(#8c5230, #f2c29c);
+  --on-amber: light-dark(#ffffff, #2a1a10);
+  --warm: light-dark(#f7efe8, #2f2724);
+  --track: light-dark(#f1e6dc, #3a302b);
+  --dashed: light-dark(#e4d8cc, #4a3e37);
+  --slate: light-dark(#4b5e6e, #a9bccb);
+  --slate-bg: light-dark(#e5ebef, #29323a);
+  --rose: light-dark(#a3473a, #ef9a88);
+  --rose-bg: light-dark(#f5dfd9, #432824);
+  --sh-card: 0 10px 30px -20px light-dark(rgb(120 80 50 / 0.4), rgb(0 0 0 / 0.7));
+  --sh-bar: 0 12px 30px -14px light-dark(rgb(120 80 50 / 0.4), rgb(0 0 0 / 0.75));
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -26,22 +40,37 @@
   --color-card: var(--card);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
+  --color-nav-idle: var(--nav-idle);
   --color-line: var(--line);
   --color-sage: var(--sage);
+  --color-sage-dark: var(--sage-dark);
   --color-sage-bg: var(--sage-bg);
+  --color-sage-bar: var(--sage-bar);
+  --color-on-sage: var(--on-sage);
+  --color-peach: var(--peach);
+  --color-peach-2: var(--peach-2);
+  --color-peach-bar: var(--peach-bar);
+  --color-amber: var(--amber);
+  --color-amber-bg: var(--peach);
+  --color-on-amber: var(--on-amber);
+  --color-warm: var(--warm);
+  --color-track: var(--track);
+  --color-dashed: var(--dashed);
+  --color-sand: var(--dashed);
   --color-slate: var(--slate);
   --color-slate-bg: var(--slate-bg);
-  --color-amber: var(--amber);
-  --color-amber-bg: var(--amber-bg);
   --color-rose: var(--rose);
   --color-rose-bg: var(--rose-bg);
-  --color-sand: var(--sand);
   --font-heading: Fraunces, Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  /* Prototype radii: cards 18px, sheets 22px, inputs 12px. */
-  --radius-card: 18px;
-  --radius-sheet: 22px;
-  --radius-input: 12px;
+  --font-sans: Figtree, system-ui, sans-serif;
+  --shadow-card: var(--sh-card);
+  --shadow-bar: var(--sh-bar);
+  /* Cards 26 (big) / 22 (rows) / 18-20 (panels); sheets 28; inputs 16; buttons are pills. */
+  --radius-card: 26px;
+  --radius-row: 22px;
+  --radius-panel: 18px;
+  --radius-sheet: 28px;
+  --radius-input: 16px;
 }
 
 @layer base {
@@ -49,13 +78,15 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.55 var(--font-sans);
+    font: 16px/1.5 var(--font-sans);
     font-variant-numeric: tabular-nums;
     overflow-x: clip;
   }
-  h1, h2, h3 { font-family: var(--font-heading); font-weight: 500; line-height: 1.1; text-wrap: balance; }
-  h1 { font-size: clamp(30px, 4vw, 40px); }
-  h2 { font-size: 22px; }
+  /* Fraunces, soft: headings and big numbers. */
+  h1, h2, .soft { font-family: var(--font-heading); font-weight: 400; font-variation-settings: 'SOFT' 100; }
+  h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 21px; }
   h3 { font-size: 17px; font-family: var(--font-sans); font-weight: 600; }
   a { color: var(--sage); }
   :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
@@ -88,7 +119,7 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 
     z-index: 55;
     pointer-events: none;
   }
-  [data-quick-exit] { top: calc(var(--top-band) + 4px) !important; }
+  [data-quick-exit] { top: calc(var(--top-band) + 6px) !important; }
 }
 
 /* App lock: hide everything but quick exit and the unlock screen until she unlocks. */

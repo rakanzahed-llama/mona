@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/react-router'
 import { useIsMutating, useQueryClient } from '@tanstack/react-query'
-import { Icon, type IconName } from '~/components/Icon'
+import { Icon } from '~/components/Icon'
 import { SheetsProvider } from '~/components/Sheets'
-import { Sheet, btn, linkBtn } from '~/components/ui'
+import { CountBadge, MAIN, MORE_GROUPS, MORE_PATHS, navLabel, useLeave, type NavItem } from '~/components/nav'
+import { PlusBadge, btn, linkBtn } from '~/components/ui'
 import { getViewer } from '~/lib/auth.functions'
 import { leaveDemo, resetDemo } from '~/lib/demo'
 import { appName, isDiscreetCookie, setDiscreetCookie } from '~/lib/discreet'
 import { debtMinimumOps, useChange, useHousehold, useIsDemo } from '~/lib/household'
-import { signOut } from '~/lib/sign-out'
 
 /** Everything inside the signed-in app. The user is checked on the server before each page. */
 export const Route = createFileRoute('/_app')({
@@ -22,36 +22,13 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-type To = '/home' | '/budget' | '/afford' | '/mona' | '/bank' | '/goals' | '/plan' | '/documents' | '/money' | '/checklist' | '/learn' | '/profile'
-const NAV: [To, IconName, string][] = [
-  ['/home', 'home', 'Home'],
-  ['/budget', 'budget', 'Budget'],
-  ['/afford', 'afford', 'Can I afford it?'],
-  ['/mona', 'mona', 'Ask Mona'],
-  ['/bank', 'bank', 'Bank & imports'],
-  ['/goals', 'goals', 'Goals'],
-  ['/plan', 'plan', 'Plan ahead'],
-  ['/documents', 'documents', 'Documents'],
-  ['/money', 'money', 'My financial life'],
-  ['/checklist', 'checklist', 'Action checklist'],
-  ['/learn', 'learn', 'Learn'],
-  ['/profile', 'profile', 'Profile'],
-]
-const TABS: [To, IconName, string][] = [
-  ['/home', 'home', 'Home'],
-  ['/budget', 'budget', 'Budget'],
-  ['/afford', 'afford', 'Afford'],
-  ['/mona', 'mona', 'Mona'],
-]
-const MORE = NAV.filter(([to]) => !TABS.some(([t]) => t === to))
-
 function AppLayout() {
   const queryClient = useQueryClient()
-  const { pathname } = useLocation()
-  const [more, setMore] = useState(false)
+  const { pathname, hash } = useLocation()
   const household = useHousehold()
   const { change, pending } = useChange()
   const review = household.data?.reviewCount ?? 0
+  const { label: leaveLabel, leave } = useLeave()
 
   // Marks the page while changes are saving (end-to-end tests wait for it to clear).
   const saving = useIsMutating() > 0
@@ -73,45 +50,51 @@ function AppLayout() {
     if (demo || !household.data) return
     if (isDiscreetCookie(document.cookie) !== discreet) setDiscreetCookie(discreet)
   }, [demo, discreet, household.data])
-  const label = (to: To, text: string) => (discreet && to === '/mona' ? 'Assistant' : text)
-  const out = () => {
-    if (!demo) return void signOut(queryClient)
-    // Leaving the example: forget it and go back to the start. Nothing was saved.
-    queryClient.clear()
-    leaveDemo()
-    window.location.replace('/')
-  }
   const resetExample = () => {
     resetDemo()
     void queryClient.invalidateQueries()
   }
-  const badge = (to: To) => (to === '/bank' && review > 0 ? <span className="ml-auto rounded-full bg-amber px-2 py-px text-xs font-bold text-[light-dark(#fff,#1a1c19)]">{review}</span> : null)
+  const onMore = MORE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  // Sidebar: a row is current when the page matches, and for rows that jump to a section, the section too.
+  const current = (item: NavItem) => pathname === item.to && (item.hash ? hash === item.hash : !hash || !MORE_GROUPS.some((g) => g.items.some((i) => i.to === item.to && i.hash === hash)))
+
+  const sideRow = (item: NavItem) => (
+    <Link
+      key={`${item.to}#${item.hash ?? ''}`}
+      to={item.to}
+      hash={item.hash}
+      aria-current={current(item) ? 'page' : undefined}
+      className={`flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2 font-medium no-underline ${current(item) ? 'bg-sage-bg text-sage-dark' : 'text-ink hover:bg-warm'}`}
+    >
+      <Icon name={item.icon} />
+      <span className="flex-1">{navLabel(item, discreet)}</span>
+      {item.count && review > 0 ? <CountBadge n={review} /> : null}
+      {item.plus ? <PlusBadge /> : null}
+    </Link>
+  )
 
   return (
     <SheetsProvider>
-      <div className="grid min-h-screen md:grid-cols-[228px_minmax(0,1fr)]">
-        <nav aria-label="Main" className="sticky top-0 hidden h-screen flex-col gap-0.5 overflow-auto border-r border-line px-3.5 py-[26px] md:flex">
-          <Link to="/home" className="px-3 pb-[18px] font-heading text-[28px] font-semibold text-sage no-underline">
+      <div className="grid min-h-screen md:grid-cols-[260px_minmax(0,1fr)]">
+        <nav aria-label="Main" className="sticky top-0 hidden h-screen flex-col gap-0.5 overflow-auto px-4 py-7 md:flex">
+          <Link to="/home" className="soft px-3 pb-4 text-[30px] text-sage no-underline">
             {appName(discreet)}
           </Link>
-          {NAV.map(([to, icon, text]) => (
-            <Link key={to} to={to} className="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 py-2.5 font-medium text-ink no-underline" activeProps={{ className: 'bg-sage-bg !text-sage' }}>
-              <Icon name={icon} />
-              {label(to, text)}
-              {badge(to)}
-            </Link>
+          {MAIN.map(sideRow)}
+          {MORE_GROUPS.map((g) => (
+            <div key={g.title} className="mt-4 grid gap-0.5">
+              <p className="px-3 pb-1 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">{g.title}</p>
+              {g.items.map(sideRow)}
+            </div>
           ))}
-          <button type="button" onClick={out} className="mt-auto min-h-11 rounded-[10px] px-3 text-left font-medium text-soft">
-            {demo ? 'Leave example' : 'Sign out'}
+          <button type="button" onClick={leave} className="mt-6 min-h-11 rounded-[14px] px-3 text-left font-medium text-soft hover:bg-warm">
+            {leaveLabel}
           </button>
         </nav>
 
-        <main className="w-full max-w-[1100px] px-4 pb-[120px] sm:px-[clamp(16px,4vw,44px)]">
-          <Link to="/home" className="block pt-4 font-heading text-2xl font-semibold text-sage no-underline md:hidden">
-            {appName(discreet)}
-          </Link>
+        <main className="w-full max-w-[1100px] px-5 pb-[calc(116px+env(safe-area-inset-bottom))] md:px-[clamp(20px,4vw,48px)] md:pb-16">
           {demo && (
-            <div role="note" className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[12px] bg-slate-bg px-3.5 py-2.5 text-sm text-slate md:mt-6">
+            <div role="note" className="mt-[72px] flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[22px] bg-slate-bg px-4 py-3 text-[15px] text-slate md:mt-8">
               <span>
                 You’re looking at <b className="font-semibold text-ink">example data</b> for Sarah’s household. Changes stay until you reload.
               </span>
@@ -124,45 +107,44 @@ function AppLayout() {
               </a>
             </div>
           )}
-          <div className="pt-6 md:pt-16">
+          <div className={demo ? 'pt-6 md:pt-10' : 'pt-7 md:pt-16'}>
             <Outlet />
           </div>
         </main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
-        {TABS.map(([to, icon, text]) => (
-          <Link key={to} to={to} className="flex min-h-12 flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold text-soft no-underline" activeProps={{ className: '!text-sage' }}>
-            <Icon name={icon} />
-            {label(to, text)}
-          </Link>
-        ))}
-        <button type="button" onClick={() => setMore(true)} className={`flex min-h-12 flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${MORE.some(([to]) => pathname.startsWith(to)) ? 'text-sage' : 'text-soft'}`}>
-          <Icon name="more" />
-          More{review > 0 ? ` (${review})` : ''}
-        </button>
-      </nav>
-
-      <Sheet open={more} onClose={() => setMore(false)} label="More">
-        <h2>More</h2>
-        <div className="mt-3 grid gap-1">
-          {MORE.map(([to, icon, text]) => (
-            <Link key={to} to={to} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-[12px] px-2 font-medium text-ink no-underline">
-              <Icon name={icon} />
-              {label(to, text)}
-              {badge(to)}
+      {/* Phones: a floating tab bar. Ask Mona is the raised circle in the middle. */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-4 bottom-[calc(18px+env(safe-area-inset-bottom))] z-20 flex h-[68px] items-center justify-around rounded-[34px] bg-card px-1.5 shadow-bar md:hidden"
+      >
+        {MAIN.map((item) =>
+          item.to === '/mona' ? (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-label={navLabel(item, discreet)}
+              className="-mt-[26px] grid size-14 flex-none place-items-center rounded-full bg-sage text-on-sage no-underline shadow-[0_10px_20px_-8px_rgb(78_122_98/.6)]"
+            >
+              <Icon name="mona" size={24} />
             </Link>
-          ))}
-        </div>
-        <div className="mt-4 flex justify-between gap-3">
-          <button type="button" className={btn('plain')} onClick={out}>
-            {demo ? 'Leave example' : 'Sign out'}
-          </button>
-          <button type="button" className={btn('ghost')} onClick={() => setMore(false)}>
-            Close
-          </button>
-        </div>
-      </Sheet>
+          ) : (
+            <Link key={item.to} to={item.to} className="flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-nav-idle no-underline" activeProps={{ className: '!text-sage' }}>
+              <Icon name={item.icon} size={22} />
+              {navLabel(item, discreet)}
+            </Link>
+          ),
+        )}
+        <Link
+          to="/more"
+          aria-label={review > 0 ? `More, ${review} new payment${review === 1 ? '' : 's'} to check` : 'More'}
+          className={`relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold no-underline ${onMore ? 'text-sage' : 'text-nav-idle'}`}
+        >
+          <Icon name="more" size={22} />
+          More
+          {review > 0 && <span aria-hidden="true" className="absolute top-0.5 right-2.5 size-2.5 rounded-full bg-peach-bar" />}
+        </Link>
+      </nav>
     </SheetsProvider>
   )
 }

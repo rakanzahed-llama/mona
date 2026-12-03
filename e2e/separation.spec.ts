@@ -260,8 +260,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await signIn(page)
     await page.goto('/checklist')
     await ready(page)
-    // Reached from the Action checklist, not the menu.
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'Credit report check' })).toHaveCount(0)
+    // Started from the Action checklist (it's also under More → Help).
     await page.getByTestId('credit-card').getByRole('link', { name: 'Start the check' }).click()
     await ready(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Credit report check')

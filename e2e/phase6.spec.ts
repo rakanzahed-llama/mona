@@ -21,9 +21,9 @@ async function noSideScroll(page: Page) {
 }
 
 async function openPage(page: Page, mobile: boolean, name: string) {
-  if (mobile && !['Home', 'Budget', 'Mona'].includes(name)) {
-    await page.getByRole('button', { name: /^More/ }).click()
-    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click()
+  if (mobile && !['Home', 'My month', 'Ask Mona', 'Goals'].includes(name)) {
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
+    await page.getByTestId('more').getByRole('link', { name, exact: true }).click()
     return
   }
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
@@ -66,7 +66,7 @@ test.describe('demo mode', () => {
     await expect(left).not.toHaveText(before)
 
     // Ask Mona answers from the example, with a card for spending.
-    await openPage(page, mobile, mobile ? 'Mona' : 'Ask Mona')
+    await openPage(page, mobile, 'Ask Mona')
     await page.getByRole('button', { name: 'How much can I spend this week?' }).click()
     await expect(page.getByText('Example answer').first()).toBeVisible()
     await page.getByLabel('Message Mona').fill('I spent $20 on lunch')
@@ -77,7 +77,7 @@ test.describe('demo mode', () => {
     await expect(card).toContainText('Confirmed')
 
     // Checklist, Learn and Profile.
-    await openPage(page, mobile, 'Action checklist')
+    await openPage(page, mobile, 'Your path & checklist')
     await expect(page.getByText('4 of 22 done.')).toBeVisible()
     await tick(page, 'Move your pay to your own account', true)
     await expect(page.getByText('5 of 22 done.')).toBeVisible()
@@ -89,7 +89,7 @@ test.describe('demo mode', () => {
     await noSideScroll(page)
     await page.getByRole('link', { name: 'Fixed versus variable costs →' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fixed versus variable costs')
-    await openPage(page, mobile, 'Profile')
+    await openPage(page, mobile, 'Profile, details & export')
     await expect(page.getByText('Example household')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Delete my data' })).toHaveCount(0)
     await noSideScroll(page)
@@ -97,7 +97,7 @@ test.describe('demo mode', () => {
     expect(writes).toEqual([])
 
     // Leaving the example goes back to the start; the app needs an account again.
-    if (mobile) await page.getByRole('button', { name: /^More/ }).click()
+    if (mobile) await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
     await page.getByRole('button', { name: 'Leave example' }).click()
     await expect(page).toHaveURL(/localhost:3100\/$/)
     await expect(page.getByRole('heading', { name: 'Know what you can spend. Feel steady again.' })).toBeVisible()

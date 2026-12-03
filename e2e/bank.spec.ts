@@ -59,8 +59,8 @@ test.describe('bank inbox', () => {
   test('statement upload lands in review with suggestions; she decides what counts', async ({ page }, info) => {
     await signIn(page, email, password)
     // On phones it's under More in the bottom tab bar.
-    if (info.project.name === 'mobile') await page.getByRole('button', { name: /^More/ }).click()
-    await page.getByRole('link', { name: 'Bank & imports' }).click()
+    if (info.project.name === 'mobile') await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
+    await page.getByRole('link', { name: 'Check new payments' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank & imports')
 
     await page.getByLabel('Choose CSV file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
