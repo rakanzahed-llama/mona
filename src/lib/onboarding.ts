@@ -32,6 +32,8 @@ export const Answers = z.object({
   situation: z.enum(SITUATIONS),
   involvement: z.enum(INVOLVEMENTS),
   sharesChildCosts: z.boolean(),
+  /** She has children (whether or not she shares their costs). Left out: same as sharesChildCosts. */
+  hasChildren: z.boolean().optional(),
   childSharePct: z.number().int().min(0).max(100),
   pay: Money,
   support: z.object({ amount: Money, day: Day }).nullable(),
@@ -115,7 +117,7 @@ export function buildStartingPlan(a: Answers): StartingPlan {
 
   const before: Household = { income, categories, accounts, debts, goals, transactions: [] }
   const { flexibleAllowance } = plan(before)
-  defaultFlexibleCategories(flexibleAllowance, a.sharesChildCosts).forEach((f, i) => categories.push(cat(`flex${i}`, f.name, 'flexible', f.monthlyLimit)))
+  defaultFlexibleCategories(flexibleAllowance, a.hasChildren ?? a.sharesChildCosts).forEach((f, i) => categories.push(cat(`flex${i}`, f.name, 'flexible', f.monthlyLimit)))
 
   return { household: { ...before, categories }, categories }
 }

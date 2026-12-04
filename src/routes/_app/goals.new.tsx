@@ -206,7 +206,7 @@ function NewGoal() {
               <label htmlFor="goal-other" className="text-[15px] font-semibold">
                 How much do you need?
               </label>
-              <input id="goal-other" className={inputCls} type="number" inputMode="decimal" min={1} step="any" value={other} onChange={(e) => setOther(e.target.value)} />
+              <input id="goal-other" className={inputCls} type="number" inputMode="decimal" min={1} step="any" placeholder="Type an amount, like 8000" value={other} onChange={(e) => setOther(e.target.value)} />
             </div>
           )}
         </div>

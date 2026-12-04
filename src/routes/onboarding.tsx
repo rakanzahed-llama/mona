@@ -30,7 +30,8 @@ interface Draft {
   firstName: string
   situation: AnswersInput['situation'] | ''
   involvement: AnswersInput['involvement'] | ''
-  kids: boolean | null
+  /** shared: has children and shares their costs; own: has children, doesn't share costs; none: no children. */
+  kids: 'shared' | 'own' | 'none' | null
   split: string
   pay: string
   support: boolean
@@ -86,7 +87,8 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     firstName: d.firstName.trim() || fallbackName,
     situation: d.situation || 'prefer_not_to_say',
     involvement: d.involvement || 'new',
-    sharesChildCosts: d.kids === true,
+    sharesChildCosts: d.kids === 'shared',
+    hasChildren: d.kids !== 'none',
     childSharePct: clampInt(d.split, 0, 100, 50),
     pay: Math.max(0, n(d.pay)),
     support: d.support && n(d.supAmt) > 0 ? { amount: n(d.supAmt), day: clampInt(d.supDay, 1, 28, 5) } : null,
@@ -132,7 +134,7 @@ function Onboarding() {
     if (k === 'situation' && !name) return 'Tell us what to call you.'
     if (k === 'situation' && !d.situation) return 'Choose one to continue.'
     if (k === 'involve' && !d.involvement) return 'Choose one to continue.'
-    if (k === 'kids' && d.kids === null) return 'Choose yes or no.'
+    if (k === 'kids' && d.kids === null) return 'Choose one of the three answers.'
     if (k === 'income' && !(n(d.pay) > 0 || (d.support && n(d.supAmt) > 0))) return 'Enter your monthly take-home pay.'
     return ''
   }
@@ -252,18 +254,19 @@ function Onboarding() {
     )
   } else if (k === 'kids') {
     title = 'Do you share costs for children with a former partner?'
-    sub = 'Mona can track who paid and who owes.'
+    sub = 'If you do, Mona can track who paid and who owes.'
     body = (
       <>
         <Choice
-          value={d.kids === null ? '' : String(d.kids)}
-          onPick={(v) => set({ kids: v === 'true' })}
+          value={d.kids ?? ''}
+          onPick={(v) => set({ kids: v as Draft['kids'] })}
           options={[
-            ['true', 'Yes', ''],
-            ['false', 'No', ''],
+            ['shared', 'Yes, we share costs', ''],
+            ['own', 'I have children, but we don’t share costs', ''],
+            ['none', 'I don’t have children', ''],
           ]}
         />
-        {d.kids === true && (
+        {d.kids === 'shared' && (
           <div className="mt-4">
             <Field label="Your share of shared child costs (%)" htmlFor="ob_split">
               <input id="ob_split" className={inputCls} type="number" min={0} max={100} inputMode="numeric" value={d.split} onChange={(e) => set({ split: e.target.value })} />

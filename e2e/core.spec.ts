@@ -55,7 +55,10 @@ test.describe('onboarding and core pages', () => {
 
     await page.getByRole('radio', { name: 'My partner handled most of it' }).click()
     await next()
-    await page.getByRole('radio', { name: 'Yes' }).click()
+    await expect(page.getByRole('radio', { name: 'I don’t have children' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'I have children, but we don’t share costs' })).toBeVisible()
+    await page.getByRole('radio', { name: 'Yes, we share costs' }).click()
+    await shot(page, '03-children', p)
     await next()
 
     await page.getByLabel('Your take-home pay').fill('2400')
@@ -173,16 +176,20 @@ test.describe('onboarding and core pages', () => {
       await shot(page, path.slice(1), p)
     }
 
-    // Budget: the formula in words, and inline limits that save.
+    // Budget: the formula in words, and each category's budget changed with Edit budget.
     await go(page, '/budget')
     await expect(page.getByText('$3,000 − $2,050 − $250 =')).toBeVisible()
-    const dining = page.getByLabel('Monthly limit for Dining out')
-    await dining.fill('200')
-    await dining.press('Enter')
-    await expect(page.getByRole('status')).toContainText('Dining out set to $200')
+    await expect(page.getByText(/spent of your \$175 budget/).first()).toBeVisible()
+    const setBudget = async (amount: string) => {
+      await page.getByRole('button', { name: 'Edit budget for Dining out' }).click()
+      await expect(page.getByRole('heading', { name: 'Budget for Dining out' })).toBeVisible()
+      await page.getByLabel('Your budget each month').fill(amount)
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('status')).toContainText(`Dining out budget set to $${amount}`)
+    }
+    await setBudget('200')
     await expect(page.getByText(/more than the \$700 available/)).toBeVisible()
-    await dining.fill('175')
-    await dining.press('Enter')
+    await setBudget('175')
     await expect(page.getByText(/more than the \$700 available/)).toHaveCount(0)
 
     // Afford: a verdict with before and after.

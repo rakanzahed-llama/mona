@@ -25,6 +25,8 @@
   --warm: light-dark(#f7efe8, #2f2724);
   --track: light-dark(#f1e6dc, #3a302b);
   --dashed: light-dark(#e4d8cc, #4a3e37);
+  /* Edge of a text field: 3:1 against the card, so an empty field is easy to see. */
+  --field: light-dark(#9e8d83, #85756c);
   --slate: light-dark(#4b5e6e, #a9bccb);
   --slate-bg: light-dark(#e5ebef, #29323a);
   --rose: light-dark(#a3473a, #ef9a88);
@@ -57,6 +59,7 @@
   --color-track: var(--track);
   --color-dashed: var(--dashed);
   --color-sand: var(--dashed);
+  --color-field: var(--field);
   --color-slate: var(--slate);
   --color-slate-bg: var(--slate-bg);
   --color-rose: var(--rose);

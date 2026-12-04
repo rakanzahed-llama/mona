@@ -64,6 +64,16 @@ describe('onboarding', () => {
     ])
   })
 
+  it('a Kids’ activities category for anyone with children, even when costs aren’t shared', () => {
+    const kids = (over: Partial<AnswersInput>) =>
+      buildStartingPlan(Answers.parse({ ...sarahAnswers, ...over }))
+        .categories.filter((c) => c.bucket === 'flexible')
+        .some((c) => c.name === "Kids' activities")
+    expect(kids({ sharesChildCosts: false, hasChildren: true })).toBe(true)
+    expect(kids({ sharesChildCosts: false, hasChildren: false })).toBe(false)
+    expect(kids({ sharesChildCosts: false })).toBe(false) // older answers without hasChildren
+  })
+
   it('leaves out blank bills and unnamed accounts', () => {
     const rows = onboardingRows(Answers.parse({ ...sarahAnswers, insurance: 0 }))
     expect(rows.p_categories.map((c) => c.name)).not.toContain('Insurance')

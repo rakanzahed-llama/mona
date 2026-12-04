@@ -29,7 +29,7 @@ export const switchCls =
 export const linkBtn = 'min-h-11 bg-transparent px-1 py-1.5 text-[15px] font-semibold text-sage'
 export const smallLink = 'min-h-8 bg-transparent p-0 text-sm font-semibold text-sage'
 export const inputCls =
-  'min-h-[52px] w-full rounded-[18px] border border-[light-dark(transparent,var(--line))] bg-card px-4 py-3 text-[17px] text-ink shadow-card placeholder:text-soft focus-visible:outline-2 focus-visible:outline-sage'
+  'min-h-[52px] w-full rounded-[18px] border-[1.5px] border-field bg-card px-4 py-3 text-[17px] text-ink placeholder:text-soft focus-visible:border-sage focus-visible:outline-2 focus-visible:outline-sage'
 
 /** A white card: radius 26, soft warm shadow. */
 export function Card({ className, ...p }: ComponentProps<'div'>) {

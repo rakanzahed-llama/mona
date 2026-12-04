@@ -3,7 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Alert, Bar, Card, Disclaimer, GroupLabel, Head, OwnerPill, Pill, Row, Stack, btn, smallLink } from '~/components/ui'
+import { Alert, Bar, Card, Disclaimer, GroupLabel, Head, OwnerPill, Pill, Row, Stack, btn } from '~/components/ui'
 import { daysLeftInMonth, fullBillAmount, monthStart, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, sumMoney, type Bucket } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
@@ -29,22 +29,18 @@ function Budget() {
   const spentOf = (id: string) => s.categories.find((c) => c.categoryId === id)
 
 
-  function setLimit(c: Cat, value: number) {
-    const v = Math.max(0, roundMoney(value))
-    if (v === c.monthly_limit) return
-    change([{ kind: 'update', list: 'categories', id: c.id, patch: { monthly_limit: v } }], { message: `${c.name} set to ${fmt(v)}` })
-  }
-
   function edit(c: Cat | null, bucket: Bucket) {
     const b = c?.bucket ?? bucket
     const auto = c?.system_key === 'debt_minimums'
+    const name = { key: 'name', label: 'Name', value: c?.name, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' }
+    const limit = { key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Your budget each month', type: 'number' as const, value: c?.monthly_limit, info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit }
+    // Changing a budget: the amount comes first. Adding one: the name first.
     const fields = [
-      { key: 'name', label: 'Name', value: c?.name, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' },
-      ...(auto ? [] : [{ key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Monthly limit', type: 'number' as const, value: c?.monthly_limit, info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit }]),
+      ...(auto ? [name] : c ? [limit, name] : [name, limit]),
       ...(b === 'fixed' ? [{ key: 'due', label: 'Due on day (1–28)', type: 'number' as const, value: c?.due_day ?? 1, info: HELP.dueDay }] : []),
     ]
     openForm({
-      title: c ? `Edit ${c.name}` : `Add a ${NOUN[b]}`,
+      title: c ? (b === 'fixed' || auto ? `Edit ${c.name}` : `Budget for ${c.name}`) : `Add a ${NOUN[b]}`,
       sub: auto
         ? 'This is the total of the minimum payments on your own debts. To change it, open What’s mine and tap the debt.'
         : b === 'flexible'
@@ -59,7 +55,7 @@ function Budget() {
         const patch: Partial<Cat> = { name }
         if (!auto) patch.monthly_limit = Math.max(0, roundMoney(Number(v.limit)))
         if (b === 'fixed') patch.due_day = dayN(Number(v.due))
-        if (c) change([{ kind: 'update', list: 'categories', id: c.id, patch }], { message: 'Saved' })
+        if (c) change([{ kind: 'update', list: 'categories', id: c.id, patch }], { message: b !== 'fixed' && !auto && patch.monthly_limit !== c.monthly_limit ? `${name} budget set to ${fmt(patch.monthly_limit ?? 0)}` : 'Saved' })
         else {
           const order = Math.max(0, ...data.categories.filter((x) => x.bucket === b).map((x) => x.sort_order)) + 1
           change([{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), bucket: b, owner: 'mine', sort_order: order, ...patch } }], { message: 'Added' })
@@ -96,53 +92,34 @@ function Budget() {
           const paid = c.monthly_limit > 0 && sp >= c.monthly_limit
           const auto = c.system_key === 'debt_minimums'
           return (
-            <div key={c.id} className="grid items-center gap-x-4 gap-y-1 border-t border-line py-3.5 first-of-type:border-t-0 sm:grid-cols-[minmax(0,1fr)_120px]">
-              <div>
-                <Row>
-                  <span>
-                    {c.name} {c.owner !== 'mine' && <OwnerPill owner={c.owner} />}
-                    <button type="button" className={`${smallLink} ml-2`} onClick={() => edit(c, b)} aria-label={`Edit ${c.name}`}>
-                      Edit
-                    </button>
-                  </span>
-                  {b === 'fixed' ? (
-                    <Pill tone={paid ? 'ok' : 'warn'}>{paid ? 'Paid' : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
-                  ) : (
-                    <Pill tone={st === 'ahead' ? 'warn' : st}>{st === 'ok' ? 'On track' : st === 'ahead' ? 'Ahead of pace' : 'Over'}</Pill>
-                  )}
-                </Row>
-                {b !== 'fixed' && <Bar spent={sp} limit={c.monthly_limit} today={today} pace />}
-                <div className="text-sm text-soft">
-                  {b === 'fixed'
-                    ? c.split_pct
-                      ? `Your ${c.split_pct}% share of ${fmt(fullBillAmount(c.monthly_limit, c.split_pct))}`
-                      : auto
-                        ? 'Updates from the minimums on your debts'
-                        : `Due on the ${ordinal(c.due_day ?? 1)} each month`
-                    : `${fmt(sp)} spent · ${fmt(cs2?.left ?? c.monthly_limit)} left`}
-                </div>
-              </div>
-              <div className="flex items-center gap-1 sm:justify-self-end">
-                <span className="text-sm text-soft">$</span>
-                {auto ? (
-                  <span className="min-w-[92px] px-2.5 text-right font-semibold">{c.monthly_limit.toLocaleString('en-US')}</span>
+            <div key={c.id} className="border-t border-line py-3.5 first-of-type:border-t-0">
+              <Row>
+                <span>
+                  {c.name} {c.owner !== 'mine' && <OwnerPill owner={c.owner} />}
+                </span>
+                {b === 'fixed' ? (
+                  <Pill tone={paid ? 'ok' : 'warn'}>{paid ? 'Paid' : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
                 ) : (
-                  <input
-                    key={c.monthly_limit}
-                    type="number"
-                    min={0}
-                    step={10}
-                    inputMode="numeric"
-                    defaultValue={c.monthly_limit}
-                    aria-label={`Monthly limit for ${c.name}`}
-                    className="min-h-11 w-[96px] rounded-[14px] border border-line bg-bg px-3 py-1.5 text-right text-base"
-                    onBlur={(e) => setLimit(c, Number(e.currentTarget.value))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') e.currentTarget.blur()
-                    }}
-                  />
+                  <Pill tone={st === 'ahead' ? 'warn' : st}>{st === 'ok' ? 'On track' : st === 'ahead' ? 'Ahead of pace' : 'Over'}</Pill>
                 )}
+              </Row>
+              {b !== 'fixed' && <Bar spent={sp} limit={c.monthly_limit} today={today} pace />}
+              <div className="text-sm text-soft">
+                {b === 'fixed'
+                  ? c.split_pct
+                    ? `${fmt(c.monthly_limit)} a month, your ${c.split_pct}% share of ${fmt(fullBillAmount(c.monthly_limit, c.split_pct))}`
+                    : auto
+                      ? `${fmt(c.monthly_limit)} a month. Updates from the minimums on your debts.`
+                      : `${fmt(c.monthly_limit)} a month, due on the ${ordinal(c.due_day ?? 1)}`
+                  : (
+                      <>
+                        {fmt(sp)} spent of your <b className="font-semibold text-ink">{fmt(c.monthly_limit)}</b> budget · {fmt(cs2?.left ?? c.monthly_limit)} left
+                      </>
+                    )}
               </div>
+              <button type="button" className="mt-0.5 inline-flex min-h-11 items-center text-[15px] font-semibold text-sage" onClick={() => edit(c, b)} aria-label={b === 'fixed' || auto ? `Edit ${c.name}` : `Edit budget for ${c.name}`}>
+                {b === 'fixed' || auto ? 'Edit' : 'Edit budget'}
+              </button>
             </div>
           )
         })}
@@ -261,7 +238,7 @@ function Budget() {
         </button>
 
         <GroupLabel className="mt-4">Your plan for {monthName(today)}</GroupLabel>
-        <p className="-mt-2 px-1 text-[15px] text-soft">Change any amount here. Tap Edit to rename or remove something.</p>
+        <p className="-mt-2 px-1 text-[15px] text-soft">Each amount is your budget for the month. To change one, tap Edit budget under it.</p>
         {group('fixed', 'Bills', 'Rent, utilities, insurance, subscriptions and minimum debt payments. Set aside first.')}
         {group('variable', 'Groceries and transport', 'Needed every month, but the amount moves.')}
         {group('flexible', 'Everyday choices', 'Eating out, clothes, gifts and fun. This is what “free to spend” tracks.')}
