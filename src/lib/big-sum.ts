@@ -90,14 +90,14 @@ export function stepTitle(s: BigSumStep, extraMonths: number): string {
 }
 
 /** What to do in her bank, and what the button says. */
-export function stepAction(s: BigSumStep, p: Pick<BigSumPlan, 'keptInCushion'>, fmt: (n: number) => string): { how: string; button: string } {
+export function stepAction(s: BigSumStep, p: Pick<BigSumPlan, 'keptInCushion'>, fmt: (n: number) => string): { how: string; button: string; ask: string } {
   const amt = fmt(s.amount)
-  if (s.kind === 'debt') return { how: `Pay ${amt} to ${s.name} in your bank app or on the lender’s website.`, button: 'I’ve paid it' }
-  if (s.kind === 'cushion' && !p.keptInCushion) return { how: `Move ${amt} to your savings account in your bank app.`, button: 'I’ve moved it' }
-  if (s.kind === 'cushion') return { how: 'It’s already in your savings account, so there’s nothing to move.', button: 'Count it' }
-  if (s.kind === 'tax') return { how: 'Leave it where it is until you know what’s due.', button: 'I’ve set it aside' }
-  if (s.kind === 'extra') return { how: 'Leave it in savings, ready for a job change, a move or a repair. Nothing to move.', button: 'I’ve set it aside' }
-  return { how: 'Leave it in savings for now. It’s for this goal.', button: 'I’ve set it aside' }
+  if (s.kind === 'debt') return { how: `Pay ${amt} to ${s.name} in your bank app or on the lender’s website.`, button: 'I’ve paid it', ask: `How much did you pay to ${s.name}?` }
+  if (s.kind === 'cushion' && !p.keptInCushion) return { how: `Move ${amt} to your savings account in your bank app.`, button: 'I’ve moved it', ask: 'How much did you move to savings?' }
+  if (s.kind === 'cushion') return { how: 'It’s already in your savings account, so there’s nothing to move.', button: 'Count it', ask: 'How much of it is for your cushion?' }
+  if (s.kind === 'tax') return { how: 'Leave it where it is until you know what’s due.', button: 'I’ve set it aside', ask: 'How much are you keeping for tax?' }
+  if (s.kind === 'extra') return { how: 'Leave it in savings, ready for a job change, a move or a repair. Nothing to move.', button: 'I’ve set it aside', ask: 'How much are you keeping ready?' }
+  return { how: 'Leave it in savings for now. It’s for this goal.', button: 'I’ve set it aside', ask: `How much are you setting aside for ${s.name}?` }
 }
 
 // ---------------------------------------------------------------- view

@@ -490,7 +490,7 @@ function StepCard({ v, step, data, today }: { v: BigSumView; step: BigSumStep; d
       {open ? (
         <div className="mt-3 grid gap-2">
           <label htmlFor={`amt-${step.key}`} className="text-[15px] font-semibold">
-            How much did you use?
+            {action.ask}
           </label>
           <div className="flex gap-2">
             <input id={`amt-${step.key}`} className={inputCls} type="number" inputMode="decimal" step="any" value={text} onChange={(e) => setText(e.target.value)} />
@@ -498,6 +498,7 @@ function StepCard({ v, step, data, today }: { v: BigSumView; step: BigSumStep; d
               Save
             </button>
           </div>
+          <p className="text-sm text-soft">We filled in {fmt(step.amount)}. If it was a different amount, change it before you save.</p>
           <p className="text-sm text-rose empty:hidden" role="alert">
             {err}
           </p>
