@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { BigSumCard } from '~/components/BigSumCard'
 import { useChecklist } from '~/components/useChecklist'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Icon } from '~/components/Icon'
@@ -60,6 +61,8 @@ function Path() {
             )}
           </>
         )}
+
+        <BigSumCard data={view.data} today={view.today} where="path" />
 
         <a href="#things" className="flex items-center gap-3.5 rounded-[22px] bg-card px-4 py-3.5 text-ink no-underline shadow-card">
           <span className="grid size-11 flex-none place-items-center rounded-full bg-sage-bg text-sage-dark" aria-hidden="true">

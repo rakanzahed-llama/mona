@@ -1436,3 +1436,170 @@ export function weekCheckin(h: Household, today: IsoDate, since: IsoDate): WeekC
   const monthLeft = Math.max(0, monthSpending(h, upTo).leftThisMonth)
   return { weekStart: start, weekEnd: end, budget, spent, overBy: Math.max(0, sumMoney([spent, -budget])), leftover: Math.min(left, monthLeft) }
 }
+
+// ---------------------------------------------------------------- a big sum (settlement, insurance, inheritance)
+
+export type BigSumKind = 'settlement' | 'life_insurance' | 'inheritance' | 'house_sale' | 'retirement_split' | 'other'
+
+/** A step of her plan she has done, with the amount she used (0 for steps without money). */
+export interface BigSumDone {
+  key: string
+  amount: number
+  on: IsoDate
+}
+
+export interface BigSum {
+  id: string
+  kind: BigSumKind
+  amount: number
+  receivedOn: IsoDate
+  /** The account in What's mine where she keeps it, if she said. */
+  accountId: string | null
+  /** Months of essentials to keep ready on top of the safety cushion. */
+  extraMonths: number
+  /** An amount she chose to keep for tax. Mona never works out tax. */
+  taxSetAside: number | null
+  done: BigSumDone[]
+}
+
+export type BigSumStepKind = 'tax' | 'cushion' | 'debt' | 'extra' | 'goal'
+
+export interface BigSumStep {
+  /** 'tax', 'cushion', 'debt:<id>', 'extra' or 'goal:<id>'. */
+  key: string
+  kind: BigSumStepKind
+  /** The debt's or goal's id and name. */
+  id?: string
+  name?: string
+  /** What the step uses: the amount she recorded when done, otherwise the suggestion. */
+  amount: number
+  /** The whole need (a debt's balance, the cushion's gap), which may be more than `amount`. */
+  need: number
+  done: boolean
+  doneOn: IsoDate | null
+  /** Debts: the interest rate, if known. */
+  interestRate?: number | null
+  /** Debts: the amount pays it off, freeing its minimum payment each month. */
+  clears?: boolean
+  freesMonthly?: number
+}
+
+export interface BigSumPlan {
+  amount: number
+  /** Used by steps she has done. */
+  used: number
+  /** Not yet used by a step she has done. */
+  notUsed: number
+  /** Stage 2 (make it steady): tax, the cushion, her own debts, extra months. In order. */
+  steady: BigSumStep[]
+  /** Stage 3 (then grow): her goals. */
+  grow: BigSumStep[]
+  /** What's left after every step: hers to decide on, ideally with a professional. */
+  toDecide: number
+  /** The first step not done yet that has money for it. */
+  next: BigSumStep | null
+  /** Her debts with a low interest rate: worth asking an adviser before paying early. */
+  lowRateDebts: { id: string; name: string; balance: number; interestRate: number }[]
+  /** Joint debts: never planned, as paying them can help her former partner. Talk to a lawyer first. */
+  jointDebts: { id: string; name: string; balance: number }[]
+  /** About how many months of essentials the sum covers. */
+  monthsOfEssentials: number | null
+  /** Freed each month by debts the plan pays off. */
+  freesMonthly: number
+  /** The account she keeps it in counts toward her safety cushion (a savings account marked Mine). */
+  keptInCushion: boolean
+  /** The end of the pause: two weeks after it arrived. */
+  pauseUntil: IsoDate
+}
+
+/** Debts at or above this interest rate are worth paying off from a big sum. */
+export const BIG_SUM_HIGH_RATE = 5
+/** Days to wait before big decisions. */
+export const BIG_SUM_PAUSE_DAYS = 14
+
+/**
+ * Her plan for a big sum, safest first: money kept for tax (if she chose an amount),
+ * then filling her safety cushion, then paying off her own debts (highest interest first),
+ * then extra months of essentials kept ready, then her goals. What's left is hers to decide
+ * on, ideally with a professional. Mona never moves money or names an investment.
+ *
+ * Steps she has done keep the amount she recorded; the rest are worked out from her data
+ * now, with what's left of the sum. Money kept in a savings account marked Mine would
+ * otherwise count toward the cushion twice, so the part of the sum still there is left
+ * out of the cushion's progress.
+ */
+export function bigSumPlan(h: Household, s: BigSum): BigSumPlan {
+  const doneBy = new Map<string, BigSumDone>()
+  for (const d of s.done) if (!doneBy.has(d.key)) doneBy.set(d.key, d)
+  const used = sumBy(s.done, (d) => d.amount)
+  let left = Math.max(0, sumMoney([s.amount, -used]))
+  const notUsed = left
+
+  const holding = s.accountId ? h.accounts.find((a) => a.id === s.accountId) : undefined
+  const keptInCushion = !!holding && holding.owner === 'mine' && holding.type === 'savings'
+
+  const step = (key: string, kind: BigSumStepKind, need: number, extra: Partial<BigSumStep> = {}): BigSumStep => {
+    const d = doneBy.get(key)
+    if (d) return { key, kind, amount: roundMoney(d.amount), need: roundMoney(need), done: true, doneOn: d.on, ...extra }
+    const amount = Math.min(left, Math.max(0, roundMoney(need)))
+    left = sumMoney([left, -amount])
+    return { key, kind, amount, need: Math.max(0, roundMoney(need)), done: false, doneOn: null, ...extra }
+  }
+  const keep = (x: BigSumStep) => x.done || x.amount > 0
+
+  const steady: BigSumStep[] = []
+  if (s.taxSetAside && s.taxSetAside > 0) steady.push(step('tax', 'tax', s.taxSetAside))
+  else if (doneBy.has('tax') && (doneBy.get('tax')?.amount ?? 0) > 0) steady.push(step('tax', 'tax', 0))
+
+  // The cushion, leaving out what's still sitting there from this sum.
+  const ef = emergencyFund(h)
+  const movedOut = sumBy(
+    s.done.filter((d) => d.key.startsWith('debt:')),
+    (d) => d.amount,
+  )
+  const stillThere = keptInCushion ? Math.max(0, Math.min(holding!.balance, sumMoney([s.amount, -movedOut]))) : 0
+  steady.push(step('cushion', 'cushion', sumMoney([ef.target, -Math.max(0, sumMoney([ef.current, -stillThere]))])))
+
+  // Her own debts, highest interest first (unknown rates after known ones), then smallest first.
+  const mine = h.debts.filter((d) => d.owner === 'mine')
+  const planned = mine
+    .filter((d) => doneBy.has(`debt:${d.id}`) || (d.balance > 0 && (d.interestRate == null || d.interestRate >= BIG_SUM_HIGH_RATE)))
+    .sort((a, b) => (b.interestRate ?? -1) - (a.interestRate ?? -1) || a.balance - b.balance)
+  let freesMonthly = 0
+  for (const d of planned) {
+    const x = step(`debt:${d.id}`, 'debt', d.balance, { id: d.id, name: d.name, interestRate: d.interestRate ?? null })
+    if (!x.done) {
+      x.clears = x.amount > 0 && x.amount >= d.balance
+      x.freesMonthly = x.clears ? d.minimumPayment : 0
+      freesMonthly = sumMoney([freesMonthly, x.freesMonthly])
+    }
+    steady.push(x)
+  }
+
+  const { essentials } = plan(h)
+  steady.push(step('extra', 'extra', fromCents(toCents(essentials) * Math.max(0, s.extraMonths))))
+
+  const grow = h.goals
+    .filter((g) => !g.isEmergencyFund && g.targetAmount != null && (doneBy.has(`goal:${g.id}`) || g.targetAmount > g.currentAmount))
+    .map((g) => step(`goal:${g.id}`, 'goal', sumMoney([g.targetAmount ?? 0, -g.currentAmount]), { id: g.id, name: g.title }))
+
+  const steadyKept = steady.filter(keep)
+  const growKept = grow.filter(keep)
+  return {
+    amount: s.amount,
+    used,
+    notUsed,
+    steady: steadyKept,
+    grow: growKept,
+    toDecide: left,
+    next: [...steadyKept, ...growKept].find((x) => !x.done && x.amount > 0) ?? null,
+    lowRateDebts: mine
+      .filter((d) => d.balance > 0 && d.interestRate != null && d.interestRate < BIG_SUM_HIGH_RATE && !doneBy.has(`debt:${d.id}`))
+      .map((d) => ({ id: d.id, name: d.name, balance: d.balance, interestRate: d.interestRate! })),
+    jointDebts: h.debts.filter((d) => d.owner === 'joint' && d.balance > 0).map((d) => ({ id: d.id, name: d.name, balance: d.balance })),
+    monthsOfEssentials: essentials > 0 ? Math.floor(s.amount / essentials) : null,
+    freesMonthly,
+    keptInCushion,
+    pauseUntil: addDays(s.receivedOn, BIG_SUM_PAUSE_DAYS),
+  }
+}

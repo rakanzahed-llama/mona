@@ -67,6 +67,7 @@ export async function fetchShared(db: Supabase, share: Share, today: IsoDate): P
     receipts: ok(receipts),
     arrangements: ok(arrangements),
     arrangementPayments: ok(arrangementPayments),
+    bigSums: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,

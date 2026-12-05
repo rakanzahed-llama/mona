@@ -166,6 +166,12 @@ const TABLES: TableSpec[] = [
     change: { amount: 1 },
     forge: (a) => ({ user_id: a, goal_id: ids.savings_goals, amount: 1 }),
   },
+  {
+    table: 'big_sums',
+    match: () => ({ id: ids.big_sums! }),
+    change: { amount: 1 },
+    forge: (a) => ({ user_id: a, kind: 'settlement', amount: 1 }),
+  },
 ]
 
 async function insertAs(u: TestUser, table: string, row: Record<string, unknown>): Promise<string> {
@@ -220,6 +226,7 @@ beforeAll(async () => {
   ids.push_subscriptions = await insertAs(A, 'push_subscriptions', { endpoint: 'https://push.example/a', p256dh: 'key', auth: 'secret' })
   ids.arrangement_payments = await insertAs(A, 'arrangement_payments', { arrangement_id: ids.arrangements, month: '2026-11-01', paid_on: '2026-11-20' })
   ids.goal_contributions = await insertAs(A, 'goal_contributions', { goal_id: ids.savings_goals, amount: 50, contributed_on: '2026-11-22', source: 'sunday_leftover' })
+  ids.big_sums = await insertAs(A, 'big_sums', { kind: 'settlement', amount: 25000, received_on: '2026-11-20', account_id: ids.financial_accounts, done: [{ key: 'pause:wait', amount: 0, on: '2026-11-21' }] })
 })
 
 afterAll(async () => {
@@ -308,6 +315,11 @@ describe('B cannot point her own rows at A’s data', () => {
 
   it('goal contribution to A’s goal', async () => {
     const { error } = await B.db.from('goal_contributions').insert({ goal_id: ids.savings_goals, amount: 1 })
+    expect(error?.code).toMatch(/23503|42501/)
+  })
+
+  it('big sum kept in A’s account', async () => {
+    const { error } = await B.db.from('big_sums').insert({ kind: 'settlement', amount: 1, account_id: ids.financial_accounts })
     expect(error?.code).toMatch(/23503|42501/)
   })
 

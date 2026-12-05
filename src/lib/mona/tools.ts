@@ -22,7 +22,9 @@ import {
   type IsoDate,
   arrangementChecks,
   supportSummary,
+  type BigSumStep,
 } from '../finance'
+import { ADVISER_KEY, KIND_LABEL, PAUSE_STEPS, bigSumView, stepTitle } from '../big-sum'
 import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
 import { pathFor } from '../path'
 import { toArrangementPayments, toArrangements, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
@@ -68,6 +70,12 @@ export const TOOLS: Tool[] = [
   {
     name: 'list_bank_inbox',
     description: 'Bank transactions waiting for her to include or skip on the Bank & imports page. They do not count in her budget yet.',
+    input_schema: noInput,
+  },
+  {
+    name: 'get_big_sum_plan',
+    description:
+      'Big sums she recorded (a settlement, life insurance, an inheritance, a home sale or a share of retirement savings) and her plan for each, safest first: money kept for tax if she chose an amount, filling her safety cushion, paying off her own debts (highest interest first), extra months of essentials kept ready, then her goals, and what is left to decide on with a professional. Shows which steps she has done, the pause steps (keep it in her own account, take time, be careful who she tells, check tax), joint debts left out (talk to a lawyer first) and low-rate debts (ask an adviser). Mona never moves money or names investments; retirement money gets no money steps.',
     input_schema: noInput,
   },
   {
@@ -304,6 +312,31 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             suggested_skip: i.suggest_skip,
             reason: i.reason,
           })),
+      }
+    case 'get_big_sum_plan':
+      return {
+        result: d.bigSums.map((row) => {
+          const v = bigSumView(d, row)
+          const step = (x: BigSumStep) => ({ step: stepTitle(x, v.sum.extraMonths), amount: x.amount, done: x.done, ...(x.kind === 'debt' ? { interest_rate: x.interestRate ?? null, pays_it_off: x.done ? undefined : x.clears, frees_each_month: x.freesMonthly } : {}) })
+          return {
+            what: KIND_LABEL[v.sum.kind],
+            amount: v.sum.amount,
+            received_on: v.sum.receivedOn,
+            kept_in: v.account?.name ?? null,
+            pause_steps: PAUSE_STEPS.map((p) => ({ step: p.title, done: v.ticked.has(p.key) })),
+            ...(v.retirement
+              ? { note: 'Retirement money: no money steps. Leave it where it is and talk to an adviser before moving it, as taking it out can cost tax.' }
+              : {
+                  make_it_steady: v.plan.steady.map(step),
+                  then_grow: v.plan.grow.map(step),
+                  left_to_decide_with_a_professional: v.plan.toDecide,
+                  next_step: v.plan.next ? stepTitle(v.plan.next, v.sum.extraMonths) : null,
+                  joint_debts_not_planned: v.plan.jointDebts.map((j) => ({ name: j.name, balance: j.balance })),
+                  low_rate_debts_ask_an_adviser: v.plan.lowRateDebts.map((j) => ({ name: j.name, balance: j.balance, interest_rate: j.interestRate })),
+                }),
+            talked_to_adviser: v.ticked.has(ADVISER_KEY),
+          }
+        }),
       }
     case 'add_spending': {
       const a = parse(AddSpending, input)

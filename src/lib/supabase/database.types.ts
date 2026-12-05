@@ -151,6 +151,26 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"big_sums": {
+                  Row: {
+                    "account_id": string | null,"amount": number,"created_at": string,"done": NonNullable<Json>,"extra_months": number,"id": string,"kind": string,"received_on": string,"tax_set_aside": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id"?: string | null,"amount": number,"created_at"?: string,"done"?: NonNullable<Json>,"extra_months"?: number,"id"?: string,"kind"?: string,"received_on"?: string,"tax_set_aside"?: number | null,"user_id"?: string
+                  }
+                  Update: {
+                    "account_id"?: string | null,"amount"?: number,"created_at"?: string,"done"?: NonNullable<Json>,"extra_months"?: number,"id"?: string,"kind"?: string,"received_on"?: string,"tax_set_aside"?: number | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "big_sums_account_id_user_id_fkey"
+      columns: ["account_id","user_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"budget_categories": {
                   Row: {
                     "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"system_key": string | null,"user_id": string

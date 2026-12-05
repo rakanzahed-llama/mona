@@ -5,7 +5,7 @@ import type { IsoDate } from '~/lib/finance'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
 import { listDocuments } from '~/lib/documents'
 import { getBrowserSupabase } from '~/lib/supabase/client'
-import { lawyerSummary, reportFileName, supportHistoryReport } from '~/lib/reports'
+import { lawyerSummary, reportFileName, supportHistoryReport, type Report } from '~/lib/reports'
 
 /**
  * Builds a PDF on her device and opens the share sheet on a phone (or saves it elsewhere).
@@ -15,7 +15,7 @@ export function usePdfExport() {
   const toast = useToast()
   const demo = useIsDemo()
   const userId = useUserId()
-  const [busy, setBusy] = useState<'summary' | 'support' | null>(null)
+  const [busy, setBusy] = useState<'summary' | 'support' | 'other' | null>(null)
   async function run(kind: 'summary' | 'support', data: HouseholdData, today: IsoDate) {
     setBusy(kind)
     try {
@@ -31,5 +31,18 @@ export function usePdfExport() {
     }
     setBusy(null)
   }
-  return { busy, run }
+  /** Any other report, such as the questions for an adviser. */
+  async function runReport(report: Report, fileName: string, savedMessage: string) {
+    setBusy('other')
+    try {
+      const { renderPdf } = await import('~/lib/pdf')
+      const bytes = await renderPdf(report)
+      const result = await shareOrSave(fileName, bytes as Uint8Array<ArrayBuffer>, 'application/pdf')
+      if (result === 'saved') toast.show(savedMessage)
+    } catch {
+      toast.show('Couldn’t make the PDF right now. Please try again.')
+    }
+    setBusy(null)
+  }
+  return { busy, run, runReport }
 }

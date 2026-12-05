@@ -46,6 +46,7 @@ function household(): HouseholdData {
     receipts: [],
     arrangements: [],
     arrangementPayments: [],
+    bigSums: [],
     contributions: [],
     recentTransactions: [],
     checklistDone: [],
@@ -60,7 +61,7 @@ const run = (name: string, input: unknown = {}) => runTool(name, input, househol
 
 describe('Ask Mona tools', () => {
   it('defines the read tools, the two document tools and the two write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_goals', 'list_bank_inbox', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {
@@ -149,5 +150,32 @@ describe('Ask Mona tools', () => {
     expect(outcomeNote({ ...p, status: 'confirmed' })).toBe(`(She tapped Confirm: $20.50 logged to Dining out on ${TODAY}.)`)
     expect(outcomeNote({ ...p, status: 'cancelled' })).toBe('(She tapped Cancel on the spending card; nothing changed.)')
     expect(outcomeNote(p)).toBeNull()
+  })
+})
+
+describe('get_big_sum_plan', () => {
+  it('gives her plan for a big sum in its safe order, without moving money', async () => {
+    const { buildDemoHousehold } = await import('../fixtures/demo')
+    const { recordBigSumOps } = await import('../big-sum')
+    const { applyOps } = await import('../household')
+    const base = buildDemoHousehold(TODAY)
+    const d = applyOps(base, recordBigSumOps({ kind: 'settlement', amount: 25000, receivedOn: TODAY, keptIn: { kind: 'none' } }).ops, U)
+    const r = runTool('get_big_sum_plan', {}, d, TODAY, () => 'x').result as Record<string, unknown>[]
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({
+      what: 'A divorce or separation settlement',
+      amount: 25000,
+      next_step: 'Fill your safety cushion',
+      left_to_decide_with_a_professional: 12230,
+      joint_debts_not_planned: [{ name: 'Joint credit card', balance: 1200 }],
+      talked_to_adviser: false,
+    })
+    expect((r[0]!.make_it_steady as { step: string; amount: number }[]).map((s) => [s.step, s.amount])).toEqual([
+      ['Fill your safety cushion', 1650],
+      ['Pay off Credit card', 1500],
+      ['Pay off Car loan', 2000],
+      ['Keep 3 more months of essentials ready', 6150],
+    ])
+    expect(runTool('get_big_sum_plan', {}, { ...d, bigSums: [] }, TODAY, () => 'x').result).toEqual([])
   })
 })

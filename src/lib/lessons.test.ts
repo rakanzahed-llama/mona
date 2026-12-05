@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { ALL_LESSONS, LESSON_GROUPS, findLesson, readingMinutes } from './lessons'
 
 describe('Learn articles', () => {
-  it('has 18 lessons in 4 groups, each with its own address', () => {
-    expect(LESSON_GROUPS).toHaveLength(4)
-    expect(ALL_LESSONS).toHaveLength(18)
+  it('has 21 lessons in 5 groups, each with its own address', () => {
+    expect(LESSON_GROUPS).toHaveLength(5)
+    expect(ALL_LESSONS).toHaveLength(21)
     const slugs = ALL_LESSONS.map((l) => l.slug)
-    expect(new Set(slugs).size).toBe(18)
+    expect(new Set(slugs).size).toBe(21)
     for (const s of slugs) expect(s).toMatch(/^[a-z0-9-]+$/)
   })
 
@@ -23,7 +23,8 @@ describe('Learn articles', () => {
 
   it('finds a lesson and the next one to read', () => {
     expect(findLesson('your-first-solo-budget')).toMatchObject({ group: 'Budgeting on one income', next: { slug: 'fixed-versus-variable-costs' } })
-    expect(findLesson('your-emergency-fund-explained')?.next).toBeNull()
+    expect(findLesson('your-emergency-fund-explained')?.next?.slug).toBe('before-you-decide')
+    expect(findLesson('choosing-an-adviser')?.next).toBeNull()
     expect(findLesson('nope')).toBeNull()
   })
 })

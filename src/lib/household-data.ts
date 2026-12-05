@@ -2,7 +2,7 @@
  * Her household data, as loaded from Supabase, and the mapping to finance.ts.
  * No React here, so the server (Ask Mona's tools) can use it too.
  */
-import { addDays, mondayOf, monthEnd, monthStart, type Arrangement, type Contribution, type GoalKind, type ArrangementPayment, type Household, type IsoDate, type SupportRecord, type SupportSource } from './finance'
+import { addDays, mondayOf, monthEnd, monthStart, type Arrangement, type BigSum, type BigSumDone, type BigSumKind, type Contribution, type GoalKind, type ArrangementPayment, type Household, type IsoDate, type SupportRecord, type SupportSource } from './finance'
 import { todayIso } from './dates'
 import type { Supabase } from './supabase/client'
 import type { Database } from './supabase/database.types'
@@ -34,6 +34,8 @@ export interface HouseholdData {
   receipts: Row<'support_receipts'>[]
   arrangements: Row<'arrangements'>[]
   arrangementPayments: Row<'arrangement_payments'>[]
+  /** Big sums she received (a settlement, insurance, an inheritance) and her plan for each. */
+  bigSums: Row<'big_sums'>[]
   /** This month's bank items, plus anything older still waiting for review. */
   bankItems: Row<'bank_items'>[]
   bankRules: Row<'bank_rules'>[]
@@ -53,6 +55,7 @@ export const TABLE = {
   receipts: 'support_receipts',
   arrangements: 'arrangements',
   arrangementPayments: 'arrangement_payments',
+  bigSums: 'big_sums',
   bankItems: 'bank_items',
   bankRules: 'bank_rules',
 } as const
@@ -80,7 +83,7 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
   const fourWeeks = addDays(mondayOf(today), -28)
   const threeMonths = monthStart(addDays(monthStart(addDays(monthStart(addDays(month, -1)), -1)), -1))
   const recentFrom = fourWeeks < threeMonths ? fourWeeks : threeMonths
-  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments, contributions, recent, checklist] = await Promise.all([
+  const [profile, income, categories, accounts, debts, transactions, goals, childCosts, receipts, bankItems, bankRules, arrangements, arrangementPayments, contributions, recent, checklist, bigSums] = await Promise.all([
     db.from('profiles').select('*').eq('user_id', userId).single(),
     db.from('income_sources').select('*').eq('user_id', userId).order('created_at'),
     db.from('budget_categories').select('*').eq('user_id', userId).eq('archived', false).order('sort_order').order('created_at'),
@@ -99,6 +102,7 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
       ? db.from('transactions').select('*').eq('user_id', userId).gte('spent_on', recentFrom).lt('spent_on', month).order('spent_on', { ascending: false })
       : Promise.resolve({ data: [] as Row<'transactions'>[], error: null }),
     db.from('checklist_progress').select('task_key').eq('user_id', userId),
+    db.from('big_sums').select('*').eq('user_id', userId).order('received_on').order('created_at'),
   ])
   const items = must(bankItems)
   return {
@@ -119,6 +123,7 @@ export async function fetchHousehold(db: Supabase, userId: string, today: IsoDat
     bankRules: must(bankRules),
     arrangements: must(arrangements),
     arrangementPayments: must(arrangementPayments),
+    bigSums: must(bigSums),
     reviewCount: items.filter((i) => i.status === 'review').length,
   }
 }
@@ -212,4 +217,31 @@ export function toChildCosts(d: Pick<HouseholdData, 'childCosts'>) {
     kind: c.kind === 'repayment' ? ('repayment' as const) : ('cost' as const),
     note: c.note,
   }))
+}
+
+export const BIG_SUM_KINDS = ['settlement', 'life_insurance', 'inheritance', 'house_sale', 'retirement_split', 'other'] as const satisfies readonly BigSumKind[]
+
+/** The steps she has done, from the row's JSON. Anything malformed is left out. */
+export function bigSumDone(json: unknown): BigSumDone[] {
+  if (!Array.isArray(json)) return []
+  return json.flatMap((x): BigSumDone[] => {
+    if (!x || typeof x !== 'object') return []
+    const { key, amount, on } = x as Record<string, unknown>
+    if (typeof key !== 'string' || typeof on !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(on)) return []
+    const n = typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 ? amount : 0
+    return [{ key, amount: n, on }]
+  })
+}
+
+export function toBigSum(r: Row<'big_sums'>): BigSum {
+  return {
+    id: r.id,
+    kind: BIG_SUM_KINDS.find((k) => k === r.kind) ?? 'other',
+    amount: r.amount,
+    receivedOn: r.received_on,
+    accountId: r.account_id,
+    extraMonths: r.extra_months,
+    taxSetAside: r.tax_set_aside,
+    done: bigSumDone(r.done),
+  }
 }

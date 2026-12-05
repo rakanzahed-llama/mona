@@ -38,8 +38,8 @@ const SITUATION_LABEL: Record<(typeof SITUATIONS)[number], string> = {
 /** Everything she has in Mona, for the JSON export. In demo mode, the example household. */
 async function everything(demo: boolean, d: HouseholdData) {
   if (demo) {
-    const { profile, income, categories, accounts, debts, transactions, goals, contributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules } = d
-    return { profile, income, categories, accounts, debts, transactions, goals, goalContributions: contributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist: [...getDemoChecklist()] }
+    const { profile, income, categories, accounts, debts, transactions, goals, contributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, bigSums } = d
+    return { profile, income, categories, accounts, debts, transactions, goals, goalContributions: contributions, childCosts, receipts, arrangements, arrangementPayments, bigSums, bankItems, bankRules, checklist: [...getDemoChecklist()] }
   }
   const db = getBrowserSupabase()
   const all = async <T,>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => {
@@ -49,7 +49,7 @@ async function everything(demo: boolean, d: HouseholdData) {
   }
   // Every query names her: helpers can also read rows others shared with them.
   const me = d.profile.user_id
-  const [income, categories, accounts, debts, transactions, goals, goalContributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations, documents] = await Promise.all([
+  const [income, categories, accounts, debts, transactions, goals, goalContributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations, documents, bigSums] = await Promise.all([
     all(db.from('income_sources').select('*').eq('user_id', me)),
     all(db.from('budget_categories').select('*').eq('user_id', me)),
     all(db.from('financial_accounts').select('*').eq('user_id', me)),
@@ -67,8 +67,9 @@ async function everything(demo: boolean, d: HouseholdData) {
     all(db.from('chat_threads').select('title, display, updated_at').eq('user_id', me).order('updated_at')),
     // Her documents' details. The files themselves are downloaded from Documents.
     all(db.from('documents').select('title, kind, document_date, mime_type, size_bytes, note, created_at').eq('user_id', me)),
+    all(db.from('big_sums').select('*').eq('user_id', me).order('received_on')),
   ])
-  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, goalContributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations, documents }
+  return { profile: d.profile, income, categories, accounts, debts, transactions, goals, goalContributions, childCosts, receipts, arrangements, arrangementPayments, bigSums, bankItems, bankRules, checklist, conversations, documents }
 }
 
 function Profile() {

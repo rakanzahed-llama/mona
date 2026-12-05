@@ -62,6 +62,7 @@ function withDefaults(list: ListKey, userId: string, row: Record<string, unknown
     receipts: { received_on: null, amount: null, status: 'received', expected_amount: null, note: null, bank_item_id: null, created_at: nowIso() },
     arrangements: { payer: 'former_partner', her_share_pct: 50, category_id: null, debt_id: null, notes: null, created_at: nowIso() },
     arrangementPayments: { paid_on: null, created_at: nowIso() },
+    bigSums: { kind: 'other', account_id: null, extra_months: 3, tax_set_aside: null, done: [], created_at: nowIso() },
     bankItems: {
       connection_id: null,
       external_id: null,

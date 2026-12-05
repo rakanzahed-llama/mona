@@ -193,6 +193,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       { id: id(62), user_id: U, title: 'Kids’ activities and school costs', payer: 'split', her_share_pct: 50, category_id: null, debt_id: null, start_date: monthsAgo(4), notes: 'Split 50/50. Receipts shared by message.', created_at: created },
     ],
     arrangementPayments: [],
+    bigSums: [],
     bankItems: [],
     bankRules: [],
     reviewCount: 0,

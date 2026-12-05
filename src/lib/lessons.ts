@@ -1,5 +1,5 @@
 /**
- * Learn: 18 short articles in 4 groups. General information, written to work in
+ * Learn: 21 short articles in 5 groups. General information, written to work in
  * any country, not legal, tax or financial advice. To be reviewed by a family
  * lawyer and a financial counsellor before launch.
  *
@@ -447,6 +447,87 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 **If you use it, that’s what it’s for.** Then rebuild it, without guilt.
 
 **In Mona:** Goals tracks your safety cushion using savings accounts marked Mine. The target is three months of essentials unless you set your own.`,
+      },
+    ],
+  },
+  {
+    group: 'A big sum',
+    lessons: [
+      {
+        slug: 'before-you-decide',
+        title: 'Before you decide anything',
+        summary: 'A settlement, insurance money or an inheritance often arrives at a hard time. The safest first step is to keep it safe and give yourself a few weeks.',
+        article: `A big sum often arrives when you’re grieving, exhausted or still sorting out a separation. That’s the hardest time to make big choices, and the time people most often regret them.
+
+**Keep it safe first.** Put it in a savings account in your name only, at a bank you know. Not a joint account, and not with anyone who contacted you about it. It doesn’t need to earn much in the first weeks.
+
+**Give yourself time.** Most decisions can wait a few weeks: paying off a mortgage, buying a home, lending to family, investing. Waiting rarely costs much. Rushing can.
+
+**Expect to be asked.** Friends and relatives may ask to borrow. Salespeople may call with an investment. You can say: “I’m not deciding anything yet.” A good adviser never pressures you or asks you to move money quickly.
+
+**Then go in a safe order:**
+
+- Keep aside any tax that may be due.
+- Fill your safety cushion: about three months of bills and essentials.
+- Pay off your own debts with high interest, like credit cards.
+- Keep a few extra months ready for a job change or a move.
+- Then your goals, and decide on the rest with a professional.
+
+Joint debts are different. Paying one can help your former partner too, so talk to your lawyer first.
+
+**In Mona:** More, then A big sum, turns this order into steps with your own numbers. Mona never moves money: each step says what to do in your bank.`,
+      },
+      {
+        slug: 'is-a-big-sum-taxed',
+        title: 'Is it taxed?',
+        summary: 'It depends on what the money is and where you live. Some kinds are rarely taxed, others often are. Find out before you spend it.',
+        article: `Whether you owe tax on a big sum depends on what it is and the country you live in. This is general information, so check your own case with a tax professional or a free tax help service before you spend the money.
+
+**A divorce or separation settlement.** Money or property divided between you is often not taxed when you receive it. Regular support payments can be treated differently, and selling property you received later can be taxed.
+
+**Life insurance.** Money paid because someone died is usually not taxed, though any interest added to it can be.
+
+**An inheritance.** Some countries tax inheritances or estates. Often the estate pays any tax before you receive your share, but not always.
+
+**Selling a home.** You may owe tax on the gain, depending on how long it was your home and where you live.
+
+**A share of retirement savings.** Moving it into a retirement account in your name usually avoids tax. Taking it out as cash can mean tax and early-withdrawal charges. Ask before you move it.
+
+**What to ask:**
+
+- Is any of this taxable for me?
+- Should I keep some aside, and how much?
+- When would it be due?
+
+If someone gives you an amount to keep for tax, set it aside first and leave it in savings until it’s paid.
+
+**In Mona:** on A big sum, “Find out if tax is due” lets you enter an amount to keep for tax. It then comes first in your plan.`,
+      },
+      {
+        slug: 'choosing-an-adviser',
+        title: 'Choosing an adviser',
+        summary: 'Look for someone who must act in your best interest and who you pay directly. Ask how they are paid, in dollars, before anything else.',
+        article: `Once your cushion is full and high-interest debts are paid, a financial adviser can help you decide what to do with the rest. Choosing well matters more than choosing fast.
+
+**Look for two things:**
+
+- **They must act in your best interest.** In some countries this is called a fiduciary. Ask: “Are you legally required to put my interests first, all the time?”
+- **You pay them directly.** A “fee-only” adviser charges a flat fee, by the hour or a small yearly percentage. They don’t earn commission from selling you products, so their advice isn’t tied to what they sell.
+
+**Ask how they are paid, in dollars.** “What will I pay in total each year, including fund and account fees?” A clear answer is a good sign.
+
+**Warning signs:**
+
+- Pressure to decide today, or to move money quickly.
+- Promises of high returns with little risk.
+- Asking you to put money in their name, or in an account you can’t see.
+- Not wanting you to talk to anyone else first.
+
+**Bring your numbers.** What you received, what you owe, your monthly bills and your goals. It makes the first meeting shorter and cheaper.
+
+Free help exists too. Many places have non-profit credit counsellors, legal aid or free tax help that can point you in the right direction.
+
+**In Mona:** A big sum has a “Questions to ask an adviser” PDF with your plan so far. It’s made on your phone and never uploaded.`,
       },
     ],
   },

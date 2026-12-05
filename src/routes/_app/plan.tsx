@@ -6,9 +6,13 @@ import { lookAhead, planShortfallMessage, shortfallWarning, spendableBalance, wh
 import { formatMoney as fmt } from '~/lib/format'
 import { duration, shortDate } from '~/lib/dates'
 import { HELP } from '~/lib/field-help'
+import { z } from 'zod'
+
+const Search = z.object({ try: z.enum(['income', 'bill', 'new', 'oneoff']).optional().catch(undefined) })
 
 export const Route = createFileRoute('/_app/plan')({
   head: () => ({ meta: [{ title: 'Plan ahead · Mona' }] }),
+  validateSearch: Search,
   component: PlanAhead,
 })
 
@@ -162,7 +166,8 @@ function WhatIfCard() {
   const [billAmount, setBillAmount] = useState('')
   const [newCost, setNewCost] = useState('')
   const [oneOff, setOneOff] = useState('')
-  const [choice, setChoice] = useState<Choice | null>(null)
+  // "Thinking about keeping the home?" on A big sum opens here with "A bill changes" chosen.
+  const [choice, setChoice] = useState<Choice | null>(Route.useSearch().try ?? null)
 
   const changes: WhatIfChanges = {
     ownIncome: income.trim() ? parseAmount(income) : null,

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AddSpendingButton, useSheets, type FormValues } from '~/components/Sheets'
 import { MoreCard } from '~/components/nav'
 import { usePdfExport } from '~/components/usePdfExport'
+import { BigSumCard } from '~/components/BigSumCard'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Disclaimer, GroupLabel, Head, ItemRow, ListCard, Pill, Stack, btn, switchCls } from '~/components/ui'
 import { roundMoney, type Owner } from '~/lib/finance'
@@ -198,6 +199,8 @@ function Money() {
             />
           </label>
         )}
+
+        <BigSumCard data={data} today={today} where="money" />
 
         <GroupLabel>Money coming in</GroupLabel>
         <ListCard>

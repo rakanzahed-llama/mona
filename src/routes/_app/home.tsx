@@ -13,6 +13,7 @@ import { SteadyScreen } from '~/components/SteadyScreen'
 import { goalsSummary } from '~/lib/goals'
 import { pathFor } from '~/lib/path'
 import { showCheckinCard, weekView } from '~/lib/week'
+import { BigSumCard } from '~/components/BigSumCard'
 
 export const Route = createFileRoute('/_app/home')({
   head: () => ({ meta: [{ title: 'Home · Mona' }] }),
@@ -218,6 +219,8 @@ function Home() {
         </Card>
 
         <CheckinCard view={view} />
+
+        <BigSumCard data={view.data} today={view.today} where="home" />
 
         <ProgressCard view={view} done={checklist.loaded ? checklist.done : null} />
 

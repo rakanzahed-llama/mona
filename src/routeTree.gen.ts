@@ -23,6 +23,7 @@ import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AppAffordRouteImport } from './routes/_app/afford'
 import { Route as AppAgreementsRouteImport } from './routes/_app/agreements'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
+import { Route as AppBigSumRouteImport } from './routes/_app/big-sum'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
 import { Route as AppCreditRouteImport } from './routes/_app/credit'
@@ -115,6 +116,11 @@ const AppAgreementsRoute = AppAgreementsRouteImport.update({
 const AppBankRoute = AppBankRouteImport.update({
   id: '/bank',
   path: '/bank',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBigSumRoute = AppBigSumRouteImport.update({
+  id: '/big-sum',
+  path: '/big-sum',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBudgetRoute = AppBudgetRouteImport.update({
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/afford': typeof AppAffordRoute
   '/agreements': typeof AppAgreementsRoute
   '/bank': typeof AppBankRoute
+  '/big-sum': typeof AppBigSumRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
   '/credit': typeof AppCreditRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/afford': typeof AppAffordRoute
   '/agreements': typeof AppAgreementsRoute
   '/bank': typeof AppBankRoute
+  '/big-sum': typeof AppBigSumRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
   '/credit': typeof AppCreditRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/_app/afford': typeof AppAffordRoute
   '/_app/agreements': typeof AppAgreementsRoute
   '/_app/bank': typeof AppBankRoute
+  '/_app/big-sum': typeof AppBigSumRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/checklist': typeof AppChecklistRoute
   '/_app/credit': typeof AppCreditRoute
@@ -373,6 +382,7 @@ export interface FileRouteTypes {
     | '/afford'
     | '/agreements'
     | '/bank'
+    | '/big-sum'
     | '/budget'
     | '/checklist'
     | '/credit'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/afford'
     | '/agreements'
     | '/bank'
+    | '/big-sum'
     | '/budget'
     | '/checklist'
     | '/credit'
@@ -452,6 +463,7 @@ export interface FileRouteTypes {
     | '/_app/afford'
     | '/_app/agreements'
     | '/_app/bank'
+    | '/_app/big-sum'
     | '/_app/budget'
     | '/_app/checklist'
     | '/_app/credit'
@@ -595,6 +607,13 @@ declare module '@tanstack/react-router' {
       path: '/bank'
       fullPath: '/bank'
       preLoaderRoute: typeof AppBankRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/big-sum': {
+      id: '/_app/big-sum'
+      path: '/big-sum'
+      fullPath: '/big-sum'
+      preLoaderRoute: typeof AppBigSumRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/budget': {
@@ -772,6 +791,7 @@ interface AppRouteChildren {
   AppAffordRoute: typeof AppAffordRoute
   AppAgreementsRoute: typeof AppAgreementsRoute
   AppBankRoute: typeof AppBankRoute
+  AppBigSumRoute: typeof AppBigSumRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppChecklistRoute: typeof AppChecklistRoute
   AppCreditRoute: typeof AppCreditRoute
@@ -797,6 +817,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAffordRoute: AppAffordRoute,
   AppAgreementsRoute: AppAgreementsRoute,
   AppBankRoute: AppBankRoute,
+  AppBigSumRoute: AppBigSumRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppChecklistRoute: AppChecklistRoute,
   AppCreditRoute: AppCreditRoute,

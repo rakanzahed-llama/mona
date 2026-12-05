@@ -6,7 +6,7 @@ import { leaveDemo } from '~/lib/demo'
 import { useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
-export type NavTo = '/home' | '/budget' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/support' | '/agreements' | '/path' | '/week' | '/learn' | '/credit' | '/profile'
+export type NavTo = '/home' | '/budget' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/support' | '/agreements' | '/path' | '/week' | '/big-sum' | '/learn' | '/credit' | '/profile'
 
 export interface NavItem {
   to: NavTo
@@ -35,6 +35,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/week', icon: 'sun', label: 'Your week (Sunday check-in)' },
       { to: '/bank', icon: 'payments', label: 'Check new payments', count: true },
       { to: '/money', icon: 'mine', label: 'What’s mine' },
+      { to: '/big-sum', icon: 'sprout', label: 'A big sum (settlement, insurance)' },
       { to: '/support', icon: 'support', label: 'Child support' },
       { to: '/agreements', icon: 'shared', label: 'Shared costs & agreements' },
       { to: '/plan', icon: 'plan', label: 'Plan ahead' },
