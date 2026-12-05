@@ -5,20 +5,21 @@ const supabase = new URL(publicEnv.VITE_SUPABASE_URL)
 
 /**
  * Content Security Policy. Scripts and styles are this site's own (plus Google Fonts);
- * data goes only to this site and Supabase. Inline scripts are allowed because quick
+ * data goes only to this site and Supabase. Plaid's bank sign-in (Mona Plus) is the
+ * one outside script and frame, loaded only when she taps "Connect your bank". Inline scripts are allowed because quick
  * exit, the app lock and discreet mode must run before the page paints.
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://cdn.plaid.com/link/v2/stable/link-initialize.js",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob:",
   // In development, Vite's live reload also needs a websocket.
-  `connect-src 'self' ${supabase.origin} wss://${supabase.host}${import.meta.env.DEV ? ' ws: wss:' : ''}`,
+  `connect-src 'self' ${supabase.origin} wss://${supabase.host} https://production.plaid.com https://sandbox.plaid.com${import.meta.env.DEV ? ' ws: wss:' : ''}`,
   "worker-src 'self'",
   "manifest-src 'self'",
-  "frame-src 'none'",
+  "frame-src https://cdn.plaid.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

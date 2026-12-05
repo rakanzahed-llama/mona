@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 import { getServiceSupabase } from '~/lib/supabase/service.server'
 import { verifiedUserId } from '~/lib/mfa.server'
+import { revokeAllLiveBanks } from '~/lib/bank-live.server'
 
 /**
  * "Delete my data": permanently deletes her account. Every table references her
@@ -17,6 +18,8 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     if (!userId) return { ok: false }
     // Files in storage aren't removed by deleting the user, so delete her documents first.
     if (!(await deleteAllFiles(userId))) return { ok: false }
+    // Stop the bank sharing her data with us before her connection rows go.
+    await revokeAllLiveBanks(userId).catch(() => undefined)
     const { error } = await getServiceSupabase().auth.admin.deleteUser(userId)
     if (error) {
       console.error('Delete my data failed:', error.status)

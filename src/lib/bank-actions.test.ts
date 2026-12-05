@@ -76,6 +76,12 @@ describe('bank inbox', () => {
     expect(d.reviewCount).toBe(8)
   })
 
+  it('links rows from a live bank connection to it, and fetching again adds nothing new', () => {
+    const d = run(household(), importOps(household(), rows(), 'conn-1').ops)
+    expect(d.bankItems.every((i) => i.connection_id === 'conn-1' && i.status !== 'included')).toBe(true)
+    expect(importOps(d, rows(), 'conn-1')).toMatchObject({ added: 0, ops: [] })
+  })
+
   it('does not import the same statement twice', () => {
     const d = run(household(), importOps(household(), rows()).ops)
     expect(importOps(d, rows())).toMatchObject({ added: 0, alreadyImported: 8 })

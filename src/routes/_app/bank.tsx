@@ -5,7 +5,7 @@ import { useToast } from '~/components/Toast'
 import { LiveBank } from '~/components/LiveBank'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Amt, Card, Head, Pill, Row, Sheet, Stack, btn, linkBtn } from '~/components/ui'
-import { csvProvider, ruleFor } from '~/lib/bank'
+import { csvProvider, ruleFor, type ImportedRow } from '~/lib/bank'
 import { acceptAllOps, addRuleOps, alwaysSkipOps, importOps, includeOps, includeThisOneOps, reopenOps, setCategoryOps, skipOps, toRules } from '~/lib/bank-actions'
 import { monthStart } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
@@ -70,13 +70,19 @@ function Bank() {
       setUnreadable(r.found)
       return
     }
-    const plan = importOps(d, r.rows)
+    addRows(r.rows, null, d, r.outsideMonth)
+  }
+
+  /** Statement or live-bank rows -> review inbox, with a short note of what happened. */
+  function addRows(rows: ImportedRow[], connectionId: string | null, d: HouseholdData, outsideMonth = 0) {
+    const plan = importOps(d, rows, connectionId)
     setTab('review')
+    if (connectionId && !plan.added) return toast.show('You’re up to date. No new transactions.')
     const parts = [`${plan.added} transaction${plan.added === 1 ? '' : 's'} added`]
     if (plan.autoIncluded) parts.push(`${plan.autoIncluded} included automatically`)
     if (plan.skippedByRule) parts.push(`${plan.skippedByRule} skipped by your rules`)
-    if (plan.alreadyImported) parts.push(`${plan.alreadyImported} already here`)
-    if (r.outsideMonth) parts.push(`${r.outsideMonth} outside ${month} left out`)
+    if (plan.alreadyImported && !connectionId) parts.push(`${plan.alreadyImported} already here`)
+    if (outsideMonth) parts.push(`${outsideMonth} outside ${month} left out`)
     if (!plan.ops.length) return toast.show(`${parts.join(', ')}.`)
     change(plan.ops, { message: `${parts.join(', ')}.` })
   }
@@ -328,7 +334,7 @@ function Bank() {
           </label>
         </Card>
 
-        <LiveBank />
+        <LiveBank onRows={(rows, connectionId) => addRows(rows, connectionId, data)} />
 
         <Card>
           <Row>

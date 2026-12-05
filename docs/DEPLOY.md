@@ -33,6 +33,8 @@ Add each of these in the Vercel project (**Settings → Environment Variables**)
 | `CRON_SECRET` | new set for production | **Yes** |
 | `MONA_AI_MONTHLY_CAP_USD`, `MONA_PLUS_MONTHLY_CAP_USD` | optional: Ask Mona cost cap per person a month, default `1.5` free and `4` with Plus | No |
 | `MONA_AI_PER_MONTH`, `MONA_PLUS_PER_MONTH` | optional: Ask Mona questions a calendar month, default `30` free and `100` with Plus | No |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET` | optional: Plaid → **Developers → Keys**. Without them, Connect your bank says "Coming soon" | Yes (the secret) |
+| `PLAID_ENV` | optional: `sandbox` (Plaid's test banks, the default) or `production` (real banks, after Plaid approves you) | No |
 
 Do **not** add `SUPABASE_DB_URL` to Vercel. It’s only for applying migrations from your computer.
 

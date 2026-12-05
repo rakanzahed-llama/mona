@@ -65,6 +65,26 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"bank_connection_secrets": {
+                  Row: {
+                    "access_token": string,"connection_id": string,"created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_token": string,"connection_id": string,"created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "access_token"?: string,"connection_id"?: string,"created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_connection_secrets_connection_id_user_id_fkey"
+      columns: ["connection_id","user_id"]
+isOneToOne: false
+      referencedRelation: "bank_connections"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"bank_connections": {
                   Row: {
                     "account_names": (string)[],"created_at": string,"id": string,"institution": string,"last_synced_at": string | null,"provider": string,"provider_ref": string | null,"user_id": string

@@ -109,8 +109,11 @@ export interface ImportPlan {
   alreadyImported: number
 }
 
-/** New statement rows -> review inbox, with suggestions. Rule-skipped vendors go straight to Skipped. */
-export function importOps(d: HouseholdData, rows: readonly ImportedRow[]): ImportPlan {
+/**
+ * New statement rows -> review inbox, with suggestions. Rule-skipped vendors go straight to Skipped.
+ * connectionId links rows from a live bank connection to it.
+ */
+export function importOps(d: HouseholdData, rows: readonly ImportedRow[], connectionId: string | null = null): ImportPlan {
   const known = new Set(d.bankItems.map((i) => i.external_id))
   const ctx = context(d)
   const autoOn = d.profile.auto_include_known_vendors
@@ -123,7 +126,7 @@ export function importOps(d: HouseholdData, rows: readonly ImportedRow[]): Impor
     const s = suggest(r, ctx)
     const row: ItemRow = {
       id: crypto.randomUUID(),
-      connection_id: null,
+      connection_id: connectionId,
       external_id: r.externalId,
       description: r.description,
       amount: r.amount,

@@ -33,6 +33,11 @@ const ServerEnv = z.object({
   MONA_AI_PER_MINUTE: z.coerce.number().int().positive().default(6),
   MONA_AI_PER_MONTH: z.coerce.number().int().positive().default(30),
   MONA_PLUS_PER_MONTH: z.coerce.number().int().positive().default(100),
+  /** Live bank connections in the US (Mona Plus). Without both keys, "Connect your bank" says it's coming soon. */
+  PLAID_CLIENT_ID: z.string().min(8).optional(),
+  PLAID_SECRET: z.string().min(8).optional(),
+  /** sandbox: Plaid's test banks only. production: real banks (needs Plaid's approval). */
+  PLAID_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
 
