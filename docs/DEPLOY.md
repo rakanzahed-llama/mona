@@ -63,17 +63,55 @@ If you use **Google sign-in**: in Google Cloud Console, the OAuth client’s aut
 
 Also check **Authentication → Multi-Factor**: **TOTP (App Authenticator)** must be enabled for two-step sign-in. It is on by default.
 
-## 6. Check where the server runs
+## 6. Sign-in emails (Resend)
+
+Supabase sends the sign-in emails: **Confirm your email** when she signs up, **Reset your password**, and **Change your email address**. Mona’s own code sends no email (reminders are phone notifications).
+
+Supabase’s built-in sender is only for testing: it sends very few emails an hour and may only deliver to your own team’s addresses. So Supabase sends through **Resend**, a separate email service. **Keep the Resend account and its API key.** If either goes, sign-up confirmations and password resets stop arriving, and the app shows no error.
+
+Any email service with SMTP settings would work (Postmark, Amazon SES, Mailgun); Resend is the one set up now.
+
+**Where the settings are**
+
+- **Resend** (resend.com): **Domains** lists the domain the emails come from. It must say **Verified**, or emails land in spam. **API Keys** holds the key Supabase uses.
+- **Supabase**: **Authentication → Emails → SMTP settings**:
+
+| Field | Value |
+|---|---|
+| Sender email | an address on your verified domain, e.g. `hello@yourdomain.com` |
+| Sender name | e.g. `Mona` (see the privacy note below) |
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | the Resend API key (Supabase hides it once saved; paste a new key to replace it) |
+
+**Moving to a new domain**
+
+1. In Resend, open **Domains → Add domain** and enter the new domain. Resend shows a few DNS records: add each one at the company where you bought the domain. Wait until Resend says **Verified**.
+2. In Supabase, **Authentication → Emails → SMTP settings**: change **Sender email** to an address on the new domain and tap **Save changes**. Host, port, username and password stay the same.
+3. Update the **Site URL** and **Redirect URLs** to the new domain (step 5), so the links in emails open the right site.
+4. On the **Reset password** page, ask for a reset to your own email. Check it arrives, isn’t in spam, and its link opens the new domain.
+5. Remove the old domain from Resend only once the new one works.
+
+**Privacy note**
+
+Someone else may see her inbox. The wording of these emails is in Supabase under **Authentication → Emails → Templates**. Keep the subject lines and the sender name neutral (for example “Confirm your email”, not “Confirm your Mona account”), as Mona’s notifications are.
+
+**Limits**
+
+Resend’s free plan caps emails a day and a month. That is plenty for a beta; check Resend’s current plans before a launch.
+
+## 7. Check where the server runs
 
 Your Supabase database is in Tokyo (`ap-northeast-1`), and `vite.config.ts` already tells Vercel to run Mona’s server in Tokyo too (`hnd1`), because every page talks to the database. After the first deploy, **Settings → Functions** should show Tokyo. If you ever move the database, change the region in `vite.config.ts` to match.
 
-## 7. Check the daily reminders job
+## 8. Check the daily reminders job
 
 `vite.config.ts` asks Vercel to call `/api/cron/reminders` once a day at 14:00 UTC (6pm in Dubai, 9am in New York). After deploying, **Settings → Cron Jobs** should list it. Vercel sends your `CRON_SECRET` with each run; anyone else gets “Unauthorized”.
 
 The Hobby plan allows one run a day, which is all Mona needs.
 
-## 8. Try it
+## 9. Try it
 
 On your phone:
 
@@ -84,7 +122,7 @@ On your phone:
 5. Profile → **Discreet mode**: the tab and the app name become “Notes”. (An app already on the home screen keeps its name; remove and re-add it.)
 6. Tap **Quick exit**: you should land on a weather search.
 
-## 9. Where to look when something goes wrong
+## 10. Where to look when something goes wrong
 
 - **Errors**: Supabase → Table Editor → `error_reports`. Amounts, emails and long numbers are removed before saving, and reports are deleted after 90 days.
 - **Server logs**: Vercel → your project → **Logs**.
@@ -99,3 +137,4 @@ From `docs/BUILD_PLAN.md`, still to do:
 - Decide how you’ll help someone who loses the phone with their authenticator app (the code page tells them to contact support from their account email).
 - Apply to a bank-data provider early (approval can take weeks).
 - Move to Vercel Pro and a paid Supabase plan (daily backups, no pausing) before launch.
+- Check the Resend plan covers your expected sign-ups, and that the sign-in email templates are neutral (step 6).
